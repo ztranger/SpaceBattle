@@ -24,3 +24,10 @@ MonoBehaviour:
   unlockTrophies: 0
   description: "\u0414\u0430\u043B\u044C\u043D\u0438\u0439 \u0441\u043D\u0430\u0439\u043F\u0435\u0440
     \u043F\u043E \u043E\u0434\u0438\u043D\u043E\u0447\u043D\u043E\u0439 \u0446\u0435\u043B\u0438."
+  look:
+    color:
+      serializedVersion: 2
+      rgba: 4294943426
+    wing: 0.38
+    nose: 1.15
+    sweep: -0.8

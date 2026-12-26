@@ -32,6 +32,9 @@ namespace SpaceBattle.Game
             tickSeconds = 1f / session.Config.TicksPerSecond;
         }
 
+        /// <summary>Raised after every simulation tick; several may happen in one frame.</summary>
+        public event Action Ticked;
+
         public bool Paused { get; set; }
 
         /// <summary>How far the current frame is between two ticks, 0..1.</summary>
@@ -63,6 +66,7 @@ namespace SpaceBattle.Game
             {
                 accumulator -= tickSeconds;
                 session.Tick();
+                Ticked?.Invoke();
             }
             Alpha = Math.Min(1f, accumulator / tickSeconds);
 

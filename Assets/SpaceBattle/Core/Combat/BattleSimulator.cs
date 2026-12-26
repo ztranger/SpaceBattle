@@ -22,6 +22,10 @@ namespace SpaceBattle.Core.Combat
         public int TicksPerSecond { get; }
         public int MaxTicks { get; }
 
+        /// <summary>What happened during the latest tick; replaced by the next Step.</summary>
+        public IReadOnlyList<BattleEvent> Events => events;
+
+        readonly List<BattleEvent> events = new List<BattleEvent>();
         readonly int counterBonusPercent;
 
         public BattleSimulator(Fleet ally, Fleet enemy, ShipCatalog catalog,
@@ -72,13 +76,14 @@ namespace SpaceBattle.Core.Combat
         public bool Step()
         {
             Ticks++;
+            events.Clear();
 
             for (int i = 0; i < Ships.Count; i++)
             {
                 var ship = Ships[i];
                 if (!ship.Alive) continue;
 
-                ShipInstance target = null;
+                int targetIndex = -1;
                 float nearest = float.MaxValue;
                 for (int j = 0; j < Ships.Count; j++)
                 {
@@ -89,13 +94,13 @@ namespace SpaceBattle.Core.Combat
                     float d = dx * dx + dy * dy;
                     if (d >= nearest) continue;
                     nearest = d;
-                    target = other;
+                    targetIndex = j;
                 }
 
                 ship.NextX = ship.X;
                 ship.NextY = ship.Y;
-                ship.Target = null;
-                if (target == null) continue;
+                if (targetIndex < 0) continue;
+                var target = Ships[targetIndex];
 
                 if (ship.Cooldown > 0) ship.Cooldown--;
 
@@ -111,7 +116,7 @@ namespace SpaceBattle.Core.Combat
                     if (counterBonusPercent > 0 && RoleCounters.Beats(ship.Role, target.Role))
                         damage = damage * (100 + counterBonusPercent) / 100;
                     target.PendingDamage += damage;
-                    ship.Target = target;
+                    events.Add(BattleEvent.Shot(i, targetIndex, damage));
                     ship.Cooldown = ship.ReloadTicks;
                 }
             }
@@ -120,16 +125,13 @@ namespace SpaceBattle.Core.Combat
             {
                 var ship = Ships[i];
                 if (!ship.Alive) continue;
-                ship.PrevX = ship.X;
-                ship.PrevY = ship.Y;
                 ship.X = ship.NextX;
                 ship.Y = ship.NextY;
-                if (ship.HitFlash > 0) ship.HitFlash--;
                 if (ship.PendingDamage > 0)
                 {
-                    ship.HitFlash = 3;
                     ship.Health = Math.Max(0, ship.Health - ship.PendingDamage);
                     ship.PendingDamage = 0;
+                    if (!ship.Alive) events.Add(BattleEvent.Destroyed(i));
                 }
             }
 

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using SpaceBattle.Core.Combat;
 using SpaceBattle.Game.View;
 using SpaceBattle.Meta;
 
@@ -15,7 +16,7 @@ namespace SpaceBattle.Game.UI
         Text timer;
         Action onDone;
 
-        public static void Build(RectTransform host, MatchSession session, BattleRunner runner, string arenaName, Action onDone)
+        public static void Build(RectTransform host, MatchSession session, BattleRunner runner, GameContent content, Arena arena, string arenaName, Action onDone)
         {
             var m = session.Match;
             int lives = session.Config.StartingLives;
@@ -25,8 +26,9 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, 48, 78, 992, 40, Loc.Tr("lives", m.PlayerLives, lives, m.RivalLives, lives), 30, Theme.Muted);
 
             UiFactory.Panel(host, 36, 150, 1008, 1480, Theme.Ink);
+            UiFactory.Sky(host, 36, 150, 1008, 1480, arena);
             var view = UiFactory.Graphic<BattleView>("Battle", host, 36, 150, 1008, 1480);
-            view.Battle = m.Battle;
+            view.Show(m.Battle, content.Looks);
 
             UiFactory.Label(host, 56, 166, 500, 36, Loc.Tr("battle.enemy"), 26, Theme.Sand, true);
             UiFactory.Label(host, 56, 1586, 500, 36, Loc.Tr("hangar.your_fleet"), 26, Theme.Mint, true);
@@ -38,6 +40,23 @@ namespace SpaceBattle.Game.UI
             screen.view = view;
             screen.timer = timer;
             screen.onDone = onDone;
+            runner.Ticked += screen.OnTick;
+        }
+
+        void OnDestroy()
+        {
+            if (runner != null) runner.Ticked -= OnTick;
+        }
+
+        void OnTick()
+        {
+            view.OnTick();
+            foreach (var e in session.Match.Battle.Events)
+            {
+                if (e.Kind != BattleEventKind.Destroyed) continue;
+                Sfx.Explosion();
+                Juice.Shake(7f);
+            }
         }
 
         void Update()
@@ -45,8 +64,7 @@ namespace SpaceBattle.Game.UI
             if (runner.Paused) return;
 
             var step = runner.Advance(Time.deltaTime);
-            view.Alpha = runner.Alpha;
-            view.Advance(Time.deltaTime);
+            view.Advance(Time.deltaTime, runner.Alpha);
             timer.text = Loc.Tr("battle.timer", runner.SecondsLeft);
 
             if (step == BattleStep.Ended && session.Finished) PlayMatchEnd(session.Match.Outcome);

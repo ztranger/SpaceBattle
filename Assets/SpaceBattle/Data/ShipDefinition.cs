@@ -22,6 +22,7 @@ namespace SpaceBattle.Data
         [SerializeField, Min(1f)] float speed = 9f;
         [SerializeField, Min(0)] int unlockTrophies;
         [SerializeField, TextArea(2, 4)] string description;
+        [SerializeField] ShipLook look = new ShipLook(new Color32(166, 190, 207, 255), 0.62f, 0.9f, -0.38f);
 
         public int Id => id;
         public string DisplayName => displayName;
@@ -34,11 +35,12 @@ namespace SpaceBattle.Data
         public float Speed => speed;
         public int UnlockTrophies => unlockTrophies;
         public string Description => description;
+        public ShipLook Look => look;
 
 #if UNITY_EDITOR
         public void EditorInit(int id, string displayName, ShipRole role, int squadSize,
             int baseHealth, int baseDamage, int reloadTicks, float range, float speed,
-            int unlockTrophies, string description)
+            int unlockTrophies, string description, ShipLook? look = null)
         {
             this.id = id;
             this.displayName = displayName;
@@ -51,6 +53,7 @@ namespace SpaceBattle.Data
             this.speed = speed;
             this.unlockTrophies = unlockTrophies;
             this.description = description;
+            if (look.HasValue) this.look = look.Value;
         }
 #endif
     }

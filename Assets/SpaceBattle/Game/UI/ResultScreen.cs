@@ -9,7 +9,7 @@ namespace SpaceBattle.Game.UI
     /// <summary>Round/match debrief: outcome, post-battle strength, rewards, next step.</summary>
     internal static class ResultScreen
     {
-        public static void Build(RectTransform host, MatchSession session, PlayerProfile profile, UnityAction next)
+        public static void Build(RectTransform host, GameContent content, MatchSession session, Arena arena, PlayerProfile profile, UnityAction next)
         {
             var m = session.Match;
             bool final = m.Phase == MatchPhase.Finished;
@@ -21,8 +21,8 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, 44, 96, 992, 120, title, 90, shown < 0 ? Theme.Sand : Theme.Mint, true);
 
             UiFactory.Panel(host, 36, 236, 1008, 740, Theme.Panel);
-            var view = UiFactory.Graphic<BattleView>("Battle", host, 36, 236, 1008, 740);
-            view.Battle = m.Battle;
+            UiFactory.Sky(host, 36, 236, 1008, 740, arena);
+            UiFactory.Graphic<BattleView>("Battle", host, 36, 236, 1008, 740).Show(m.Battle, content.Looks);
 
             UiFactory.Label(host, 48, 1010, 992, 110, Loc.Tr("result.strength", m.Battle.Health(true), m.Battle.Health(false)), 34, Theme.Muted, false, TextAnchor.UpperLeft);
 

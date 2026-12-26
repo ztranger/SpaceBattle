@@ -18,11 +18,6 @@ namespace SpaceBattle.Core.Combat
         public int Cooldown;
         public int PendingDamage;
         public float X, Y, NextX, NextY;
-        public float PrevX, PrevY; // position at the previous tick (for view interpolation)
-        public int HitFlash;       // ticks remaining of the "just hit" flash (view only)
-
-        /// <summary>Set for the current tick when this ship fired; used by the view for tracers.</summary>
-        public ShipInstance Target;
 
         public ShipInstance(in ShipStats stats, bool ally, int cooldownOffset, float x, float y)
         {
@@ -34,8 +29,8 @@ namespace SpaceBattle.Core.Combat
             ReloadTicks = stats.ReloadTicks;
             Range = stats.Range;
             Speed = stats.Speed;
-            X = NextX = PrevX = x;
-            Y = NextY = PrevY = y;
+            X = NextX = x;
+            Y = NextY = y;
             Cooldown = cooldownOffset;
         }
 

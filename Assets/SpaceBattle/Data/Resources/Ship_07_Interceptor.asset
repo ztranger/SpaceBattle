@@ -25,3 +25,10 @@ MonoBehaviour:
   description: "\u0421\u0442\u0435\u043A\u043B\u044F\u043D\u043D\u0430\u044F \u043F\u0443\u0448\u043A\u0430:
     \u043E\u0447\u0435\u043D\u044C \u0431\u044B\u0441\u0442\u0440\u044B\u0439 \u0438
     \u0445\u0440\u0443\u043F\u043A\u0438\u0439."
+  look:
+    color:
+      serializedVersion: 2
+      rgba: 4293304440
+    wing: 0.62
+    nose: 0.9
+    sweep: -0.8

@@ -15,6 +15,7 @@ namespace SpaceBattle.Game.UI
         readonly RectTransform host;
         readonly GameContent content;
         readonly ProfileService profiles;
+        Arena arena; // battlefield theme of the league the player entered the hangar with
 
         public ScreenRouter(RectTransform host, GameContent content, ProfileService profiles)
         {
@@ -27,8 +28,8 @@ namespace SpaceBattle.Game.UI
 
         public void ShowHangar()
         {
-            BattleView.Current = Arenas.ForTier(League.Tier(profiles.Profile.trophies));
-            Show(() => HangarScreen.Build(host, content, profiles, StartDuel, ShowShipDetail, ShowCommanderPath, ToggleLanguage));
+            arena = Arenas.ForTier(League.Tier(profiles.Profile.trophies));
+            Show(() => HangarScreen.Build(host, content, profiles, arena, StartDuel, ShowShipDetail, ShowCommanderPath, ToggleLanguage));
             ShowTip(Tutorial.Hangar, Loc.Tr("tut.hangar.title"), Loc.Tr("tut.hangar.body"));
         }
 
@@ -42,7 +43,7 @@ namespace SpaceBattle.Game.UI
                 addToDeck: () => ShowReplaceSlot(shipId)));
 
         void ShowReplaceSlot(int shipId)
-            => Show(() => ReplaceSlotScreen.Build(host, profiles.Profile, shipId,
+            => Show(() => ReplaceSlotScreen.Build(host, content, profiles.Profile, shipId,
                 back: () => ShowShipDetail(shipId),
                 chooseSlot: slot => { profiles.TrySetDeckSlot(slot, shipId); ShowHangar(); }));
 
@@ -58,7 +59,7 @@ namespace SpaceBattle.Game.UI
 
         void ShowDraft(MatchSession session)
         {
-            Show(() => DraftScreen.Build(host, content, session, slot =>
+            Show(() => DraftScreen.Build(host, content, session, arena, slot =>
             {
                 session.Pick(slot);
                 if (session.Match.Phase == MatchPhase.Battle) ShowBattle(session);
@@ -70,14 +71,14 @@ namespace SpaceBattle.Game.UI
         void ShowBattle(MatchSession session)
         {
             var runner = new BattleRunner(session);
-            string arena = League.Name(profiles.Profile.trophies);
-            Show(() => BattleScreen.Build(host, session, runner, arena, () => ShowResult(session)));
+            string arenaName = League.Name(profiles.Profile.trophies);
+            Show(() => BattleScreen.Build(host, session, runner, content, arena, arenaName, () => ShowResult(session)));
             runner.Paused = ShowTip(Tutorial.Battle, Loc.Tr("tut.battle.title"), Loc.Tr("tut.battle.body"), () => runner.Paused = false);
         }
 
         void ShowResult(MatchSession session)
         {
-            Show(() => ResultScreen.Build(host, session, profiles.Profile, () =>
+            Show(() => ResultScreen.Build(host, content, session, arena, profiles.Profile, () =>
             {
                 if (session.Finished)
                 {

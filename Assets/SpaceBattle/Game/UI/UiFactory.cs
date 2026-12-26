@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using SpaceBattle.Data;
+using SpaceBattle.Game.View;
 
 namespace SpaceBattle.Game.UI
 {
@@ -105,6 +107,20 @@ namespace SpaceBattle.Game.UI
             var g = node.gameObject.AddComponent<T>();
             g.raycastTarget = false;
             return g;
+        }
+
+        public static ShipIconView ShipIcon(Transform parent, float x, float y, float w, float h, in ShipLook look)
+        {
+            var icon = Graphic<ShipIconView>("Icon", parent, x, y, w, h);
+            icon.Show(look);
+            return icon;
+        }
+
+        public static SkyView Sky(Transform parent, float x, float y, float w, float h, Arena arena)
+        {
+            var sky = Graphic<SkyView>("Sky", parent, x, y, w, h);
+            sky.Show(arena);
+            return sky;
         }
 
         /// <summary>

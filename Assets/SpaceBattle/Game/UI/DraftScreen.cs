@@ -12,7 +12,7 @@ namespace SpaceBattle.Game.UI
     /// <summary>Draft phase: enemy scouting, formation preview, and the offer cards.</summary>
     internal static class DraftScreen
     {
-        public static void Build(RectTransform host, GameContent content, MatchSession session, Action<int> pick)
+        public static void Build(RectTransform host, GameContent content, MatchSession session, Arena arena, Action<int> pick)
         {
             var m = session.Match;
             int lives = session.Config.StartingLives;
@@ -23,8 +23,8 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, 48, 204, 992, 38, Loc.Tr("draft.enemy_fleet", ScoutText(content.Catalog, m.Rival)), 26, Theme.Sand, true);
 
             UiFactory.Panel(host, 36, 250, 1008, 398, Theme.Panel);
-            var formation = UiFactory.Graphic<BattleView>("Formation", host, 36, 250, 1008, 398);
-            formation.PreviewFleet = m.Player;
+            UiFactory.Sky(host, 36, 250, 1008, 398, arena);
+            UiFactory.Graphic<FleetPreviewView>("Formation", host, 36, 250, 1008, 398).Show(m.Player, content.Looks);
             UiFactory.Label(host, 60, 264, 600, 34, Loc.Tr("draft.your_formation"), 24, Theme.Mint, true);
 
             UiFactory.Label(host, 48, 666, 992, 48, Loc.Tr("draft.pick_n", m.Picks - m.PicksLeft + 1, m.Picks), 40, Color.white, true);
@@ -38,8 +38,7 @@ namespace SpaceBattle.Game.UI
 
                 UiFactory.Button(host, 40, 772 + i * 150, 1000, 134, Theme.Panel, () => pick(slot), out var card);
 
-                var icon = UiFactory.Graphic<BattleView>("Icon", card, 20, 20, 94, 94);
-                icon.IconShipId = offer.ShipId;
+                UiFactory.ShipIcon(card, 20, 20, 94, 94, content.Looks[offer.ShipId]);
 
                 UiFactory.Label(card, 132, 14, 840, 44, ShipText.ShipName(offer.ShipId), 38, Color.white, true);
                 UiFactory.Label(card, 134, 62, 850, 36, OfferText(offer), 26, Theme.Mint);

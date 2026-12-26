@@ -12,7 +12,7 @@ namespace SpaceBattle.Game.UI
     {
         const float RowStep = 82f;
 
-        public static void Build(RectTransform host, GameContent content, ProfileService profiles,
+        public static void Build(RectTransform host, GameContent content, ProfileService profiles, Arena arena,
             UnityAction startDuel, Action<int> openShip, UnityAction openCommanderPath, UnityAction toggleLanguage)
         {
             var p = profiles.Profile;
@@ -29,8 +29,8 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(cmd, 24, 0, 936, 76, $"+{profiles.CommanderBonusPercent}%  ›", 28, Theme.Mint, true, TextAnchor.MiddleRight);
 
             UiFactory.Panel(host, 36, 388, 1008, 400, Theme.Panel);
-            var formation = UiFactory.Graphic<BattleView>("Formation", host, 36, 388, 1008, 400);
-            formation.PreviewFleet = PreviewFleet(content, profiles);
+            UiFactory.Sky(host, 36, 388, 1008, 400, arena);
+            UiFactory.Graphic<FleetPreviewView>("Formation", host, 36, 388, 1008, 400).Show(PreviewFleet(content, profiles), content.Looks);
             UiFactory.Label(host, 60, 404, 500, 36, Loc.Tr("hangar.your_fleet"), 26, Theme.Mint, true);
 
             UiFactory.Label(host, 48, 806, 700, 44, Loc.Tr("hangar.collection"), 36, Color.white, true);
@@ -51,8 +51,7 @@ namespace SpaceBattle.Game.UI
 
                 UiFactory.Button(list, 0, y, 984, 74, Theme.Panel, () => openShip(id), out var row);
 
-                var icon = UiFactory.Graphic<BattleView>("Icon", row, 10, 4, 66, 66);
-                icon.IconShipId = id;
+                UiFactory.ShipIcon(row, 10, 4, 66, 66, def.Look);
 
                 UiFactory.Label(row, 94, 8, 740, 32, ShipText.ShipName(id), 29, unlocked ? Color.white : Theme.Muted, true);
                 UiFactory.Label(row, 94, 42, 870, 28, $"{ShipText.RoleName(def.Role)} — {status}", 22, Theme.Muted);
