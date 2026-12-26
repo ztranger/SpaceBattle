@@ -8,6 +8,7 @@ using SpaceBattle.Core.Ships;
 
 namespace SpaceBattle.Tests
 {
+    /// <summary>Uses Core only and lives in an all-platform assembly, so it can run inside a player build.</summary>
     public class DeterminismTests
     {
         // Fingerprint of 20 full matches. The same value must come out on every runtime

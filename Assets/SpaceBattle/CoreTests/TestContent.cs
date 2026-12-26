@@ -6,7 +6,7 @@ using SpaceBattle.Core.Ships;
 namespace SpaceBattle.Tests
 {
     /// <summary>A minimal in-memory archetype so Core tests need no Unity assets.</summary>
-    sealed class TestArchetype : IShipArchetype
+    public sealed class TestArchetype : IShipArchetype
     {
         public int Id { get; set; }
         public string DisplayName { get; set; } = "Test";
@@ -19,7 +19,7 @@ namespace SpaceBattle.Tests
         public float Speed { get; set; } = 9f;
     }
 
-    static class TestContent
+    public static class TestContent
     {
         public static ShipCatalog Catalog()
         {

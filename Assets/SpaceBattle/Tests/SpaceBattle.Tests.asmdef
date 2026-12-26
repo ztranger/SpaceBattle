@@ -5,6 +5,7 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "SpaceBattle.Core",
+        "SpaceBattle.CoreTests",
         "SpaceBattle.Data",
         "SpaceBattle.Meta",
         "SpaceBattle.Game",
