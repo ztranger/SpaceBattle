@@ -26,7 +26,7 @@ namespace SpaceBattle.Game.UI
 
             UiFactory.Panel(host, 36, 250, 1008, 398, Theme.Panel);
             UiFactory.Sky(host, 36, 250, 1008, 398, arena);
-            UiFactory.Graphic<FleetPreviewView>("Formation", host, 36, 250, 1008, 398).Show(m.Player, content.Looks);
+            FleetPreview.Build(host, 36, 250, 1008, 398, m.Player, content.Looks);
             UiFactory.Label(host, 60, 264, 600, 34, Loc.Tr("draft.your_formation"), 24, Theme.Mint, true);
 
             UiFactory.Label(host, 48, 666, 992, 48, Loc.Tr("draft.pick_n", m.Picks - m.PicksLeft + 1, m.Picks), 40, Color.white, true);

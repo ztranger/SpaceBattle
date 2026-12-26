@@ -26,9 +26,8 @@ MonoBehaviour:
     \u041E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0437\u0430
     20 \u0442\u0440\u043E\u0444\u0435\u0435\u0432."
   look:
+    sprite: {fileID: 21300000, guid: 80125ed9ddbabe147970a17b680beae6, type: 3}
+    battleSize: 94
     color:
       serializedVersion: 2
       rgba: 4289695487
-    wing: 0.62
-    nose: 1.15
-    sweep: -0.8

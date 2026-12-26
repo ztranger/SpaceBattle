@@ -30,7 +30,7 @@ namespace SpaceBattle.Game.UI
 
             UiFactory.Panel(host, 36, 388, 1008, 400, Theme.Panel);
             UiFactory.Sky(host, 36, 388, 1008, 400, arena);
-            UiFactory.Graphic<FleetPreviewView>("Formation", host, 36, 388, 1008, 400).Show(PreviewFleet(content, profiles), content.Looks);
+            FleetPreview.Build(host, 36, 388, 1008, 400, PreviewFleet(content, profiles), content.Looks);
             UiFactory.Label(host, 60, 404, 500, 36, Loc.Tr("hangar.your_fleet"), 26, Theme.Mint, true);
 
             UiFactory.Label(host, 48, 806, 700, 44, Loc.Tr("hangar.collection"), 36, Color.white, true);

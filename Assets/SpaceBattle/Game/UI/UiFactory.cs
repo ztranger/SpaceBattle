@@ -109,10 +109,11 @@ namespace SpaceBattle.Game.UI
             return g;
         }
 
-        public static ShipIconView ShipIcon(Transform parent, float x, float y, float w, float h, in ShipLook look)
+        public static Image ShipIcon(Transform parent, float x, float y, float w, float h, in ShipLook look)
         {
-            var icon = Graphic<ShipIconView>("Icon", parent, x, y, w, h);
-            icon.Show(look);
+            var icon = Graphic<Image>("Icon", parent, x, y, w, h);
+            icon.sprite = look.sprite;
+            icon.preserveAspect = true;
             return icon;
         }
 

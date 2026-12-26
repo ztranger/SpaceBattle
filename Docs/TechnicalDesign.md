@@ -74,6 +74,7 @@ Assets/
     Data/                      # asmdef: SpaceBattle.Data (ScriptableObjects)
       ShipDefinition.cs, ShipLook.cs (вид), ShipDatabase.cs, BalanceConfig.cs
       Resources/               # дефолтные ассеты, грузятся по Resources.Load
+    Art/Ships/                 # спрайты кораблей: вид сверху, нос вверх, прозрачный фон
     Meta/                      # asmdef: SpaceBattle.Meta
       PlayerProfile.cs, Economy.cs, ISaveStore.cs, PlayerPrefsSaveStore.cs, ProfileService.cs
     Game/                      # asmdef: SpaceBattle.Game
@@ -84,8 +85,8 @@ Assets/
       GameBootstrap.cs         # смоук-тест
       Services/  (ads/iap/analytics — заглушки, позже)
       UI/        UiRoot.cs (канвас, safe-area, тряска), ScreenRouter.cs (навигация), экраны
-      View/      BattleView (бой), FleetPreviewView, ShipIconView, SkyView, Arena;
-                 MeshPainter и ShipPainter — рисование фигур и корабля
+      View/      BattleView (бой), SkyView, Arena; MeshPainter и MeshLayer — рисование фигур
+      Resources/ ShipSprite.shader (красная окраска врага, вспышка попадания)
     Editor/                    # asmdef: SpaceBattle.Editor
       ContentGenerator.cs
     Tests/                     # asmdef: SpaceBattle.Tests

@@ -25,9 +25,8 @@ MonoBehaviour:
   description: "\u0421\u0432\u0435\u0440\u0445\u0431\u0440\u043E\u043D\u0435\u043D\u043E\u0441\u0435\u0446,
     \u043D\u0435\u043F\u0440\u0438\u0441\u0442\u0443\u043F\u043D\u0430\u044F \u0441\u0442\u0435\u043D\u0430."
   look:
+    sprite: {fileID: 21300000, guid: ddbbe99667f9272469b23ac06eb2354d, type: 3}
+    battleSize: 104
     color:
       serializedVersion: 2
       rgba: 4285442800
-    wing: 0.62
-    nose: 0.9
-    sweep: -0.38

@@ -3,24 +3,19 @@ using UnityEngine;
 
 namespace SpaceBattle.Data
 {
-    /// <summary>
-    /// How a ship is drawn by the procedural renderer: hull color and silhouette, in
-    /// units of the ship's half-size.
-    /// </summary>
+    /// <summary>How a ship is drawn. The sprite is a top-down view with the nose pointing up.</summary>
     [Serializable]
     public struct ShipLook
     {
-        public Color32 color;
-        [Tooltip("Half of the wing span.")] public float wing;
-        [Tooltip("How far the nose reaches forward.")] public float nose;
-        [Tooltip("Wing tip position; more negative = swept further back.")] public float sweep;
+        public Sprite sprite;
+        [Tooltip("Side of the sprite's square in battle, in units of the 1080x1920 design.")] public float battleSize;
+        [Tooltip("Color of the ship's shots and of its explosion.")] public Color32 color;
 
-        public ShipLook(Color32 color, float wing, float nose, float sweep)
+        public ShipLook(Sprite sprite, float battleSize, Color32 color)
         {
+            this.sprite = sprite;
+            this.battleSize = battleSize;
             this.color = color;
-            this.wing = wing;
-            this.nose = nose;
-            this.sweep = sweep;
         }
     }
 }
