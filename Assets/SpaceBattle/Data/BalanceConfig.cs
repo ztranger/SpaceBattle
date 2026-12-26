@@ -45,6 +45,8 @@ namespace SpaceBattle.Data
         public int lossTrophies = 3;
         public int upgradeCostPerLevel = 30;
         public int leagueCreditBonus = 8; // extra credits per league tier
+        [Tooltip("Trophies needed for each league, Bronze to Legend: ascending, one per league.")]
+        public int[] leagueTrophies = { 0, 200, 500, 900, 1400, 2000 };
 
         [Header("Rival difficulty curve (by current trophies, ascending)")]
         public RivalStep[] rivalCurve =

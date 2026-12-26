@@ -13,6 +13,7 @@ namespace SpaceBattle.Game.UI
     {
         const float DesignWidth = 1080f, DesignHeight = 1920f;
 
+        CanvasScaler scaler;
         RectTransform safeArea;
 
         public RectTransform Host { get; private set; }
@@ -37,10 +38,10 @@ namespace SpaceBattle.Game.UI
             go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
 
             var scaler = go.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-            scaler.scaleFactor = 1f;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize; // FitLayout sets the scale factor
 
             var root = go.AddComponent<UiRoot>();
+            root.scaler = scaler;
             UiFactory.FullScreen("Background", go.transform, Theme.Ink);
             root.safeArea = UiFactory.Stretch("SafeArea", go.transform);
             root.Host = UiFactory.Centered("Host", root.safeArea, DesignWidth, DesignHeight);
@@ -56,23 +57,31 @@ namespace SpaceBattle.Game.UI
 
         // Scales the design to fit (contain) inside the safe area, centered — so nothing
         // is clipped by notches, rounded corners or the home indicator, and nothing
-        // falls off-screen on any aspect ratio.
+        // falls off-screen on any aspect ratio. The scale goes through the canvas, not
+        // Host.localScale, so that text is rasterized at its on-screen size.
         void FitLayout() => ApplySafeArea(Screen.safeArea, Screen.width, Screen.height);
 
-        void ApplySafeArea(Rect sa, float screenW, float screenH)
+        /// <summary>Fits the design into the safe area of a screen of the given size, in pixels.</summary>
+        public void ApplySafeArea(Rect sa, float screenW, float screenH)
         {
-            float sw = Mathf.Max(1f, screenW), sh = Mathf.Max(1f, screenH);
-            safeArea.anchorMin = new Vector2(sa.xMin / sw, sa.yMin / sh);
-            safeArea.anchorMax = new Vector2(sa.xMax / sw, sa.yMax / sh);
+            // A minimized window can report an empty screen: keep the last good layout.
+            if (screenW <= 0f || screenH <= 0f || sa.width <= 0f || sa.height <= 0f) return;
+
+            safeArea.anchorMin = new Vector2(sa.xMin / screenW, sa.yMin / screenH);
+            safeArea.anchorMax = new Vector2(sa.xMax / screenW, sa.yMax / screenH);
             safeArea.offsetMin = Vector2.zero;
             safeArea.offsetMax = Vector2.zero;
 
             float scale = Mathf.Min(sa.width / DesignWidth, sa.height / DesignHeight);
-            Host.localScale = new Vector3(scale, scale, 1f);
+            if (Mathf.Approximately(scaler.scaleFactor, scale)) return;
+            scaler.scaleFactor = scale;
+            // uGUI does not redraw existing text for a new scale by itself: it would stay blurry.
+            foreach (var text in GetComponentsInChildren<Text>(true)) text.SetVerticesDirty();
         }
 
         // Screen shake for Overlay UI: nudge the whole design container by a quick
-        // decaying random offset (set by explosions and match end via Juice).
+        // decaying random offset (set by explosions and match end via Juice). The offset
+        // is in design units, so it looks the same on every screen size.
         void ApplyShake()
         {
             if (Juice.ShakeAmount > 0.1f)

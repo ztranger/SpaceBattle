@@ -35,6 +35,7 @@ MonoBehaviour:
   lossTrophies: 3
   upgradeCostPerLevel: 30
   leagueCreditBonus: 8
+  leagueTrophies: 00000000c8000000f40100008403000078050000d0070000
   rivalCurve:
   - minTrophies: 0
     shipLevel: 1

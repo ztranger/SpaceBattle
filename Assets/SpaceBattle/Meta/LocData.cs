@@ -53,9 +53,10 @@ namespace SpaceBattle.Meta
             { "draft.title", "Сбор флота" },
             { "lives", "Ваши жизни {0} / {1}      ·      Бот {2} / {3}" },
             { "draft.enemy_fleet", "Флот врага:  {0}" },
+            { "draft.enemy_fleet_bonus", "Флот врага (+{0}%):  {1}" },
             { "draft.your_formation", "ВАША ФОРМАЦИЯ" },
             { "draft.pick_n", "Выбор {0} из {1}" },
-            { "draft.comeback", "Дополнительный выбор за отставание" },
+            { "draft.comeback", "Дополнительный выбор за проигранный раунд" },
             { "draft.one_order", "Один приказ вступит в силу сразу" },
             { "offer.upgrade", "Улучшение · уровень звена +1" },
             { "offer.double", "Удвоение · +{0} в строй" },
@@ -94,13 +95,13 @@ namespace SpaceBattle.Meta
 
             { "tut.tag", "ОБУЧЕНИЕ" },
             { "tut.hangar.title", "Добро пожаловать, Командор!" },
-            { "tut.hangar.body", "Это ваш ангар. Здесь живёт флот: улучшайте корабли, меняйте колоду из 4 классов и растите Путь Командора. Когда будете готовы — жмите «НАЧАТЬ ДУЭЛЬ»." },
+            { "tut.hangar.body", "Это ваш ангар. Здесь живёт флот: улучшайте корабли, собирайте колоду (мест в ней: {0}) и растите Путь Командора. Когда будете готовы — жмите «НАЧАТЬ ДУЭЛЬ»." },
             { "tut.draft.title", "Сбор флота" },
-            { "tut.draft.body", "Перед боем вы драфтите подкрепления: 3 выбора за раунд. Сверху — разведка флота врага. У каждого класса своя контра (×1.5 урона): смотрите подсказку «бьёт: …» и берите корабли против врага." },
+            { "tut.draft.body", "Перед боем вы драфтите подкрепления. Выборов за раунд: {0}. Сверху — разведка флота врага. У каждого класса своя контра (урон ×{1}): смотрите подсказку «бьёт: …» и берите корабли против врага." },
             { "tut.battle.title", "Автобой" },
             { "tut.battle.body", "Дальше корабли сражаются сами. Исход решает ваш драфт: верные контры и численность. Смотрите, как это работает!" },
             { "tut.result.title", "Жизни и победа" },
-            { "tut.result.body", "Проигравший раунд теряет жизнь — их по 4. Матч идёт, пока кто-то не потеряет все. Отстаёте по жизням — получите дополнительный выбор в драфте." },
+            { "tut.result.body", "Проигравший раунд теряет жизнь, при ничьей — оба. Жизней на старте: {0}. Матч идёт, пока кто-то не потеряет все. Проиграли раунд — получите дополнительный выбор в следующем драфте." },
 
             { "error.title", "Контент не найден" },
             { "error.body", "Выполните в редакторе меню:\n\nStar Draft → Generate Default Content\n\nЗатем снова нажмите Play." },
@@ -108,7 +109,20 @@ namespace SpaceBattle.Meta
             { "ship.0.name", "Искра" }, { "ship.1.name", "Стриж" }, { "ship.2.name", "Бастион" },
             { "ship.3.name", "Копьё" }, { "ship.4.name", "Вектор" }, { "ship.5.name", "Пульсар" },
             { "ship.6.name", "Оса" }, { "ship.7.name", "Фантом" }, { "ship.8.name", "Цитадель" },
-            { "ship.9.name", "Разлом" }, { "ship.10.name", "Эгида" }, { "ship.11.name", "Левиафан" }
+            { "ship.9.name", "Разлом" }, { "ship.10.name", "Эгида" }, { "ship.11.name", "Левиафан" },
+
+            { "ship.0.desc", "Рой лёгких дронов. Давит числом." },
+            { "ship.1.desc", "Быстрый перехватчик лёгких целей." },
+            { "ship.2.desc", "Броненосец, держит линию." },
+            { "ship.3.desc", "Дальний снайпер по одиночной цели." },
+            { "ship.4.desc", "Универсальный эскорт, прикрывает фланги." },
+            { "ship.5.desc", "Тяжёлый дредноут." },
+            { "ship.6.desc", "Сверхрой: ещё больше дронов, ещё слабее каждый." },
+            { "ship.7.desc", "Стеклянная пушка: очень быстрый и хрупкий." },
+            { "ship.8.desc", "Сверхброненосец, неприступная стена." },
+            { "ship.9.desc", "Орудие экстремальной дальности." },
+            { "ship.10.desc", "Прочный эскорт поддержки." },
+            { "ship.11.desc", "Флагманский капитал-корабль, апекс огневой мощи." }
         };
 
         public static readonly Dictionary<string, string> En = new Dictionary<string, string>
@@ -159,9 +173,10 @@ namespace SpaceBattle.Meta
             { "draft.title", "Fleet Draft" },
             { "lives", "Your lives {0} / {1}      ·      Bot {2} / {3}" },
             { "draft.enemy_fleet", "Enemy fleet:  {0}" },
+            { "draft.enemy_fleet_bonus", "Enemy fleet (+{0}%):  {1}" },
             { "draft.your_formation", "YOUR FORMATION" },
             { "draft.pick_n", "Pick {0} of {1}" },
-            { "draft.comeback", "Extra pick for falling behind" },
+            { "draft.comeback", "Extra pick for losing the last round" },
             { "draft.one_order", "One order takes effect at once" },
             { "offer.upgrade", "Upgrade · squad level +1" },
             { "offer.double", "Double · +{0} to the line" },
@@ -200,13 +215,13 @@ namespace SpaceBattle.Meta
 
             { "tut.tag", "TUTORIAL" },
             { "tut.hangar.title", "Welcome, Commander!" },
-            { "tut.hangar.body", "This is your hangar. Your fleet lives here: upgrade ships, swap your 4-class deck, and grow the Commander Path. When ready, hit START DUEL." },
+            { "tut.hangar.body", "This is your hangar. Your fleet lives here: upgrade ships, build your deck (slots: {0}), and grow the Commander Path. When ready, hit START DUEL." },
             { "tut.draft.title", "Fleet Draft" },
-            { "tut.draft.body", "Before battle you draft reinforcements: 3 picks per round. Up top is enemy fleet intel. Each class has a counter (×1.5 damage): watch the 'beats: …' hint and pick ships that counter the enemy." },
+            { "tut.draft.body", "Before battle you draft reinforcements. Picks per round: {0}. Up top is enemy fleet intel. Each class has a counter (×{1} damage): watch the 'beats: …' hint and pick ships that counter the enemy." },
             { "tut.battle.title", "Auto-battle" },
             { "tut.battle.body", "Now the ships fight on their own. Your draft decides it: the right counters and numbers. Watch how it plays out!" },
             { "tut.result.title", "Lives & victory" },
-            { "tut.result.body", "The round loser loses a life — 4 each. The match runs until someone loses them all. Behind on lives? You get an extra draft pick." },
+            { "tut.result.body", "The round loser loses a life; a draw costs both sides one. Starting lives: {0}. The match runs until someone loses them all. Lost a round? You get an extra pick in the next draft." },
 
             { "error.title", "Content not found" },
             { "error.body", "Run the editor menu:\n\nStar Draft → Generate Default Content\n\nThen press Play again." },
@@ -214,7 +229,20 @@ namespace SpaceBattle.Meta
             { "ship.0.name", "Spark" }, { "ship.1.name", "Swift" }, { "ship.2.name", "Bastion" },
             { "ship.3.name", "Lance" }, { "ship.4.name", "Vector" }, { "ship.5.name", "Pulsar" },
             { "ship.6.name", "Wasp" }, { "ship.7.name", "Phantom" }, { "ship.8.name", "Citadel" },
-            { "ship.9.name", "Rift" }, { "ship.10.name", "Aegis" }, { "ship.11.name", "Leviathan" }
+            { "ship.9.name", "Rift" }, { "ship.10.name", "Aegis" }, { "ship.11.name", "Leviathan" },
+
+            { "ship.0.desc", "A swarm of light drones. Wins by numbers." },
+            { "ship.1.desc", "A fast interceptor that hunts light targets." },
+            { "ship.2.desc", "An armored ship that holds the line." },
+            { "ship.3.desc", "A long-range sniper for single targets." },
+            { "ship.4.desc", "A versatile escort that covers the flanks." },
+            { "ship.5.desc", "A heavy dreadnought." },
+            { "ship.6.desc", "A super-swarm: even more drones, each one even weaker." },
+            { "ship.7.desc", "A glass cannon: very fast and fragile." },
+            { "ship.8.desc", "A super-heavy bulwark, an impregnable wall." },
+            { "ship.9.desc", "A gun with extreme range." },
+            { "ship.10.desc", "A sturdy support escort." },
+            { "ship.11.desc", "A flagship capital ship, the apex of firepower." }
         };
     }
 }

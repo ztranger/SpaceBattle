@@ -4,8 +4,6 @@ using SpaceBattle.Core.AI;
 using SpaceBattle.Core.Match;
 using SpaceBattle.Core.Model;
 using SpaceBattle.Core.Rng;
-using SpaceBattle.Core.Ships;
-using SpaceBattle.Data;
 using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game
@@ -23,21 +21,19 @@ namespace SpaceBattle.Game
         [SerializeField] bool runStatsSample = true;
         [SerializeField, Min(1)] int statsMatches = 200;
 
-        ShipDatabase db;
-        BalanceConfig balance;
+        GameContent content;
         ProfileService profiles;
 
         void Start()
         {
-            db = Resources.Load<ShipDatabase>("ShipDatabase");
-            balance = Resources.Load<BalanceConfig>("BalanceConfig");
-            if (db == null || balance == null)
+            content = GameContent.Load();
+            if (content == null)
             {
                 Debug.LogError("[Star Draft] Content not found. Run the menu: Star Draft -> Generate Default Content, then press Play again.");
                 return;
             }
 
-            profiles = new ProfileService(CopyOfRealSave(), db, balance);
+            profiles = new ProfileService(CopyOfRealSave(), content.Db, content.Balance);
             Debug.Log($"[Star Draft] Profile loaded: {profiles.Profile.credits} cr, {profiles.Profile.trophies} trophies.");
 
             RunDemoMatch();
@@ -55,8 +51,8 @@ namespace SpaceBattle.Game
 
         void RunDemoMatch()
         {
-            var catalog = db.BuildCatalog();
-            var cfg = balance.ToMatchConfig();
+            var catalog = content.Catalog;
+            var cfg = content.Balance.ToMatchConfig();
             var loadout = profiles.BuildLoadout();
 
             var match = new MatchController(seed, loadout, loadout, catalog, cfg);
@@ -93,8 +89,8 @@ namespace SpaceBattle.Game
 
         void RunStatsSample()
         {
-            var catalog = db.BuildCatalog();
-            var cfg = balance.ToMatchConfig();
+            var catalog = content.Catalog;
+            var cfg = content.Balance.ToMatchConfig();
             var loadout = profiles.BuildLoadout();
 
             int playerWins = 0, rivalWins = 0, draws = 0, totalRounds = 0;

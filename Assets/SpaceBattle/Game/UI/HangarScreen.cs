@@ -19,7 +19,7 @@ namespace SpaceBattle.Game.UI
 
             UiFactory.Label(host, 48, 52, 700, 40, Loc.Tr("hangar.bridge"), 30, Theme.Mint, true);
             UiFactory.Label(host, 48, 98, 700, 118, Loc.Tr("hangar.title"), 90, Color.white, true);
-            UiFactory.Label(host, 48, 228, 820, 48, Loc.Tr("hangar.currencies", League.Name(p.trophies), p.trophies, p.credits), 34, Theme.Muted);
+            UiFactory.Label(host, 48, 228, 820, 48, Loc.Tr("hangar.currencies", profiles.LeagueName, p.trophies, p.credits), 34, Theme.Muted);
 
             UiFactory.Button(host, 892, 44, 140, 64, Theme.Raised, toggleLanguage, out var lang);
             UiFactory.Label(lang, 0, 0, 140, 64, profiles.Language.ToUpper(), 28, Theme.Mint, true, TextAnchor.MiddleCenter);
@@ -53,7 +53,7 @@ namespace SpaceBattle.Game.UI
 
                 UiFactory.ShipIcon(row, 10, 4, 66, 66, def.Look);
 
-                UiFactory.Label(row, 94, 8, 740, 32, ShipText.ShipName(id), 29, unlocked ? Color.white : Theme.Muted, true);
+                UiFactory.Label(row, 94, 8, 740, 32, ShipText.ShipName(def), 29, unlocked ? Color.white : Theme.Muted, true);
                 UiFactory.Label(row, 94, 42, 870, 28, $"{ShipText.RoleName(def.Role)} — {status}", 22, Theme.Muted);
                 y += RowStep;
             }

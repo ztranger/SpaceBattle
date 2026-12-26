@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using UnityEngine;
 using SpaceBattle.Core.Match;
 using SpaceBattle.Game.View;
@@ -28,9 +29,9 @@ namespace SpaceBattle.Game.UI
 
         public void ShowHangar()
         {
-            arena = Arenas.ForTier(League.Tier(profiles.Profile.trophies));
+            arena = Arenas.ForTier(profiles.LeagueTier);
             Show(() => HangarScreen.Build(host, content, profiles, arena, StartDuel, ShowShipDetail, ShowCommanderPath, ToggleLanguage));
-            ShowTip(Tutorial.Hangar, Loc.Tr("tut.hangar.title"), Loc.Tr("tut.hangar.body"));
+            ShowTip(Tutorial.Hangar, Loc.Tr("tut.hangar.title"), Loc.Tr("tut.hangar.body", profiles.Profile.deck.Length));
         }
 
         void ShowCommanderPath()
@@ -65,13 +66,14 @@ namespace SpaceBattle.Game.UI
                 if (session.Match.Phase == MatchPhase.Battle) ShowBattle(session);
                 else ShowDraft(session);
             }));
-            ShowTip(Tutorial.Draft, Loc.Tr("tut.draft.title"), Loc.Tr("tut.draft.body"));
+            string counterDamage = (1f + content.Balance.counterBonusPercent / 100f).ToString("0.##", CultureInfo.InvariantCulture);
+            ShowTip(Tutorial.Draft, Loc.Tr("tut.draft.title"), Loc.Tr("tut.draft.body", content.Balance.picksPerRound, counterDamage));
         }
 
         void ShowBattle(MatchSession session)
         {
             var runner = new BattleRunner(session);
-            string arenaName = League.Name(profiles.Profile.trophies);
+            string arenaName = profiles.LeagueName;
             Show(() => BattleScreen.Build(host, session, runner, content, arena, arenaName, () => ShowResult(session)));
             runner.Paused = ShowTip(Tutorial.Battle, Loc.Tr("tut.battle.title"), Loc.Tr("tut.battle.body"), () => runner.Paused = false);
         }
@@ -88,7 +90,7 @@ namespace SpaceBattle.Game.UI
                 session.NextRound();
                 ShowDraft(session);
             }));
-            ShowTip(Tutorial.Result, Loc.Tr("tut.result.title"), Loc.Tr("tut.result.body"));
+            ShowTip(Tutorial.Result, Loc.Tr("tut.result.title"), Loc.Tr("tut.result.body", content.Balance.startingLives));
         }
 
         // ---- Mechanics ----

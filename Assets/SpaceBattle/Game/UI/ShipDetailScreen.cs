@@ -21,7 +21,7 @@ namespace SpaceBattle.Game.UI
             UiFactory.Button(host, 40, 40, 230, 82, Theme.Raised, back, out var backBtn);
             UiFactory.Label(backBtn, 0, 0, 230, 82, Loc.Tr("common.back"), 30, Color.white, true, TextAnchor.MiddleCenter);
 
-            UiFactory.Label(host, 48, 150, 992, 112, ShipText.ShipName(id), 78, Color.white, true);
+            UiFactory.Label(host, 48, 150, 992, 112, ShipText.ShipName(def), 78, Color.white, true);
             UiFactory.Label(host, 52, 262, 992, 44, ShipText.RoleName(def.Role), 34, Theme.Mint);
 
             UiFactory.Panel(host, 330, 332, 420, 360, Theme.Panel);
@@ -30,8 +30,9 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, 48, 728, 992, 48, Loc.Tr("detail.level_squad", level, content.Balance.maxShipLevel, def.SquadSize), 36, Color.white, true);
             UiFactory.Label(host, 48, 790, 992, 44, Loc.Tr("detail.stats", stats.Health, stats.Damage, Mathf.RoundToInt(def.Range)), 30, Theme.Muted);
             UiFactory.Label(host, 48, 842, 992, 40, Loc.Tr("detail.counters", ShipText.RoleName(RoleCounters.Prey(def.Role)), ShipText.RoleName(RoleCounters.Predator(def.Role))), 26, Theme.Mint);
-            if (!string.IsNullOrEmpty(def.Description))
-                UiFactory.Label(host, 48, 898, 992, 110, def.Description, 28, Theme.Muted, false, TextAnchor.UpperLeft);
+            string description = ShipText.ShipDescription(def);
+            if (!string.IsNullOrEmpty(description))
+                UiFactory.Label(host, 48, 898, 992, 110, description, 28, Theme.Muted, false, TextAnchor.UpperLeft);
 
             if (!unlocked)
             {

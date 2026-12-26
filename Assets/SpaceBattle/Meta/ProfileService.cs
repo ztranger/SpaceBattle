@@ -159,6 +159,9 @@ namespace SpaceBattle.Meta
         public int CommanderLevel => CommanderPath.Level(Profile.commanderXp, balance);
         public int CommanderBonusPercent => CommanderPath.BonusPercent(CommanderLevel, balance);
 
+        public int LeagueTier => League.Tier(Profile.trophies, balance);
+        public string LeagueName => League.Name(Profile.trophies, balance);
+
         public bool HasSeenTip(int tip) => (Profile.tutorialSeen & (1 << tip)) != 0;
 
         public void MarkTipSeen(int tip)

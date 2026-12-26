@@ -20,7 +20,9 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, 44, 36, 992, 36, Loc.Tr("draft.tag", m.Round), 28, Theme.Mint, true);
             UiFactory.Label(host, 44, 80, 992, 72, Loc.Tr("draft.title"), 56, Color.white, true);
             UiFactory.Label(host, 48, 160, 992, 38, Loc.Tr("lives", m.PlayerLives, lives, m.RivalLives, lives), 28, Theme.Muted);
-            UiFactory.Label(host, 48, 204, 992, 38, Loc.Tr("draft.enemy_fleet", ScoutText(content.Catalog, m.Rival)), 26, Theme.Sand, true);
+            string scout = ScoutText(content.Catalog, m.Rival);
+            int rivalBonus = session.Config.RivalCommanderPercent;
+            UiFactory.Label(host, 48, 204, 992, 38, rivalBonus > 0 ? Loc.Tr("draft.enemy_fleet_bonus", rivalBonus, scout) : Loc.Tr("draft.enemy_fleet", scout), 22, Theme.Sand, true);
 
             UiFactory.Panel(host, 36, 250, 1008, 398, Theme.Panel);
             UiFactory.Sky(host, 36, 250, 1008, 398, arena);
@@ -28,7 +30,7 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, 60, 264, 600, 34, Loc.Tr("draft.your_formation"), 24, Theme.Mint, true);
 
             UiFactory.Label(host, 48, 666, 992, 48, Loc.Tr("draft.pick_n", m.Picks - m.PicksLeft + 1, m.Picks), 40, Color.white, true);
-            UiFactory.Label(host, 48, 718, 992, 34, Loc.Tr(m.Picks == session.Config.ComebackPicks ? "draft.comeback" : "draft.one_order"), 25, Theme.Muted);
+            UiFactory.Label(host, 48, 718, 992, 34, Loc.Tr(m.Picks > session.Config.PicksPerRound ? "draft.comeback" : "draft.one_order"), 25, Theme.Muted);
 
             for (int i = 0; i < m.Offers.Length; i++)
             {
@@ -40,10 +42,9 @@ namespace SpaceBattle.Game.UI
 
                 UiFactory.ShipIcon(card, 20, 20, 94, 94, content.Looks[offer.ShipId]);
 
-                UiFactory.Label(card, 132, 14, 840, 44, ShipText.ShipName(offer.ShipId), 38, Color.white, true);
+                UiFactory.Label(card, 132, 14, 840, 44, ShipText.ShipName(def), 38, Color.white, true);
                 UiFactory.Label(card, 134, 62, 850, 36, OfferText(offer), 26, Theme.Mint);
-                if (def != null)
-                    UiFactory.Label(card, 134, 98, 850, 30, Loc.Tr("ship.beats", ShipText.RoleName(RoleCounters.Prey(def.Role))), 22, Theme.Sand);
+                UiFactory.Label(card, 134, 98, 850, 30, Loc.Tr("ship.beats", ShipText.RoleName(RoleCounters.Prey(def.Role))), 22, Theme.Sand);
             }
         }
 
@@ -57,7 +58,7 @@ namespace SpaceBattle.Game.UI
             for (int r = 0; r < byRole.Length; r++)
                 if (byRole[r] > 0)
                 {
-                    if (sb.Length > 0) sb.Append("    ");
+                    if (sb.Length > 0) sb.Append("  ");
                     sb.Append(ShipText.RoleName((ShipRole)r)).Append(" ×").Append(byRole[r]);
                 }
             return sb.Length > 0 ? sb.ToString() : "—";

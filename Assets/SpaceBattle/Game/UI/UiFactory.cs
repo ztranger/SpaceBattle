@@ -8,8 +8,8 @@ namespace SpaceBattle.Game.UI
 {
     /// <summary>
     /// Thin helpers to build the runtime UGUI. Elements are laid out in a 1080x1920
-    /// portrait design space (the Canvas uses a CanvasScaler), with the origin at
-    /// the top-left and y growing downward.
+    /// portrait design space, with the origin at the top-left and y growing downward.
+    /// UiRoot fits that space into the safe area through the CanvasScaler's scale factor.
     /// </summary>
     public static class UiFactory
     {
