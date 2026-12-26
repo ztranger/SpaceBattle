@@ -8,7 +8,8 @@ namespace SpaceBattle.Core.Draft
     /// <summary>
     /// Builds the set of offers shown for one pick. Samples distinct archetypes
     /// from the deck and chooses an offer kind per archetype based on its current
-    /// count. Pure and deterministic given the RNG stream.
+    /// count. Upgrade and Double percents are separate shares of one roll; the rest
+    /// is Reinforce. Pure and deterministic given the RNG stream.
     /// </summary>
     public sealed class DraftSolver
     {
@@ -51,7 +52,7 @@ namespace SpaceBattle.Core.Draft
             if (count >= squadLimit || (count > 0 && roll < upgradeRollPercent))
                 return new DraftOffer(id, DraftOption.Upgrade, 1);
 
-            if (count >= 2 && count <= squadLimit / 2 && roll < doubleRollPercent)
+            if (count >= 2 && count <= squadLimit / 2 && roll < upgradeRollPercent + doubleRollPercent)
                 return new DraftOffer(id, DraftOption.Double, count);
 
             int squad = catalog.Get(id).SquadSize;

@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using SpaceBattle.Core.AI;
 using SpaceBattle.Core.Match;
-using SpaceBattle.Core.Model;
 using SpaceBattle.Core.Ships;
 using SpaceBattle.Data;
 using SpaceBattle.Game.UI;
@@ -189,32 +189,11 @@ namespace SpaceBattle.Game
         public void StartDuel()
         {
             int seed = Guid.NewGuid().GetHashCode();
-            var player = Profiles.BuildLoadout();
-            var rival = BuildRivalLoadout(seed);
-            var cfg = Balance.ToMatchConfig(Profiles.CommanderBonusPercent);
-            Match = new MatchController(seed, player, rival, Catalog, cfg);
+            var rival = RivalFactory.Create(seed, Profiles.Profile.trophies, Catalog, Balance.rivalCurve);
+            var cfg = Balance.ToMatchConfig(Profiles.CommanderBonusPercent, rival.CommanderPercent, rival.MistakePercent);
+            Match = new MatchController(seed, Profiles.BuildLoadout(), rival.Loadout, Catalog, cfg);
             rewardsGranted = false;
             ShowDraft();
-        }
-
-        // The bot fields its own themed fleet (so role counters matter), scaled by
-        // the player's peak trophies for a rising challenge.
-        static readonly int[][] RivalDecks =
-        {
-            new[] { 0, 1, 4, 5 }, // натиск
-            new[] { 2, 3, 4, 5 }, // крепость
-            new[] { 0, 2, 3, 1 }, // смешанный
-            new[] { 1, 3, 5, 4 }  // снайперы
-        };
-
-        Loadout BuildRivalLoadout(int seed)
-        {
-            var rng = new System.Random(seed ^ 0x1234567);
-            int[] deck = RivalDecks[rng.Next(RivalDecks.Length)];
-            int level = Mathf.Clamp(1 + Profiles.Profile.peakTrophies / 40, 1, Balance.maxShipLevel);
-            var levels = new int[Catalog.Capacity];
-            for (int i = 0; i < levels.Length; i++) levels[i] = level;
-            return new Loadout(deck, levels);
         }
 
         public void ShowCommanderPath()

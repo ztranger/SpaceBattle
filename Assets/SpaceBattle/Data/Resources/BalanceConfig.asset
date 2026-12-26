@@ -28,9 +28,109 @@ MonoBehaviour:
   commanderXpWinBonus: 10
   commanderBonusPerLevel: 2
   upgradeRollPercent: 24
-  doubleRollPercent: 44
+  doubleRollPercent: 20
   winCredits: 30
   lossCredits: 12
   winTrophies: 10
   lossTrophies: 3
   upgradeCostPerLevel: 30
+  leagueCreditBonus: 8
+  rivalCurve:
+  - minTrophies: 0
+    shipLevel: 1
+    commanderPercent: 0
+    mistakePercent: 50
+    decks:
+    - shipIds: 00000000010000000200000003000000
+    - shipIds: 00000000020000000300000004000000
+    - shipIds: 00000000010000000200000004000000
+  - minTrophies: 20
+    shipLevel: 1
+    commanderPercent: 2
+    mistakePercent: 40
+    decks:
+    - shipIds: 00000000010000000400000005000000
+    - shipIds: 02000000030000000400000005000000
+    - shipIds: 00000000010000000200000003000000
+    - shipIds: 01000000030000000400000005000000
+  - minTrophies: 50
+    shipLevel: 2
+    commanderPercent: 2
+    mistakePercent: 40
+    decks:
+    - shipIds: 00000000010000000400000005000000
+    - shipIds: 02000000030000000400000005000000
+    - shipIds: 00000000010000000200000003000000
+    - shipIds: 01000000030000000400000005000000
+  - minTrophies: 80
+    shipLevel: 2
+    commanderPercent: 6
+    mistakePercent: 35
+    decks:
+    - shipIds: 01000000020000000500000006000000
+    - shipIds: 03000000040000000500000007000000
+    - shipIds: 00000000030000000500000007000000
+    - shipIds: 02000000040000000600000007000000
+  - minTrophies: 120
+    shipLevel: 3
+    commanderPercent: 6
+    mistakePercent: 35
+    decks:
+    - shipIds: 01000000020000000500000006000000
+    - shipIds: 03000000040000000500000007000000
+    - shipIds: 00000000030000000500000007000000
+    - shipIds: 02000000040000000600000007000000
+  - minTrophies: 160
+    shipLevel: 3
+    commanderPercent: 10
+    mistakePercent: 30
+    decks:
+    - shipIds: 03000000050000000700000008000000
+    - shipIds: 04000000050000000600000008000000
+    - shipIds: 05000000070000000800000009000000
+    - shipIds: 02000000060000000700000009000000
+  - minTrophies: 220
+    shipLevel: 4
+    commanderPercent: 10
+    mistakePercent: 30
+    decks:
+    - shipIds: 0500000007000000080000000a000000
+    - shipIds: 0600000008000000090000000a000000
+    - shipIds: 0500000008000000090000000a000000
+    - shipIds: 0400000007000000080000000a000000
+  - minTrophies: 320
+    shipLevel: 4
+    commanderPercent: 14
+    mistakePercent: 20
+    decks:
+    - shipIds: 06000000080000000a0000000b000000
+    - shipIds: 0700000008000000090000000b000000
+    - shipIds: 07000000080000000a0000000b000000
+    - shipIds: 08000000090000000a0000000b000000
+  - minTrophies: 450
+    shipLevel: 5
+    commanderPercent: 18
+    mistakePercent: 20
+    decks:
+    - shipIds: 06000000080000000a0000000b000000
+    - shipIds: 0700000008000000090000000b000000
+    - shipIds: 07000000080000000a0000000b000000
+    - shipIds: 08000000090000000a0000000b000000
+  - minTrophies: 700
+    shipLevel: 5
+    commanderPercent: 24
+    mistakePercent: 15
+    decks:
+    - shipIds: 06000000080000000a0000000b000000
+    - shipIds: 0700000008000000090000000b000000
+    - shipIds: 07000000080000000a0000000b000000
+    - shipIds: 08000000090000000a0000000b000000
+  - minTrophies: 1000
+    shipLevel: 5
+    commanderPercent: 28
+    mistakePercent: 10
+    decks:
+    - shipIds: 06000000080000000a0000000b000000
+    - shipIds: 0700000008000000090000000b000000
+    - shipIds: 07000000080000000a0000000b000000
+    - shipIds: 08000000090000000a0000000b000000

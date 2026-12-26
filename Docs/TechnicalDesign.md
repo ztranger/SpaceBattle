@@ -61,8 +61,8 @@ Assets/
       Model/    Loadout.cs, Fleet.cs
       Draft/    DraftOption.cs, DraftOffer.cs, DraftSolver.cs
       Combat/   ShipInstance.cs, BattleState.cs, BattleSimulator.cs
-      Match/    MatchPhase.cs, MatchConfig.cs, MatchController.cs
-      AI/       DraftAi.cs
+      Match/    MatchPhase.cs, MatchConfig.cs, RivalConfig.cs, MatchController.cs
+      AI/       DraftAi.cs, RivalFactory.cs
     Data/                      # asmdef: SpaceBattle.Data (ScriptableObjects)
       ShipDefinition.cs, ShipDatabase.cs, BalanceConfig.cs
       Resources/               # дефолтные ассеты, грузятся по Resources.Load
@@ -126,9 +126,10 @@ damage = base * (1 + perLevel*(level-1)) * (1 + commanderPathBonus)
 GameBootstrap (Game)
    └─ грузит ShipDatabase + BalanceConfig (Resources)
    └─ грузит PlayerProfile (Meta → ISaveStore)
+   └─ RivalFactory: (seed, трофеи, кривая сложности) → соперник   [Core]
    └─ создаёт MatchController(seed, loadout, config)   [Core]
          ├─ DraftSolver   — формирует предложения из колоды
-         ├─ DraftAi       — выбор бота
+         ├─ DraftAi       — выбор бота (сила предложения + контры к видимому флоту)
          ├─ BattleSimulator — тик-симуляция боя
          └─ MatchPhase: Draft → Battle → Debrief → Finished
    └─ (далее) UI отображает фазы, View анимирует BattleState

@@ -15,9 +15,10 @@ namespace SpaceBattle.Core.Match
         public int BattleTimeoutSeconds = 22;
         public int PerLevelPercent = 15;
         public int CommanderPercent = 0;      // player's Commander-Path bonus
-        public int RivalCommanderPercent = 0; // opponent's bonus (bot = 0 for now)
+        public int RivalCommanderPercent = 0; // opponent's bonus
+        public int RivalMistakePercent = 0;   // chance that a bot pick is random
         public int CounterBonusPercent = 50;  // extra damage vs the role you counter
-        public int UpgradeRollPercent = 24;
-        public int DoubleRollPercent = 44;
+        public int UpgradeRollPercent = 24;   // chance of an Upgrade offer for a fielded class
+        public int DoubleRollPercent = 20;    // chance of a Double offer when doubling fits the limit
     }
 }

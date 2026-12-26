@@ -70,7 +70,7 @@ namespace SpaceBattle.Game
                 switch (match.Phase)
                 {
                     case MatchPhase.Draft:
-                        match.Pick(DraftAi.ChooseOffer(match.Offers, match.Player, catalog, pickRng));
+                        match.Pick(DraftAi.ChooseOffer(match.Offers, match.Player, match.Rival, catalog, cfg, pickRng));
                         break;
                     case MatchPhase.Battle:
                         match.ResolveBattle();
@@ -106,7 +106,7 @@ namespace SpaceBattle.Game
                 {
                     switch (match.Phase)
                     {
-                        case MatchPhase.Draft: match.Pick(DraftAi.ChooseOffer(match.Offers, match.Player, catalog, pickRng)); break;
+                        case MatchPhase.Draft: match.Pick(DraftAi.ChooseOffer(match.Offers, match.Player, match.Rival, catalog, cfg, pickRng)); break;
                         case MatchPhase.Battle: match.ResolveBattle(); break;
                         case MatchPhase.Debrief: match.NextRound(); break;
                     }

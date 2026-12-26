@@ -56,12 +56,13 @@ namespace SpaceBattle.Core.Match
         {
             Round++;
 
-            // Rival drafts its whole round up front.
+            // Rival drafts its whole round up front, so it only sees the fleet the
+            // player finished the previous round with.
             int rivalPicks = RivalBehind ? cfg.ComebackPicks : cfg.PicksPerRound;
             for (int i = 0; i < rivalPicks; i++)
             {
                 var rivalOffers = solver.Draw(Rival, rng);
-                DraftSolver.Apply(Rival, rivalOffers[DraftAi.ChooseOffer(rivalOffers, Rival, catalog, rng)]);
+                DraftSolver.Apply(Rival, rivalOffers[DraftAi.ChooseOffer(rivalOffers, Rival, Player, catalog, cfg, rng, cfg.RivalMistakePercent)]);
             }
 
             // Player drafts interactively (comeback bonus = an extra pick when behind).

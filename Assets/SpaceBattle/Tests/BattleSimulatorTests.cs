@@ -54,7 +54,7 @@ namespace SpaceBattle.Tests
         {
             switch (match.Phase)
             {
-                case MatchPhase.Draft: match.Pick(DraftAi.ChooseOffer(match.Offers, match.Player, catalog, rng)); break;
+                case MatchPhase.Draft: match.Pick(DraftAi.ChooseOffer(match.Offers, match.Player, match.Rival, catalog, TestContent.Config(), rng)); break;
                 case MatchPhase.Battle: match.ResolveBattle(); break;
                 case MatchPhase.Debrief: match.NextRound(); break;
             }

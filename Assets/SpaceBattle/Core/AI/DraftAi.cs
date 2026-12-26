@@ -1,4 +1,6 @@
+using System;
 using SpaceBattle.Core.Draft;
+using SpaceBattle.Core.Match;
 using SpaceBattle.Core.Model;
 using SpaceBattle.Core.Rng;
 using SpaceBattle.Core.Ships;
@@ -6,21 +8,32 @@ using SpaceBattle.Core.Ships;
 namespace SpaceBattle.Core.AI
 {
     /// <summary>
-    /// Lightweight bot draft policy: picks the offer with the best rough power
-    /// value, with a little deterministic jitter so the bot is not perfectly
-    /// predictable. Good enough for the M0 single-player loop; can be replaced
-    /// with a stronger policy later without touching the match code.
+    /// Bot draft policy: takes the offer that adds the most fighting strength
+    /// against the enemy fleet it can see, counting role counters both ways. A
+    /// little deterministic jitter keeps close calls unpredictable, and
+    /// mistakePercent makes weaker bots pick at random now and then.
     /// </summary>
     public static class DraftAi
     {
-        public static int ChooseOffer(DraftOffer[] offers, Fleet fleet, ShipCatalog catalog, DeterministicRandom rng)
+        const int JitterPercent = 10;
+
+        // Fitted by simulating symmetric matches over the default roster. Re-check
+        // them if ship stats or draft odds change a lot.
+        const int FutureSquads = 6;
+        const int UpgradeWeightPercent = 120;
+        const float RangeOffset = 12f;
+
+        public static int ChooseOffer(DraftOffer[] offers, Fleet own, Fleet enemy, ShipCatalog catalog,
+            MatchConfig cfg, DeterministicRandom rng, int mistakePercent = 0)
         {
             if (offers == null || offers.Length == 0) return 0;
+            if (mistakePercent > 0 && rng.NextInt(100) < mistakePercent) return rng.NextInt(offers.Length);
+
             int best = 0;
-            int bestScore = int.MinValue;
+            long bestScore = long.MinValue;
             for (int i = 0; i < offers.Length; i++)
             {
-                int score = Score(offers[i], fleet, catalog) + rng.NextInt(0, 6);
+                long score = Score(offers[i], own, enemy, catalog, cfg) * (100 + rng.NextInt(JitterPercent + 1));
                 if (score > bestScore)
                 {
                     bestScore = score;
@@ -30,15 +43,44 @@ namespace SpaceBattle.Core.AI
             return best;
         }
 
-        static int Score(DraftOffer offer, Fleet fleet, ShipCatalog catalog)
+        static long Score(DraftOffer offer, Fleet own, Fleet enemy, ShipCatalog catalog, MatchConfig cfg)
         {
-            var a = catalog.Get(offer.ShipId);
-            switch (offer.Option)
+            int id = offer.ShipId, count = own.Count(id), level = own.Level(id);
+            var ship = catalog.Get(id);
+
+            // An upgrade also lifts every ship of this class drafted later in the match,
+            // so it is credited for squads that are not there yet.
+            long gain = offer.Option == DraftOption.Upgrade
+                ? (count + FutureSquads * ship.SquadSize) * UnitStrength(ship) * cfg.PerLevelPercent * UpgradeWeightPercent / 100
+                : offer.Amount * UnitStrength(ship) * (100 + cfg.PerLevelPercent * (level - 1));
+
+            return gain * MatchupPercent(ship.Role, enemy, catalog, cfg.CounterBonusPercent) / 100;
+        }
+
+        /// <summary>
+        /// One level-1 ship's worth. Health and damage multiply each other, range means
+        /// free shots before contact, and fast reload counts for less than it seems
+        /// because small shots arrive late.
+        /// </summary>
+        static long UnitStrength(IShipArchetype ship)
+            => (long)(ship.BaseHealth * ship.BaseDamage * (RangeOffset + ship.Range) / Math.Sqrt(Math.Max(1, ship.ReloadTicks)));
+
+        /// <summary>100 = neutral; higher when the enemy fields this role's prey, lower for its predators.</summary>
+        static int MatchupPercent(ShipRole role, Fleet enemy, ShipCatalog catalog, int counterBonusPercent)
+        {
+            long total = 0, prey = 0, predators = 0;
+            for (int id = 0; id < enemy.Capacity; id++)
             {
-                case DraftOption.Upgrade: return (fleet.Count(offer.ShipId) + 1) * (a.BaseDamage + a.BaseHealth / 4);
-                case DraftOption.Double:  return offer.Amount * (a.BaseDamage + a.BaseHealth / 6);
-                default:                  return offer.Amount * (a.BaseDamage + a.BaseHealth / 8);
+                int count = enemy.Count(id);
+                if (count == 0 || !catalog.Has(id)) continue;
+                var other = catalog.Get(id);
+                long mass = (long)count * other.BaseHealth;
+                total += mass;
+                if (RoleCounters.Beats(role, other.Role)) prey += mass;
+                else if (RoleCounters.Beats(other.Role, role)) predators += mass;
             }
+            if (total == 0) return 100;
+            return Math.Max(10, 100 + (int)(counterBonusPercent * (prey - predators) / total));
         }
     }
 }
