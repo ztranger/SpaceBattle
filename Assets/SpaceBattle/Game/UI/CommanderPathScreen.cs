@@ -8,8 +8,12 @@ namespace SpaceBattle.Game.UI
     /// <summary>Account progression: level, fleet bonus and XP toward the next level.</summary>
     internal static class CommanderPathScreen
     {
-        public static void Build(RectTransform host, BalanceConfig b, ProfileService profiles, UnityAction back)
+        public static void Build(RectTransform host, ScreenLayout layout, BalanceConfig b, ProfileService profiles, UnityAction back)
         {
+            // Portrait: one column. Landscape: the progress on the left, the explanation on the right.
+            bool wide = layout == ScreenLayout.Landscape;
+            float x = wide ? 1092 : 48, w = wide ? 780 : 984; // the text column
+            float top = wide ? 360 : 772;
             int xp = profiles.Profile.commanderXp;
             int level = profiles.CommanderLevel;
             int bonus = profiles.CommanderBonusPercent;
@@ -18,8 +22,7 @@ namespace SpaceBattle.Game.UI
             int per = b.commanderXpPerLevel;
             float ratio = max ? 1f : Mathf.Clamp01((float)into / per);
 
-            UiFactory.Button(host, 40, 40, 230, 82, Theme.Raised, back, out var backBtn);
-            UiFactory.Label(backBtn, 0, 0, 230, 82, Loc.Tr("common.back"), 30, Color.white, true, TextAnchor.MiddleCenter);
+            UiFactory.TextButton(host, 40, 40, 230, 82, Theme.Raised, Loc.Tr("common.back"), 30, Color.white, back);
 
             UiFactory.Label(host, 48, 160, 992, 44, Loc.Tr("cmd.tag"), 28, Theme.Mint, true);
             UiFactory.Label(host, 48, 206, 992, 112, Loc.Tr("cmd.title"), 72, Color.white, true);
@@ -33,11 +36,10 @@ namespace SpaceBattle.Game.UI
             UiFactory.Panel(host, 72, barY, 936f * ratio, 44, Theme.Mint);
             UiFactory.Label(host, 72, barY + 56, 920, 40, max ? Loc.Tr("cmd.max") : Loc.Tr("cmd.xp_to_next", into, per), 28, Theme.Muted);
 
-            UiFactory.Label(host, 48, 772, 992, 220, Loc.Tr("cmd.desc", b.commanderXpPerMatch, b.commanderXpWinBonus, b.commanderBonusPerLevel), 30, Theme.Muted, false, TextAnchor.UpperLeft);
-            UiFactory.Label(host, 48, 1020, 992, 56, Loc.Tr("cmd.total_xp", xp), 30, Color.white, true);
+            UiFactory.Label(host, x, top, w, 220, Loc.Tr("cmd.desc", b.commanderXpPerMatch, b.commanderXpWinBonus, b.commanderBonusPerLevel), 30, Theme.Muted, false, TextAnchor.UpperLeft);
+            UiFactory.Label(host, x, top + 248, w, 56, Loc.Tr("cmd.total_xp", xp), 30, Color.white, true);
 
-            UiFactory.Button(host, 48, 1736, 984, 124, Theme.Mint, back, out var btn);
-            UiFactory.Label(btn, 0, 0, 984, 124, Loc.Tr("common.to_hangar"), 46, Theme.Ink, true, TextAnchor.MiddleCenter);
+            UiFactory.TextButton(host, x, wide ? 908 : 1736, w, 124, Theme.Mint, Loc.Tr("common.to_hangar"), 46, Theme.Ink, back);
         }
     }
 }

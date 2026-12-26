@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#09111f">
+    <title>Star Draft</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #09111f; overflow: hidden; overscroll-behavior: none; }
+      /* The canvas always fills the window; the game picks the layout by its shape. */
+      #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+      #loading { position: fixed; left: 50%; top: 50%; width: min(60vw, 320px); height: 8px; transform: translate(-50%, -50%); background: #233a4e; }
+      #progress { width: 0; height: 100%; background: #72eacb; }
+      #message { position: fixed; left: 0; right: 0; top: 0; padding: 12px; font: 16px sans-serif; color: #09111f; background: #ffcb85; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="game" tabindex="-1"></canvas>
+    <div id="loading"><div id="progress"></div></div>
+    <div id="message" hidden></div>
+    <script>
+      const canvas = document.getElementById("game");
+      const loading = document.getElementById("loading");
+      const message = document.getElementById("message");
+
+      function show(text, type) {
+        if (type !== "error") { console.warn(text); return; }
+        loading.hidden = true;
+        message.textContent = text;
+        message.hidden = false;
+      }
+
+      const build = "Build/";
+      const config = {
+        dataUrl: build + "{{{ DATA_FILENAME }}}",
+        frameworkUrl: build + "{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+        workerUrl: build + "{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+        codeUrl: build + "{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: build + "{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        // Phones report up to 4: more than 2 costs a lot of fill rate and is hardly visible.
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        showBanner: show
+      };
+
+      const script = document.createElement("script");
+      script.src = build + "{{{ LOADER_FILENAME }}}";
+      script.onerror = () => show("Could not load the game. Please reload the page.", "error");
+      script.onload = () => {
+        createUnityInstance(canvas, config, progress => {
+          document.getElementById("progress").style.width = 100 * progress + "%";
+        }).then(() => { loading.hidden = true; }).catch(error => show(String(error), "error"));
+      };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

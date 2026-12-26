@@ -29,6 +29,9 @@ namespace SpaceBattle.Game.View
             new Arena(new Color32(30, 12, 16, 255),  new Color32(72, 24, 30, 255),  new Color32(245, 170, 170, 210), new Color32(210, 80, 80, 255))     // Legend
         };
 
+        /// <summary>Behind every screen, and beside it when the window is wider or taller than the design. No planet.</summary>
+        public static readonly Arena Backdrop = new Arena(new Color32(9, 17, 31, 255), new Color32(15, 27, 45, 255), new Color32(190, 205, 220, 90), new Color32(0, 0, 0, 0));
+
         public static Arena ForTier(int tier) => ByTier[Mathf.Clamp(tier, 0, ByTier.Length - 1)];
     }
 }

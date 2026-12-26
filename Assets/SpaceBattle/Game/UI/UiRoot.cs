@@ -1,22 +1,28 @@
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using SpaceBattle.Game.View;
+using Random = UnityEngine.Random;
 
 namespace SpaceBattle.Game.UI
 {
     /// <summary>
-    /// Owns the runtime canvas: fits the fixed 1080x1920 design into the device safe
-    /// area and applies screen shake. Screens are built inside <see cref="Host"/>.
+    /// Owns the runtime canvas: picks the portrait or landscape design by the shape of the
+    /// safe area, fits it in, and applies screen shake. Screens are built inside <see cref="Host"/>.
     /// </summary>
     public sealed class UiRoot : MonoBehaviour
     {
-        const float DesignWidth = 1080f, DesignHeight = 1920f;
-
         CanvasScaler scaler;
         RectTransform safeArea;
 
         public RectTransform Host { get; private set; }
+
+        public ScreenLayout Layout { get; private set; }
+
+        /// <summary>Raised when the screen has turned and Host has its new size: redraw what is in it.</summary>
+        public event Action LayoutChanged;
 
         public static UiRoot Create(Transform parent)
         {
@@ -43,8 +49,14 @@ namespace SpaceBattle.Game.UI
             var root = go.AddComponent<UiRoot>();
             root.scaler = scaler;
             UiFactory.FullScreen("Background", go.transform, Theme.Ink);
+            var stars = UiFactory.Stretch("Stars", go.transform).gameObject;
+            stars.AddComponent<CanvasRenderer>();
+            var sky = stars.AddComponent<SkyView>();
+            sky.raycastTarget = false;
+            sky.Show(Arenas.Backdrop);
             root.safeArea = UiFactory.Stretch("SafeArea", go.transform);
-            root.Host = UiFactory.Centered("Host", root.safeArea, DesignWidth, DesignHeight);
+            var size = root.Layout.DesignSize();
+            root.Host = UiFactory.Centered("Host", root.safeArea, size.x, size.y);
             root.FitLayout();
             return root;
         }
@@ -72,11 +84,20 @@ namespace SpaceBattle.Game.UI
             safeArea.offsetMin = Vector2.zero;
             safeArea.offsetMax = Vector2.zero;
 
-            float scale = Mathf.Min(sa.width / DesignWidth, sa.height / DesignHeight);
-            if (Mathf.Approximately(scaler.scaleFactor, scale)) return;
-            scaler.scaleFactor = scale;
-            // uGUI does not redraw existing text for a new scale by itself: it would stay blurry.
-            foreach (var text in GetComponentsInChildren<Text>(true)) text.SetVerticesDirty();
+            var layout = ScreenLayouts.Choose(Layout, sa.width, sa.height);
+            var design = layout.DesignSize();
+            float scale = Mathf.Min(sa.width / design.x, sa.height / design.y);
+            if (!Mathf.Approximately(scaler.scaleFactor, scale))
+            {
+                scaler.scaleFactor = scale;
+                // uGUI does not redraw existing text for a new scale by itself: it would stay blurry.
+                foreach (var text in GetComponentsInChildren<Text>(true)) text.SetVerticesDirty();
+            }
+
+            if (layout == Layout) return;
+            Layout = layout;
+            Host.sizeDelta = design;
+            LayoutChanged?.Invoke();
         }
 
         // Screen shake for Overlay UI: nudge the whole design container by a quick

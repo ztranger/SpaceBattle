@@ -33,7 +33,7 @@ namespace SpaceBattle.Game
             }
 
             var profiles = new ProfileService(new PlayerPrefsSaveStore(), content.Db, content.Balance);
-            new ScreenRouter(ui.Host, content, profiles).ShowHangar();
+            new ScreenRouter(ui, content, profiles).ShowHangar();
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.UI;
 using SpaceBattle.Core.Match;
 using SpaceBattle.Game.View;
 using SpaceBattle.Meta;
@@ -10,17 +11,25 @@ namespace SpaceBattle.Game.UI
     /// <summary>
     /// Decides which screen is on and what its buttons lead to. Each screen gets only
     /// the data and callbacks it needs; rules live in MatchSession and ProfileService.
+    /// When the layout changes, the current screen is redrawn in place: building a screen
+    /// must therefore only show the current state and never change it.
     /// </summary>
     public sealed class ScreenRouter
     {
+        readonly UiRoot ui;
         readonly RectTransform host;
         readonly GameContent content;
         readonly ProfileService profiles;
         Arena arena; // battlefield theme of the league the player entered the hangar with
+        Action screen; // draws the current screen
+        Action tip;    // draws the open tip, null if there is none
+        float scroll = 1f; // where the list was before the last redraw, 1 is the top
 
-        public ScreenRouter(RectTransform host, GameContent content, ProfileService profiles)
+        public ScreenRouter(UiRoot ui, GameContent content, ProfileService profiles)
         {
-            this.host = host;
+            this.ui = ui;
+            host = ui.Host;
+            ui.LayoutChanged += Redraw;
             this.content = content;
             this.profiles = profiles;
         }
@@ -30,21 +39,21 @@ namespace SpaceBattle.Game.UI
         public void ShowHangar()
         {
             arena = Arenas.ForTier(profiles.LeagueTier);
-            Show(() => HangarScreen.Build(host, content, profiles, arena, StartDuel, ShowShipDetail, ShowCommanderPath, ToggleLanguage));
+            Show(() => HangarScreen.Build(host, ui.Layout, content, profiles, arena, StartDuel, ShowShipDetail, ShowCommanderPath, ToggleLanguage));
             ShowTip(Tutorial.Hangar, Loc.Tr("tut.hangar.title"), Loc.Tr("tut.hangar.body", profiles.Profile.deck.Length));
         }
 
         void ShowCommanderPath()
-            => Show(() => CommanderPathScreen.Build(host, content.Balance, profiles, ShowHangar));
+            => Show(() => CommanderPathScreen.Build(host, ui.Layout, content.Balance, profiles, ShowHangar));
 
         void ShowShipDetail(int shipId)
-            => Show(() => ShipDetailScreen.Build(host, content, profiles, shipId,
+            => Show(() => ShipDetailScreen.Build(host, ui.Layout, content, profiles, shipId,
                 back: ShowHangar,
                 upgrade: () => { profiles.TryUpgrade(shipId); ShowShipDetail(shipId); },
                 addToDeck: () => ShowReplaceSlot(shipId)));
 
         void ShowReplaceSlot(int shipId)
-            => Show(() => ReplaceSlotScreen.Build(host, content, profiles.Profile, shipId,
+            => Show(() => ReplaceSlotScreen.Build(host, ui.Layout, content, profiles.Profile, shipId,
                 back: () => ShowShipDetail(shipId),
                 chooseSlot: slot => { profiles.TrySetDeckSlot(slot, shipId); ShowHangar(); }));
 
@@ -60,7 +69,7 @@ namespace SpaceBattle.Game.UI
 
         void ShowDraft(MatchSession session)
         {
-            Show(() => DraftScreen.Build(host, content, session, arena, slot =>
+            Show(() => DraftScreen.Build(host, ui.Layout, content, session, arena, slot =>
             {
                 session.Pick(slot);
                 if (session.Match.Phase == MatchPhase.Battle) ShowBattle(session);
@@ -74,13 +83,13 @@ namespace SpaceBattle.Game.UI
         {
             var runner = new BattleRunner(session);
             string arenaName = profiles.LeagueName;
-            Show(() => BattleScreen.Build(host, session, runner, content, arena, arenaName, () => ShowResult(session)));
+            Show(() => BattleScreen.Build(host, ui.Layout, session, runner, content, arena, arenaName, () => ShowResult(session)));
             runner.Paused = ShowTip(Tutorial.Battle, Loc.Tr("tut.battle.title"), Loc.Tr("tut.battle.body"), () => runner.Paused = false);
         }
 
         void ShowResult(MatchSession session)
         {
-            Show(() => ResultScreen.Build(host, content, session, arena, profiles.Profile, () =>
+            Show(() => ResultScreen.Build(host, ui.Layout, content, session, arena, profiles.Profile, () =>
             {
                 if (session.Finished)
                 {
@@ -97,21 +106,48 @@ namespace SpaceBattle.Game.UI
 
         void Show(Action build)
         {
-            for (int i = host.childCount - 1; i >= 0; i--)
-                UnityEngine.Object.Destroy(host.GetChild(i).gameObject);
-            build();
+            screen = build;
+            tip = null;
+            scroll = 1f;
+            Clear();
+            screen();
             Fade.Play(host);
         }
 
-        /// <summary>Shows a first-time tip over the current screen; false if it was already seen.</summary>
-        bool ShowTip(int tip, string title, string body, Action onDismiss = null)
+        /// <summary>Draws the same screen again, for a new layout.</summary>
+        void Redraw()
         {
-            if (profiles.HasSeenTip(tip)) return false;
-            Coach.Show(host, title, body, () =>
+            if (screen == null) return;
+            var list = host.GetComponentInChildren<ScrollRect>();
+            if (list != null && list.content.rect.height > list.viewport.rect.height + 1f) scroll = list.verticalNormalizedPosition;
+            Clear();
+            screen();
+            list = host.GetComponentInChildren<ScrollRect>();
+            if (list != null) list.verticalNormalizedPosition = scroll;
+            tip?.Invoke();
+        }
+
+        void Clear()
+        {
+            for (int i = host.childCount - 1; i >= 0; i--)
             {
-                profiles.MarkTipSeen(tip);
+                var child = host.GetChild(i).gameObject;
+                child.SetActive(false); // Destroy waits for the end of the frame, and the old screen must not run until then
+                UnityEngine.Object.Destroy(child);
+            }
+        }
+
+        /// <summary>Shows a first-time tip over the current screen; false if it was already seen.</summary>
+        bool ShowTip(int id, string title, string body, Action onDismiss = null)
+        {
+            if (profiles.HasSeenTip(id)) return false;
+            tip = () => Coach.Show(host, title, body, () =>
+            {
+                tip = null;
+                profiles.MarkTipSeen(id);
                 onDismiss?.Invoke();
             });
+            tip();
             return true;
         }
     }

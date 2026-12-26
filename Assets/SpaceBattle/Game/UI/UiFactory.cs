@@ -7,8 +7,8 @@ using SpaceBattle.Game.View;
 namespace SpaceBattle.Game.UI
 {
     /// <summary>
-    /// Thin helpers to build the runtime UGUI. Elements are laid out in a 1080x1920
-    /// portrait design space, with the origin at the top-left and y growing downward.
+    /// Thin helpers to build the runtime UGUI. Elements are laid out in the design space of
+    /// the current ScreenLayout, with the origin at the top-left and y growing downward.
     /// UiRoot fits that space into the safe area through the CanvasScaler's scale factor.
     /// </summary>
     public static class UiFactory
@@ -93,6 +93,14 @@ namespace SpaceBattle.Game.UI
             btn.targetGraphic = img;
             btn.onClick.AddListener(Sfx.Click);
             if (onClick != null) btn.onClick.AddListener(onClick);
+            return btn;
+        }
+
+        /// <summary>A button with a centered bold caption.</summary>
+        public static Button TextButton(Transform parent, float x, float y, float w, float h, Color color, string text, int size, Color textColor, UnityAction onClick)
+        {
+            var btn = Button(parent, x, y, w, h, color, onClick, out var rect);
+            Label(rect, 0, 0, w, h, text, size, textColor, true, TextAnchor.MiddleCenter);
             return btn;
         }
 

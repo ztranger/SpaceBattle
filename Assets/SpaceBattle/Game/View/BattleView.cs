@@ -19,7 +19,7 @@ namespace SpaceBattle.Game.View
         const float BoomLife = 0.45f;
         const int FlashTicks = 3;
         const float FlashStrength = 0.55f;
-        const float FullHeight = 1480f; // height of the view on the battle screen
+        const float FullLength = 1480f, FullBreadth = 1008f; // the field on the portrait battle screen
         const float MinShipScale = 0.7f; // ships shrink less than the field in a smaller view
 
         struct Track { public Vector2 From, To; public int Flash; } // positions at the last two ticks
@@ -35,12 +35,17 @@ namespace SpaceBattle.Game.View
         readonly List<BattleEvent> shots = new List<BattleEvent>();
         readonly List<Boom> booms = new List<Boom>();
         float alpha = 1f;
+        bool sideways;
 
         public BattleSimulator Battle => battle;
 
-        /// <summary>Shows a battle in its current state. Call once per view.</summary>
-        public void Show(BattleSimulator shownBattle, IReadOnlyList<ShipLook> looksById)
+        /// <summary>
+        /// Shows a battle in its current state. Call once per view. The player's fleet is at
+        /// the bottom, or on the left if <paramref name="drawSideways"/>; the battle itself is the same.
+        /// </summary>
+        public void Show(BattleSimulator shownBattle, IReadOnlyList<ShipLook> looksById, bool drawSideways)
         {
+            sideways = drawSideways;
             battle = shownBattle;
             looks = looksById;
             tracks = new Track[battle.Ships.Count];
@@ -124,7 +129,7 @@ namespace SpaceBattle.Game.View
             image.preserveAspect = true;
             image.material = shipMaterial;
             image.rectTransform.sizeDelta = Vector2.one * ShipSize(ship);
-            image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, ship.Ally ? 0f : 180f);
+            image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, (ship.Ally ? 0f : 180f) - (sideways ? 90f : 0f));
             return image;
         }
 
@@ -143,15 +148,20 @@ namespace SpaceBattle.Game.View
         Vector2 OnScreen(Vector2 field)
         {
             var area = rectTransform.rect;
-            return new Vector2(
-                area.xMin + (0.05f + field.x * 0.009f) * area.width,
-                area.yMin + (0.06f + field.y * 0.0088f) * area.height);
+            float across = 0.05f + field.x * 0.009f, along = 0.06f + field.y * 0.0088f;
+            return sideways // the same field turned clockwise by 90 degrees
+                ? new Vector2(area.xMin + along * area.width, area.yMax - across * area.height)
+                : new Vector2(area.xMin + across * area.width, area.yMin + along * area.height);
         }
 
         Vector2 ShipAt(int i) => OnScreen(Vector2.Lerp(tracks[i].From, tracks[i].To, alpha));
 
         float ShipSize(ShipInstance s)
-            => looks[s.ArchetypeId].battleSize * Mathf.Clamp(rectTransform.rect.height / FullHeight, MinShipScale, 1f);
+        {
+            var area = rectTransform.rect;
+            float length = sideways ? area.width : area.height, breadth = sideways ? area.height : area.width;
+            return looks[s.ArchetypeId].battleSize * Mathf.Clamp(Mathf.Min(length / FullLength, breadth / FullBreadth), MinShipScale, 1f);
+        }
 
         Color32 Tint(ShipInstance s) => s.Ally ? looks[s.ArchetypeId].color : (Color32)Theme.Enemy;
 
@@ -161,11 +171,12 @@ namespace SpaceBattle.Game.View
             if (battle == null) return;
 
             var paint = new MeshPainter(vh);
+            var forward = sideways ? Vector2.right : Vector2.up; // where the player's fleet points
             foreach (var shot in shots)
             {
                 var shooter = battle.Ships[shot.Ship];
                 if (!shooter.Alive) continue;
-                var nose = ShipAt(shot.Ship) + new Vector2(0f, ShipSize(shooter) * (shooter.Ally ? 0.42f : -0.42f));
+                var nose = ShipAt(shot.Ship) + forward * (ShipSize(shooter) * (shooter.Ally ? 0.42f : -0.42f));
                 var c = Tint(shooter);
                 paint.Line(nose, ShipAt(shot.Target), 3.4f, new Color32(c.r, c.g, c.b, 235));
                 paint.Disc(nose, 6f, new Color32(255, 245, 220, 230)); // muzzle flash

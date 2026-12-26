@@ -25,7 +25,7 @@ namespace SpaceBattle.Game.View
             Vector2 P(float nx, float ny) => new Vector2(area.xMin + nx * area.width, area.yMin + ny * area.height);
 
             paint.Quad(P(0, 0), P(0, 1), P(1, 1), P(1, 0), arena.Deep, arena.Haze, arena.Deep, arena.Haze);
-            Planet(paint, P(0.82f, 0.74f), Mathf.Min(area.width, area.height) * 0.11f);
+            if (arena.Planet.a > 0) Planet(paint, P(0.82f, 0.74f), Mathf.Min(area.width, area.height) * 0.11f);
 
             for (int n = 1; n <= 90; n++)
             {

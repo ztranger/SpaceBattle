@@ -16,23 +16,31 @@ namespace SpaceBattle.Game.UI
         Text timer;
         Action onDone;
 
-        public static void Build(RectTransform host, MatchSession session, BattleRunner runner, GameContent content, Arena arena, string arenaName, Action onDone)
+        public static void Build(RectTransform host, ScreenLayout layout, MatchSession session, BattleRunner runner, GameContent content, Arena arena, string arenaName, Action onDone)
         {
             var m = session.Match;
             int lives = session.Config.StartingLives;
 
+            // Portrait: the enemy is at the top. Landscape: on the right.
+            bool wide = layout == ScreenLayout.Landscape;
+            float right = wide ? 1872 : 1020; // right edge of the right-aligned texts
+            var field = wide ? new Rect(36, 84, 1848, 960) : new Rect(36, 150, 1008, 1480);
+
             UiFactory.Label(host, 44, 36, 620, 34, Loc.Tr("battle.tag", m.Round), 28, Theme.Mint, true);
-            UiFactory.Label(host, 560, 36, 460, 34, Loc.Tr("battle.arena", arenaName), 24, Theme.Muted, true, TextAnchor.MiddleRight);
-            UiFactory.Label(host, 48, 78, 992, 40, Loc.Tr("lives", m.PlayerLives, lives, m.RivalLives, lives), 30, Theme.Muted);
+            UiFactory.Label(host, right - 460, 36, 460, 34, Loc.Tr("battle.arena", arenaName), 24, Theme.Muted, true, TextAnchor.MiddleRight);
+            string livesText = Loc.Tr("lives", m.PlayerLives, lives, m.RivalLives, lives);
+            if (wide) UiFactory.Label(host, 560, 32, 800, 40, livesText, 30, Theme.Muted, false, TextAnchor.MiddleCenter);
+            else UiFactory.Label(host, 48, 78, 992, 40, livesText, 30, Theme.Muted);
 
-            UiFactory.Panel(host, 36, 150, 1008, 1480, Theme.Ink);
-            UiFactory.Sky(host, 36, 150, 1008, 1480, arena);
-            var view = UiFactory.Graphic<BattleView>("Battle", host, 36, 150, 1008, 1480);
-            view.Show(m.Battle, content.Looks);
+            UiFactory.Panel(host, field.x, field.y, field.width, field.height, Theme.Ink);
+            UiFactory.Sky(host, field.x, field.y, field.width, field.height, arena);
+            var view = UiFactory.Graphic<BattleView>("Battle", host, field.x, field.y, field.width, field.height);
+            view.Show(m.Battle, content.Looks, wide);
 
-            UiFactory.Label(host, 56, 166, 500, 36, Loc.Tr("battle.enemy"), 26, Theme.Sand, true);
-            UiFactory.Label(host, 56, 1586, 500, 36, Loc.Tr("hangar.your_fleet"), 26, Theme.Mint, true);
-            var timer = UiFactory.Label(host, 540, 1586, 480, 40, Loc.Tr("battle.autobattle"), 30, Color.white, true, TextAnchor.MiddleRight);
+            float bottom = field.yMax - 44;
+            UiFactory.Label(host, wide ? right - 520 : 56, field.y + 16, 500, 36, Loc.Tr("battle.enemy"), 26, Theme.Sand, true, wide ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+            UiFactory.Label(host, 56, wide ? field.y + 16 : bottom, 500, 36, Loc.Tr("hangar.your_fleet"), 26, Theme.Mint, true);
+            var timer = UiFactory.Label(host, wide ? 720 : right - 480, bottom, 480, 40, Loc.Tr("battle.autobattle"), 30, Color.white, true, wide ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight);
 
             var screen = view.gameObject.AddComponent<BattleScreen>();
             screen.session = session;
@@ -43,7 +51,8 @@ namespace SpaceBattle.Game.UI
             runner.Ticked += screen.OnTick;
         }
 
-        void OnDestroy()
+        // Not OnDestroy: a redrawn screen must stop listening before the new one starts.
+        void OnDisable()
         {
             if (runner != null) runner.Ticked -= OnTick;
         }

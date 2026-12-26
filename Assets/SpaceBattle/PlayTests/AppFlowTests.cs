@@ -15,6 +15,7 @@ namespace SpaceBattle.PlayTests
     public class AppFlowTests
     {
         GameObject root;
+        UiRoot ui;
         GameContent content;
         ProfileService profiles;
         string languageBefore;
@@ -31,8 +32,10 @@ namespace SpaceBattle.PlayTests
             content = GameContent.Load();
             profiles = new ProfileService(new InMemorySaveStore(), content.Db, content.Balance);
             root = new GameObject("Test App");
-            var ui = UiRoot.Create(root.transform);
-            new ScreenRouter(ui.Host, content, profiles).ShowHangar();
+            ui = UiRoot.Create(root.transform);
+            ui.enabled = false; // the tests play the role of the screen
+            Turn(ScreenLayout.Portrait);
+            new ScreenRouter(ui, content, profiles).ShowHangar();
             yield return null;
         }
 
@@ -43,6 +46,43 @@ namespace SpaceBattle.PlayTests
             Loc.SetLanguage(languageBefore);
             Object.Destroy(root);
             yield return null;
+        }
+
+        void Turn(ScreenLayout layout)
+        {
+            var size = layout.DesignSize();
+            ui.ApplySafeArea(new Rect(Vector2.zero, size), size.x, size.y);
+            Assert.AreEqual(layout, ui.Layout);
+        }
+
+        /// <summary>Turns the screen both ways and checks that it still shows the text and fits.</summary>
+        void TurnAround(string text)
+        {
+            var before = ui.Layout;
+            foreach (var layout in new[] { ScreenLayout.Landscape, ScreenLayout.Portrait, before })
+            {
+                Turn(layout);
+                Assert.IsTrue(Shows(text), $"'{text}' is lost in {layout}");
+                EverythingFits();
+            }
+        }
+
+        void EverythingFits()
+        {
+            var corners = new Vector3[4];
+            foreach (var graphic in ui.Host.GetComponentsInChildren<Graphic>())
+            {
+                if (graphic.GetComponentInParent<ScrollRect>() != null || graphic.GetComponentInParent<BattleView>() != null) continue;
+                graphic.rectTransform.GetWorldCorners(corners);
+                foreach (var corner in corners)
+                {
+                    Vector2 p = ui.Host.InverseTransformPoint(corner);
+                    var area = ui.Host.rect;
+                    bool inside = p.x > area.xMin - 1f && p.x < area.xMax + 1f && p.y > area.yMin - 1f && p.y < area.yMax + 1f;
+                    var text = graphic as Text;
+                    Assert.IsTrue(inside, $"{graphic.name} '{(text != null ? text.text : "")}' is off screen in {ui.Layout}");
+                }
+            }
         }
 
         bool Shows(string text) => root.GetComponentsInChildren<Text>().Any(t => t.text == text);
@@ -73,8 +113,9 @@ namespace SpaceBattle.PlayTests
         }
 
         [UnityTest]
-        public IEnumerator FirstMatchFromHangarToRewards()
+        public IEnumerator FirstMatchFromHangarToRewards([Values] ScreenLayout layout)
         {
+            Turn(layout);
             yield return DismissTip("tut.hangar.title");
             yield return Click(Loc.Tr("hangar.start_duel"));
             yield return DismissTip("tut.draft.title");
@@ -119,6 +160,69 @@ namespace SpaceBattle.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator TurningTheScreenKeepsTheTipOpenUntilItIsRead()
+        {
+            TurnAround(Loc.Tr("tut.hangar.title"));
+            Assert.IsFalse(profiles.HasSeenTip(0));
+            yield return DismissTip("tut.hangar.title");
+            TurnAround(Loc.Tr("hangar.title"));
+            Assert.IsFalse(Shows(Loc.Tr("tut.tag")), "A read tip does not come back");
+        }
+
+        [UnityTest]
+        public IEnumerator TurningTheScreenInAMatchChangesNothingInIt()
+        {
+            profiles.Profile.tutorialSeen = 15;
+            yield return DismissTip("tut.hangar.title");
+            yield return Click(Loc.Tr("hangar.start_duel"));
+
+            // The first button is the first offer: turning must not deal a new hand.
+            var offers = Offers();
+            TurnAround(Loc.Tr("draft.tag", 1));
+            CollectionAssert.AreEqual(offers, Offers());
+            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
+            {
+                root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
+                yield return null;
+            }
+
+            var battle = root.GetComponentInChildren<BattleView>().Battle;
+            for (int i = 0; i < 20; i++) yield return null;
+            int ticks = battle.Ticks;
+            Assert.Greater(ticks, 0);
+            TurnAround(Loc.Tr("battle.enemy"));
+            Assert.AreSame(battle, root.GetComponentInChildren<BattleView>().Battle);
+            Assert.AreEqual(ticks, battle.Ticks);
+            float perFrame = 0.1f * content.Balance.ticksPerSecond;
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.That(battle.Ticks - ticks, Is.InRange((int)(perFrame * 4f), (int)(perFrame * 5f) + 1), "Only one screen drives the battle");
+
+            for (int frame = 0; Shows(Loc.Tr("battle.enemy")); frame++)
+            {
+                Assert.Less(frame, 400, "The battle never reached the result screen");
+                Turn(frame % 2 == 0 ? ScreenLayout.Landscape : ScreenLayout.Portrait);
+                yield return null;
+            }
+            TurnAround(Loc.Tr("result.round_over"));
+            yield return Click(Loc.Tr("result.next_round"));
+            Assert.IsTrue(Shows(Loc.Tr("draft.tag", 2)));
+        }
+
+        string[] Offers() => root.GetComponentsInChildren<Button>().Select(b => b.GetComponentInChildren<Text>().text).ToArray();
+
+        [UnityTest]
+        public IEnumerator TurningTheScreenKeepsThePlaceInTheCollection()
+        {
+            yield return DismissTip("tut.hangar.title");
+            root.GetComponentInChildren<ScrollRect>().verticalNormalizedPosition = 0.4f;
+            Turn(ScreenLayout.Landscape); // everything fits here, there is nothing to scroll
+            yield return null;
+            Turn(ScreenLayout.Portrait);
+            yield return null;
+            Assert.AreEqual(0.4f, root.GetComponentInChildren<ScrollRect>().verticalNormalizedPosition, 0.01f);
+        }
+
+        [UnityTest]
         public IEnumerator CollectionScreensLeadWhereTheySay()
         {
             yield return DismissTip("tut.hangar.title");
@@ -126,6 +230,7 @@ namespace SpaceBattle.PlayTests
 
             string ship = Loc.Tr("ship.4.name");
             yield return Click(ship);
+            TurnAround(ship);
             yield return Click(Loc.Tr("detail.upgrade", content.Balance.upgradeCostPerLevel, content.Balance.upgradeCostPerLevel));
             Assert.AreEqual(2, profiles.Profile.levels[4]);
             Assert.AreEqual(0, profiles.Profile.credits);
@@ -134,12 +239,13 @@ namespace SpaceBattle.PlayTests
             yield return Click(Loc.Tr("common.back"));
             Assert.IsTrue(Shows(Loc.Tr("detail.add_to_deck")), "Back returns to the same ship");
             yield return Click(Loc.Tr("detail.add_to_deck"));
+            TurnAround(Loc.Tr("replace.title"));
             yield return Click(Loc.Tr("ship.0.name"));
             CollectionAssert.AreEqual(new[] { 4, 1, 2, 3 }, profiles.Profile.deck);
             Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
 
             yield return Click(Loc.Tr("hangar.commander_strip", 1));
-            Assert.IsTrue(Shows(Loc.Tr("cmd.title")));
+            TurnAround(Loc.Tr("cmd.title"));
             yield return Click(Loc.Tr("common.back"));
 
             string before = Loc.Language;

@@ -11,11 +11,7 @@ namespace SpaceBattle.Game.UI
 
         public static void Play(RectTransform host)
         {
-            var rt = UiFactory.Node("Fade", host, 0, 0, 1080, 1920);
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = Vector2.zero;
-            rt.offsetMax = Vector2.zero;
+            var rt = UiFactory.Stretch("Fade", host);
 
             var image = rt.gameObject.AddComponent<Image>();
             image.color = Theme.Ink;
