@@ -4,8 +4,8 @@ namespace SpaceBattle.Meta
 {
     /// <summary>
     /// Serialized player save data. Kept as a flat, JsonUtility-friendly POCO;
-    /// all rules/validation live in ProfileService. Bump <see cref="version"/>
-    /// and add migrations when the shape changes.
+    /// all rules/validation live in ProfileService. To change the
+    /// shape, add a step to ProfileMigrations.
     /// </summary>
     [Serializable]
     public sealed class PlayerProfile

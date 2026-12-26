@@ -42,8 +42,8 @@ SpaceBattle.Tests  (EditMode-тесты ядра)     → тестирует Cor
 | `SpaceBattle.Data` | Core | Да | `ScriptableObject`-данные: `ShipDefinition`, `ShipDatabase`, `BalanceConfig` |
 | `SpaceBattle.Meta` | Core, Data | Да | Профиль игрока, экономика, сохранение/загрузка |
 | `SpaceBattle.Game` | Core, Data, Meta | Да | Bootstrap, MonoBehaviour-склейка, демо-прогон матча, (далее) UI/визуализация |
-| `SpaceBattle.Editor` | Core, Data | Да (Editor) | Генерация дефолтного ростера и конфигов в ассеты |
-| `SpaceBattle.Tests` | Core, Data | Да (Test) | Модульные тесты симуляции и драфта |
+| `SpaceBattle.Editor` | Core, Data, Meta | Да (Editor) | Генерация дефолтного ростера и конфигов в ассеты |
+| `SpaceBattle.Tests` | Core, Data, Meta, Editor | Да (Test) | Тесты симуляции, драфта, сейвов, экономики и генератора |
 
 > Правило: `Core` **никогда** не импортирует `UnityEngine`. Если нужна математика —
 > используем собственные типы/`System.Math`. Это защищает детерминизм и переносимость.
@@ -156,8 +156,12 @@ GameBootstrap (Game)
 
 - Интерфейс `ISaveStore` (get/set/has/delete + flush). Старт — `PlayerPrefsSaveStore`
   (JSON через `JsonUtility`), работает на Android/iOS/WebGL.
-- `PlayerProfile` сериализуется целиком одним ключом (версионирование через поле `version`
-  + миграции).
+- `PlayerProfile` сериализуется целиком одним ключом. Версия формата — поле `version`;
+  при смене формата добавляется шаг в `ProfileMigrations`.
+- Каждое сохранение оставляет предыдущий сейв в ключе `.bak`; если основной не читается,
+  профиль поднимается из него. Исходный текст нечитаемого сейва (или сейва из более новой
+  версии игры) остаётся в ключе `.rescue`. Все ключи лежат в одном хранилище, поэтому от
+  удаления данных приложения защитят только облачные сейвы.
 - Позже — облачные сейвы (Unity Cloud Save / сервер) за тем же интерфейсом.
 
 ---

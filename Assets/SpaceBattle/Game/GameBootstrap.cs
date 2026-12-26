@@ -14,7 +14,8 @@ namespace SpaceBattle.Game
     /// M0 smoke test: loads generated content, builds the player profile, and runs
     /// a full bot match end-to-end, logging the result to the Console. There is no
     /// UI yet (see Docs/Roadmap.md, M1) — this proves the core wires up correctly.
-    /// Attach to an empty GameObject in a scene and press Play.
+    /// Attach to an empty GameObject in a scene and press Play. It plays on an
+    /// in-memory copy of the save, so rewards never reach the real profile.
     /// </summary>
     public sealed class GameBootstrap : MonoBehaviour
     {
@@ -36,11 +37,20 @@ namespace SpaceBattle.Game
                 return;
             }
 
-            profiles = new ProfileService(new PlayerPrefsSaveStore(), db, balance);
+            profiles = new ProfileService(CopyOfRealSave(), db, balance);
             Debug.Log($"[Star Draft] Profile loaded: {profiles.Profile.credits} cr, {profiles.Profile.trophies} trophies.");
 
             RunDemoMatch();
             if (runStatsSample) RunStatsSample();
+        }
+
+        static ISaveStore CopyOfRealSave()
+        {
+            var real = new PlayerPrefsSaveStore();
+            var copy = new InMemorySaveStore();
+            foreach (string key in new[] { ProfileService.SaveKey, ProfileService.BackupKey })
+                if (real.Has(key)) copy.SetString(key, real.GetString(key));
+            return copy;
         }
 
         void RunDemoMatch()

@@ -4,7 +4,10 @@
     "references": [
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "SpaceBattle.Core"
+        "SpaceBattle.Core",
+        "SpaceBattle.Data",
+        "SpaceBattle.Meta",
+        "SpaceBattle.Editor"
     ],
     "includePlatforms": [
         "Editor"

@@ -3,7 +3,8 @@
     "rootNamespace": "SpaceBattle.EditorTools",
     "references": [
         "SpaceBattle.Core",
-        "SpaceBattle.Data"
+        "SpaceBattle.Data",
+        "SpaceBattle.Meta"
     ],
     "includePlatforms": [
         "Editor"

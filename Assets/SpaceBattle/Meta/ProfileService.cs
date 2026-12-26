@@ -12,11 +12,18 @@ namespace SpaceBattle.Meta
     /// </summary>
     public sealed class ProfileService
     {
-        const string Key = "stardraft.profile.v1";
+        /// <summary>The live save. The key name is historical; the format version is PlayerProfile.version.</summary>
+        public const string SaveKey = "stardraft.profile.v1";
+        /// <summary>The previous good save, used when the live one is missing or unreadable.</summary>
+        public const string BackupKey = SaveKey + ".bak";
+        /// <summary>Raw text of a save this build could not fully read (corrupt or from a newer build).</summary>
+        public const string RescueKey = SaveKey + ".rescue";
 
         readonly ISaveStore store;
         readonly ShipDatabase db;
         readonly BalanceConfig balance;
+
+        string lastGoodJson; // becomes the backup on the next Save
 
         public PlayerProfile Profile { get; private set; }
 
@@ -30,15 +37,56 @@ namespace SpaceBattle.Meta
 
         public void Load()
         {
-            var profile = new PlayerProfile();
-            if (store.Has(Key))
-            {
-                try { JsonUtility.FromJsonOverwrite(store.GetString(Key), profile); }
-                catch (ArgumentException) { profile = new PlayerProfile(); }
-            }
+            var profile = Read(SaveKey) ?? Read(BackupKey)
+                ?? new PlayerProfile { version = ProfileMigrations.CurrentVersion };
             Normalize(profile);
             Profile = profile;
             ResolveLanguage();
+        }
+
+        /// <summary>Reads and migrates one stored save; null if it is missing or unreadable.</summary>
+        PlayerProfile Read(string key)
+        {
+            if (!store.Has(key)) return null;
+            string json = store.GetString(key);
+            if (!TryParse(json, out var profile))
+            {
+                Rescue(key, json, "is unreadable");
+                return null;
+            }
+
+            if (profile.version > ProfileMigrations.CurrentVersion)
+            {
+                // Older build opened a newer save: fields it does not know will be
+                // dropped on the next Save, so keep the original text.
+                Rescue(key, json, $"has newer version {profile.version}");
+                profile.version = ProfileMigrations.CurrentVersion;
+            }
+            else
+            {
+                ProfileMigrations.Upgrade(profile);
+            }
+
+            lastGoodJson = json;
+            return profile;
+        }
+
+        static bool TryParse(string json, out PlayerProfile profile)
+        {
+            // Every real save carries a version, so 0 after parsing means "not a save".
+            profile = new PlayerProfile { version = 0 };
+            if (string.IsNullOrWhiteSpace(json)) return false;
+            try { JsonUtility.FromJsonOverwrite(json, profile); }
+            catch (ArgumentException) { return false; }
+            return profile.version >= 1;
+        }
+
+        void Rescue(string key, string json, string reason)
+        {
+            Debug.LogWarning($"[Star Draft] Save '{key}' {reason}; original text kept under '{RescueKey}'.");
+            if (key != SaveKey && store.Has(RescueKey)) return; // the live save matters more than its backup
+            store.SetString(RescueKey, json);
+            store.Flush();
         }
 
         void ResolveLanguage()
@@ -150,7 +198,19 @@ namespace SpaceBattle.Meta
 
         public void Save()
         {
-            store.SetString(Key, JsonUtility.ToJson(Profile));
+            string json = JsonUtility.ToJson(Profile);
+            if (lastGoodJson != null) store.SetString(BackupKey, lastGoodJson);
+            store.SetString(SaveKey, json);
+            store.Flush();
+            lastGoodJson = json;
+        }
+
+        /// <summary>Deletes the save together with its backup and rescue copies.</summary>
+        public static void DeleteSave(ISaveStore store)
+        {
+            store.Delete(SaveKey);
+            store.Delete(BackupKey);
+            store.Delete(RescueKey);
             store.Flush();
         }
     }
