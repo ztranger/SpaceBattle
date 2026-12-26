@@ -1,0 +1,23 @@
+namespace SpaceBattle.Core.Match
+{
+    /// <summary>
+    /// Plain rule numbers the match and battle need. Produced from the Data layer's
+    /// BalanceConfig (ScriptableObject) so designers tune values without code.
+    /// </summary>
+    public sealed class MatchConfig
+    {
+        public int StartingLives = 4;
+        public int SquadLimit = 12;
+        public int PicksPerRound = 3;
+        public int ComebackPicks = 4;
+        public int OffersPerPick = 3;
+        public int TicksPerSecond = 20;
+        public int BattleTimeoutSeconds = 22;
+        public int PerLevelPercent = 15;
+        public int CommanderPercent = 0;      // player's Commander-Path bonus
+        public int RivalCommanderPercent = 0; // opponent's bonus (bot = 0 for now)
+        public int CounterBonusPercent = 50;  // extra damage vs the role you counter
+        public int UpgradeRollPercent = 24;
+        public int DoubleRollPercent = 44;
+    }
+}

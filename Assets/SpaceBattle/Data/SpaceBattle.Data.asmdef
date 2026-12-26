@@ -1,0 +1,16 @@
+{
+    "name": "SpaceBattle.Data",
+    "rootNamespace": "SpaceBattle.Data",
+    "references": [
+        "SpaceBattle.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

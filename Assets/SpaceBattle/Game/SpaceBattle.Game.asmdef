@@ -1,0 +1,19 @@
+{
+    "name": "SpaceBattle.Game",
+    "rootNamespace": "SpaceBattle.Game",
+    "references": [
+        "SpaceBattle.Core",
+        "SpaceBattle.Data",
+        "SpaceBattle.Meta",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

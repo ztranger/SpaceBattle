@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5601d6bc5e32104a855d94e9b4db00b, type: 3}
+  m_Name: BalanceConfig
+  m_EditorClassIdentifier: SpaceBattle.Data::SpaceBattle.Data.BalanceConfig
+  startingLives: 4
+  squadLimit: 12
+  picksPerRound: 3
+  comebackPicks: 4
+  offersPerPick: 3
+  ticksPerSecond: 20
+  battleTimeoutSeconds: 22
+  perLevelPercent: 15
+  maxShipLevel: 5
+  counterBonusPercent: 50
+  maxCommanderLevel: 15
+  commanderXpPerLevel: 100
+  commanderXpPerMatch: 10
+  commanderXpWinBonus: 10
+  commanderBonusPerLevel: 2
+  upgradeRollPercent: 24
+  doubleRollPercent: 44
+  winCredits: 30
+  lossCredits: 12
+  winTrophies: 10
+  lossTrophies: 3
+  upgradeCostPerLevel: 30

@@ -1,0 +1,17 @@
+{
+    "name": "SpaceBattle.Meta",
+    "rootNamespace": "SpaceBattle.Meta",
+    "references": [
+        "SpaceBattle.Core",
+        "SpaceBattle.Data"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

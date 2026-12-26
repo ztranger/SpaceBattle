@@ -1,0 +1,228 @@
+# Star Draft — Technical Design (Архитектура)
+
+> Версия: 0.1. Дата: 2026-12-12.
+> Движок: **Unity 6000.3.21f1 (Unity 6.3)**, рендер — **URP 17.3**, ввод — **Input System 1.20**.
+> Платформы: **Android, iOS, WebGL**.
+
+---
+
+## 1. Цели архитектуры
+
+1. **Детерминированное ядро без зависимости от UnityEngine.** Логика боя/драфта/матча —
+   чистый C#. Это даёт: модульные тесты, воспроизводимость, переиспользование на сервере
+   (будущий серверный PvP), одинаковый результат на всех платформах.
+2. **Разделение «логика / данные / представление».** Логика не знает о UI и наоборот;
+   данные баланса вынесены в ScriptableObject и правятся дизайнером без кода.
+3. **Масштабируемость.** Новые корабли, режимы, экраны добавляются без переписывания ядра.
+4. **Готовность к сервисам.** Чёткие точки интеграции рекламы, IAP, аналитики, облачных
+   сейвов за интерфейсами (на старте — заглушки).
+
+---
+
+## 2. Слои и сборки (Assembly Definitions)
+
+Каждый слой — отдельная сборка (`.asmdef`). Зависимости идут только «вниз».
+
+```
+SpaceBattle.Game   (MonoBehaviour, bootstrap, склейка)      ─┐
+      │ depends on                                           │
+SpaceBattle.Meta   (профиль, экономика, сейвы)               │  UnityEngine
+      │                                                      │
+SpaceBattle.Data   (ScriptableObject: корабли, баланс)      ─┘
+      │
+SpaceBattle.Core   (ЧИСТЫЙ C#: драфт, бой, матч, RNG)  ← без UnityEngine
+
+SpaceBattle.Editor (генераторы ассетов)      → редакторные утилиты
+SpaceBattle.Tests  (EditMode-тесты ядра)     → тестирует Core
+```
+
+| Сборка | Зависит от | UnityEngine? | Ответственность |
+|--------|-----------|:---:|-----------------|
+| `SpaceBattle.Core` | — | **Нет** | Детерминированная логика: RNG, модель кораблей, драфт, симуляция боя, конечный автомат матча |
+| `SpaceBattle.Data` | Core | Да | `ScriptableObject`-данные: `ShipDefinition`, `ShipDatabase`, `BalanceConfig` |
+| `SpaceBattle.Meta` | Core, Data | Да | Профиль игрока, экономика, сохранение/загрузка |
+| `SpaceBattle.Game` | Core, Data, Meta | Да | Bootstrap, MonoBehaviour-склейка, демо-прогон матча, (далее) UI/визуализация |
+| `SpaceBattle.Editor` | Core, Data | Да (Editor) | Генерация дефолтного ростера и конфигов в ассеты |
+| `SpaceBattle.Tests` | Core, Data | Да (Test) | Модульные тесты симуляции и драфта |
+
+> Правило: `Core` **никогда** не импортирует `UnityEngine`. Если нужна математика —
+> используем собственные типы/`System.Math`. Это защищает детерминизм и переносимость.
+
+---
+
+## 3. Структура папок
+
+```
+Assets/
+  SpaceBattle/
+    Core/                      # asmdef: SpaceBattle.Core (pure C#)
+      Rng/      DeterministicRandom.cs
+      Ships/    ShipRole.cs, ShipStats.cs, IShipArchetype.cs
+      Model/    Loadout.cs, Fleet.cs
+      Draft/    DraftOption.cs, DraftOffer.cs, DraftSolver.cs
+      Combat/   ShipInstance.cs, BattleState.cs, BattleSimulator.cs
+      Match/    MatchPhase.cs, MatchConfig.cs, MatchController.cs
+      AI/       DraftAi.cs
+    Data/                      # asmdef: SpaceBattle.Data (ScriptableObjects)
+      ShipDefinition.cs, ShipDatabase.cs, BalanceConfig.cs
+      Resources/               # дефолтные ассеты, грузятся по Resources.Load
+    Meta/                      # asmdef: SpaceBattle.Meta
+      PlayerProfile.cs, Economy.cs, ISaveStore.cs, PlayerPrefsSaveStore.cs, ProfileService.cs
+    Game/                      # asmdef: SpaceBattle.Game
+      GameBootstrap.cs
+      Services/  (ads/iap/analytics — заглушки, позже)
+      UI/        (экраны — следующая веха)
+      View/      (визуализация боя — следующая веха)
+    Editor/                    # asmdef: SpaceBattle.Editor
+      ContentGenerator.cs
+    Tests/                     # asmdef: SpaceBattle.Tests
+      BattleSimulatorTests.cs, DraftTests.cs
+  Scenes/      Main.unity (bootstrap-сцена; создаётся в Unity)
+  Settings/    (URP-ассеты — из шаблона)
+Docs/          GameDesignDocument.md, TechnicalDesign.md, Roadmap.md
+```
+
+---
+
+## 4. Модель данных
+
+### 4.1 Архетип корабля
+
+`IShipArchetype` (Core) — контракт данных корабля, независимый от Unity:
+
+```
+int Id; string Name; ShipRole Role;
+int SquadSize; int BaseHealth; int BaseDamage;
+int ReloadTicks; float Range; float Speed;
+```
+
+`ShipDefinition : ScriptableObject, IShipArchetype` (Data) — реализация-ассет: дизайнер
+правит числа в инспекторе. `ShipDatabase : ScriptableObject` — список всех `ShipDefinition`
++ доступ по Id.
+
+### 4.2 Производные статы
+
+`ShipStats` (Core, struct) — финальные числа корабля **с учётом уровня и бонусов Пути**,
+вычисляются перед боем:
+
+```
+health = base * (1 + perLevel*(level-1)) * (1 + commanderPathBonus)
+damage = base * (1 + perLevel*(level-1)) * (1 + commanderPathBonus)
+```
+
+Все множители — из `BalanceConfig`.
+
+### 4.3 Конфиг баланса
+
+`BalanceConfig : ScriptableObject` — единая точка правды по числам: жизни в матче, лимит
+строя, тики/сек, таймаут боя, шаги уровня, формулы наград/цен, порог comeback. Код читает
+значения отсюда, а не хардкодит.
+
+---
+
+## 5. Поток выполнения матча
+
+```
+GameBootstrap (Game)
+   └─ грузит ShipDatabase + BalanceConfig (Resources)
+   └─ грузит PlayerProfile (Meta → ISaveStore)
+   └─ создаёт MatchController(seed, loadout, config)   [Core]
+         ├─ DraftSolver   — формирует предложения из колоды
+         ├─ DraftAi       — выбор бота
+         ├─ BattleSimulator — тик-симуляция боя
+         └─ MatchPhase: Draft → Battle → Debrief → Finished
+   └─ (далее) UI отображает фазы, View анимирует BattleState
+   └─ по завершении: Economy начисляет награды → ProfileService.Save()
+```
+
+`MatchController` — чистый конечный автомат: отдаёт наружу текущую фазу, предложения,
+состояние боя; наружу вызываются `Pick(slot)` и `Tick()`. Никакого UnityEngine.
+
+---
+
+## 6. Детерминизм
+
+- Единый `DeterministicRandom` (на базе фиксированного PRNG, напр. xorshift/PCG) с явным
+  seed. **Никаких `UnityEngine.Random`** в ядре.
+- Симуляция — целочисленная/фиксированный шаг там, где возможно; избегаем зависимости от
+  `Time.deltaTime` внутри логики (deltaTime только копит тики во view-слое).
+- Порядок обхода кораблей фиксирован (по индексу), урон применяется батчем в конце тика.
+- Цель: `(seed, loadoutA, loadoutB, config)` → **идентичный** `BattleState` на любой
+  платформе. Это основа будущего серверного реплея и анти-чита.
+
+---
+
+## 7. Сохранения
+
+- Интерфейс `ISaveStore` (get/set/has/delete + flush). Старт — `PlayerPrefsSaveStore`
+  (JSON через `JsonUtility`), работает на Android/iOS/WebGL.
+- `PlayerProfile` сериализуется целиком одним ключом (версионирование через поле `version`
+  + миграции).
+- Позже — облачные сейвы (Unity Cloud Save / сервер) за тем же интерфейсом.
+
+---
+
+## 8. Платформенная специфика
+
+| Тема | Android | iOS | WebGL |
+|------|---------|-----|-------|
+| Рендер | URP Mobile renderer | URP Mobile renderer | URP (облегчённый) |
+| Ввод | Input System (touch) | Input System (touch) | Input System (pointer) |
+| Сейв | PlayerPrefs/Cloud | PlayerPrefs/Cloud | IndexedDB (PlayerPrefs) |
+| Реклама | AdMob/Unity Ads | AdMob/Unity Ads | нет/веб-аналог |
+| IAP | Google Play Billing | StoreKit | нет (или веб-платёж) |
+
+- **WebGL:** без многопоточности по умолчанию, ограничения памяти — ядро лёгкое и
+  синхронное, это удобно. Сжатие Brotli, контроль размера билда.
+- **Safe-area** и разные соотношения сторон обрабатываются в UI-слое.
+- Целевой FPS 60 (fallback 30 на слабых устройствах); симуляция на фикс-тиках не зависит
+  от FPS.
+
+---
+
+## 9. Сервисы (точки интеграции, пока заглушки)
+
+За интерфейсами в `Game/Services`: `IAdsService`, `IIapService`, `IAnalyticsService`,
+`IRemoteConfig`. На старте — no-op/лог-реализации. Это позволяет писать игровую логику,
+не завися от конкретных SDK, и подменить их позже.
+
+---
+
+## 10. Тестирование
+
+- **EditMode-тесты** (`SpaceBattle.Tests`) на ядро: детерминизм боя (один seed → один
+  исход), корректность драфта (лимиты строя, типы предложений), конечный автомат матча
+  (жизни, завершение).
+- Ядро без Unity-зависимостей → тесты быстрые и стабильные.
+- Цель: при любом изменении баланса/логики — зелёный прогон перед коммитом.
+
+---
+
+## 11. Сборка и процессы
+
+- **Версия Unity фиксирована** (`ProjectVersion.txt`): 6000.3.21f1.
+- Git: `.gitignore` для Unity (Library/, Temp/, Build/, obj/, Logs/ и т.п.).
+- Ветки: `main` (стабильная), фичи — в отдельных ветках.
+- (Позже) CI-билды Android/iOS/WebGL, автопрогон тестов.
+
+---
+
+## 12. Конвенции кода
+
+- Идентификаторы и комментарии — **English**. Пользовательские тексты — через слой
+  локализации (старт — RU, далее EN и др.).
+- Namespace: `SpaceBattle.<Layer>` (например `SpaceBattle.Core.Combat`).
+- Один публичный тип — один файл; имя файла = имя типа.
+- Ядро — `struct` для «плоских» данных (`ShipStats`, `DraftOffer`), `class` для сущностей
+  с состоянием (`ShipInstance`, `MatchController`).
+- Без `static` изменяемого состояния в ядре (мешает детерминизму и тестам).
+
+---
+
+## 13. Опциональная оснастка: Unity MCP
+
+В окружении доступен навык `unity-mcp-orchestrator`. Если в проект добавить MCP-мост
+Unity, агент сможет управлять редактором (создавать ассеты/сцены, запускать тесты)
+напрямую. Сейчас проект ведётся через файлы; MCP — опциональное ускорение, не зависимость.
+
+См. также: [GameDesignDocument.md](GameDesignDocument.md), [Roadmap.md](Roadmap.md).
