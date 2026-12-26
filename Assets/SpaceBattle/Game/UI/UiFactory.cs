@@ -13,8 +13,10 @@ namespace SpaceBattle.Game.UI
     /// </summary>
     public static class UiFactory
     {
-        static Font font;
-        public static Font Font => font != null ? font : (font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+        // The built-in font has no Cyrillic of its own, and WebGL has no system fonts to borrow it from.
+        static Font regular, bold;
+        public static Font Regular => regular != null ? regular : (regular = Resources.Load<Font>("Fonts/Roboto-Regular"));
+        public static Font Bold => bold != null ? bold : (bold = Resources.Load<Font>("Fonts/Roboto-Bold"));
 
         public static RectTransform FullScreen(string name, Transform parent, Color bg)
         {
@@ -71,10 +73,9 @@ namespace SpaceBattle.Game.UI
             bool bold = false, TextAnchor anchor = TextAnchor.MiddleLeft)
         {
             var t = Node("Label", parent, x, y, w, h).gameObject.AddComponent<Text>();
-            t.font = Font;
+            t.font = bold ? Bold : Regular;
             t.text = text;
             t.fontSize = size;
-            t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
             t.color = color;
             t.alignment = anchor;
             t.raycastTarget = false;
@@ -112,6 +113,9 @@ namespace SpaceBattle.Game.UI
         public static Image ShipIcon(Transform parent, float x, float y, float w, float h, in ShipLook look)
         {
             var icon = Graphic<Image>("Icon", parent, x, y, w, h);
+            // preserveAspect aligns the sprite to the pivot, so the pivot has to be the center.
+            icon.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            icon.rectTransform.anchoredPosition = new Vector2(x + w / 2f, -y - h / 2f);
             icon.sprite = look.sprite;
             icon.preserveAspect = true;
             return icon;

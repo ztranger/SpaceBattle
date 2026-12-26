@@ -104,7 +104,7 @@ namespace SpaceBattle.Meta
             { "tut.result.body", "Проигравший раунд теряет жизнь, при ничьей — оба. Жизней на старте: {0}. Матч идёт, пока кто-то не потеряет все. Проиграли раунд — получите дополнительный выбор в следующем драфте." },
 
             { "error.title", "Контент не найден" },
-            { "error.body", "Выполните в редакторе меню:\n\nStar Draft → Generate Default Content\n\nЗатем снова нажмите Play." },
+            { "error.body", "Выполните в редакторе меню:\n\nStar Draft › Generate Default Content\n\nЗатем снова нажмите Play." },
 
             { "ship.0.name", "Искра" }, { "ship.1.name", "Стриж" }, { "ship.2.name", "Бастион" },
             { "ship.3.name", "Копьё" }, { "ship.4.name", "Вектор" }, { "ship.5.name", "Пульсар" },
@@ -224,7 +224,7 @@ namespace SpaceBattle.Meta
             { "tut.result.body", "The round loser loses a life; a draw costs both sides one. Starting lives: {0}. The match runs until someone loses them all. Lost a round? You get an extra pick in the next draft." },
 
             { "error.title", "Content not found" },
-            { "error.body", "Run the editor menu:\n\nStar Draft → Generate Default Content\n\nThen press Play again." },
+            { "error.body", "Run the editor menu:\n\nStar Draft › Generate Default Content\n\nThen press Play again." },
 
             { "ship.0.name", "Spark" }, { "ship.1.name", "Swift" }, { "ship.2.name", "Bastion" },
             { "ship.3.name", "Lance" }, { "ship.4.name", "Vector" }, { "ship.5.name", "Pulsar" },

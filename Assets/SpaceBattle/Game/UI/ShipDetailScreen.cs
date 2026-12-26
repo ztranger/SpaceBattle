@@ -24,8 +24,7 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, 48, 150, 992, 112, ShipText.ShipName(def), 78, Color.white, true);
             UiFactory.Label(host, 52, 262, 992, 44, ShipText.RoleName(def.Role), 34, Theme.Mint);
 
-            UiFactory.Panel(host, 330, 332, 420, 360, Theme.Panel);
-            UiFactory.ShipIcon(host, 330, 332, 420, 360, def.Look);
+            UiFactory.ShipIcon(host, 330, 322, 420, 390, def.Look);
 
             UiFactory.Label(host, 48, 728, 992, 48, Loc.Tr("detail.level_squad", level, content.Balance.maxShipLevel, def.SquadSize), 36, Color.white, true);
             UiFactory.Label(host, 48, 790, 992, 44, Loc.Tr("detail.stats", stats.Health, stats.Damage, Mathf.RoundToInt(def.Range)), 30, Theme.Muted);

@@ -86,7 +86,7 @@ Assets/
       Services/  (ads/iap/analytics — заглушки, позже)
       UI/        UiRoot.cs (канвас, safe-area, тряска), ScreenRouter.cs (навигация), экраны
       View/      BattleView (бой), SkyView, Arena; MeshPainter и MeshLayer — рисование фигур
-      Resources/ ShipSprite.shader (красная окраска врага, вспышка попадания)
+      Resources/ ShipSprite.shader (красная окраска врага, вспышка попадания), Fonts/ (Roboto: в WebGL нет системных шрифтов)
     Editor/                    # asmdef: SpaceBattle.Editor
       ContentGenerator.cs
     Tests/                     # asmdef: SpaceBattle.Tests
