@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SpaceBattle.Core.Model;
+using SpaceBattle.Core.Numerics;
 using SpaceBattle.Core.Ships;
 
 namespace SpaceBattle.Core.Combat
@@ -11,9 +12,8 @@ namespace SpaceBattle.Core.Combat
     /// range, and fires on cooldown. Movement and damage are committed in a second
     /// pass so both sides can trade a final blow on the same tick.
     ///
-    /// Note: movement uses float math. Results are deterministic within one runtime
-    /// (enough for replays and tests here). Strict cross-platform determinism for
-    /// online PvP will require fixed-point movement — see Docs/TechnicalDesign.md.
+    /// All math is integer or fixed point, so the same fleets give the same battle on
+    /// every platform. Keep floats out of this class.
     /// </summary>
     public sealed class BattleSimulator
     {
@@ -49,9 +49,9 @@ namespace SpaceBattle.Core.Combat
                 for (int k = 0; k < n; k++, slot++)
                 {
                     // Spread the formation across the field; snipers start further back.
-                    float x = 50f + ((slot * 3 % 7) - 3) * 10f;
-                    float y = 33f - stats.Range * 0.45f - (slot / 7) * 1.8f;
-                    Ships.Add(new ShipInstance(stats, ally, slot % 7, x, ally ? y : 100f - y));
+                    int x = (50 + ((slot * 3 % 7) - 3) * 10) * Fixed.One;
+                    int y = 33 * Fixed.One - (int)(stats.Range * 45L / 100) - slot / 7 * (Fixed.One * 9 / 5);
+                    Ships.Add(new ShipInstance(stats, ally, slot % 7, x, ally ? y : 100 * Fixed.One - y));
                 }
             }
         }
@@ -84,14 +84,14 @@ namespace SpaceBattle.Core.Combat
                 if (!ship.Alive) continue;
 
                 int targetIndex = -1;
-                float nearest = float.MaxValue;
+                long nearest = long.MaxValue; // squared distance
                 for (int j = 0; j < Ships.Count; j++)
                 {
                     var other = Ships[j];
                     if (other.Ally == ship.Ally || !other.Alive) continue;
-                    float dx = other.X - ship.X;
-                    float dy = other.Y - ship.Y;
-                    float d = dx * dx + dy * dy;
+                    long dx = other.X - ship.X;
+                    long dy = other.Y - ship.Y;
+                    long d = dx * dx + dy * dy;
                     if (d >= nearest) continue;
                     nearest = d;
                     targetIndex = j;
@@ -104,11 +104,12 @@ namespace SpaceBattle.Core.Combat
 
                 if (ship.Cooldown > 0) ship.Cooldown--;
 
-                if (nearest > ship.Range * ship.Range)
+                if (nearest > (long)ship.Range * ship.Range)
                 {
-                    float step = ship.Speed / TicksPerSecond / (float)Math.Sqrt(nearest);
-                    ship.NextX += (target.X - ship.X) * step;
-                    ship.NextY += (target.Y - ship.Y) * step;
+                    long step = ship.Speed / TicksPerSecond;
+                    long distance = Fixed.Sqrt(nearest);
+                    ship.NextX += (int)((target.X - ship.X) * step / distance);
+                    ship.NextY += (int)((target.Y - ship.Y) * step / distance);
                 }
                 else if (ship.Cooldown == 0)
                 {
@@ -136,6 +137,19 @@ namespace SpaceBattle.Core.Combat
             }
 
             return Health(true) == 0 || Health(false) == 0 || Ticks >= MaxTicks;
+        }
+
+        public void AddTo(ref StateHash hash)
+        {
+            hash.Add(Ticks);
+            foreach (var ship in Ships)
+            {
+                hash.Add(ship.ArchetypeId);
+                hash.Add(ship.Health);
+                hash.Add(ship.Cooldown);
+                hash.Add(ship.X);
+                hash.Add(ship.Y);
+            }
         }
 
         /// <summary>Runs the battle to completion.</summary>

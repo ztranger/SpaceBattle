@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using SpaceBattle.Core.Combat;
+using SpaceBattle.Core.Numerics;
 using SpaceBattle.Data;
 
 namespace SpaceBattle.Game.View
@@ -80,7 +81,7 @@ namespace SpaceBattle.Game.View
             SetVerticesDirty();
         }
 
-        static Vector2 FieldPosition(ShipInstance s) => new Vector2(s.X, s.Y);
+        static Vector2 FieldPosition(ShipInstance s) => new Vector2(Fixed.ToFloat(s.X), Fixed.ToFloat(s.Y));
 
         Color32 Tint(ShipInstance s) => s.Ally ? looks[s.ArchetypeId].color : EnemyTint;
 

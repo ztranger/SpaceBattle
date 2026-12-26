@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SpaceBattle.Core.Numerics;
 
 namespace SpaceBattle.Core.Ships
 {
@@ -32,6 +33,25 @@ namespace SpaceBattle.Core.Ships
         }
 
         public IShipArchetype Get(int id) => byId[id];
+        /// <summary>Fingerprint of every stat that affects a match; changes when balance does.</summary>
+        public ulong ContentHash()
+        {
+            var hash = new StateHash();
+            foreach (var a in byId)
+            {
+                if (a == null) continue;
+                hash.Add(a.Id);
+                hash.Add((int)a.Role);
+                hash.Add(a.SquadSize);
+                hash.Add(a.BaseHealth);
+                hash.Add(a.BaseDamage);
+                hash.Add(a.ReloadTicks);
+                hash.Add(Fixed.FromFloat(a.Range));
+                hash.Add(Fixed.FromFloat(a.Speed));
+            }
+            return hash.Value;
+        }
+
         public bool Has(int id) => (uint)id < (uint)byId.Length && byId[id] != null;
     }
 }

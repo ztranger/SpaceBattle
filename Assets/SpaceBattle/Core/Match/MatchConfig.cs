@@ -1,9 +1,12 @@
+using System;
+
 namespace SpaceBattle.Core.Match
 {
     /// <summary>
     /// Plain rule numbers the match and battle need. Produced from the Data layer's
     /// BalanceConfig (ScriptableObject) so designers tune values without code.
     /// </summary>
+    [Serializable]
     public sealed class MatchConfig
     {
         public int StartingLives = 4;

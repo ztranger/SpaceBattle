@@ -1,3 +1,5 @@
+using SpaceBattle.Core.Numerics;
+
 namespace SpaceBattle.Core.Rng
 {
     /// <summary>
@@ -51,10 +53,15 @@ namespace SpaceBattle.Core.Rng
             return min + (int)(NextUInt() % (uint)(max - min));
         }
 
-        /// <summary>Returns a value in [0, 1).</summary>
-        public float NextFloat()
+        public void AddTo(ref StateHash hash)
         {
-            return (NextUInt() >> 8) * (1.0f / 16777216.0f);
+            unchecked
+            {
+                hash.Add((int)x);
+                hash.Add((int)y);
+                hash.Add((int)z);
+                hash.Add((int)w);
+            }
         }
     }
 }

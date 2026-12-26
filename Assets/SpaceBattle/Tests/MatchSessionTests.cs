@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using UnityEngine;
 using SpaceBattle.Core.Match;
 using SpaceBattle.Game;
 using SpaceBattle.Meta;
@@ -47,6 +48,22 @@ namespace SpaceBattle.Tests
 
             session.Tick();
             Assert.AreEqual(credits, profiles.Profile.credits);
+        }
+
+        [Test]
+        public void ReplaySurvivesJson()
+        {
+            while (!session.Finished)
+            {
+                DraftRound();
+                while (session.Match.Phase == MatchPhase.Battle) session.Tick();
+                session.NextRound();
+            }
+
+            string json = JsonUtility.ToJson(session.Match.ToReplay());
+            var replay = JsonUtility.FromJson<MatchReplay>(json);
+            Assert.AreEqual(ReplayStatus.Ok, replay.Play(content.Catalog, out int outcome));
+            Assert.AreEqual(session.Match.Outcome, outcome);
         }
 
         [Test]

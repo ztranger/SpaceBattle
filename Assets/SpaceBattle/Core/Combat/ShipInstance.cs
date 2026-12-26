@@ -11,15 +11,15 @@ namespace SpaceBattle.Core.Combat
         public readonly int MaxHealth;
         public readonly int Damage;
         public readonly int ReloadTicks;
-        public readonly float Range;
-        public readonly float Speed;
+        public readonly int Range; // Fixed units
+        public readonly int Speed; // Fixed units per second
 
         public int Health;
         public int Cooldown;
         public int PendingDamage;
-        public float X, Y, NextX, NextY;
+        public int X, Y, NextX, NextY; // Fixed units on the 100x100 battlefield
 
-        public ShipInstance(in ShipStats stats, bool ally, int cooldownOffset, float x, float y)
+        public ShipInstance(in ShipStats stats, bool ally, int cooldownOffset, int x, int y)
         {
             ArchetypeId = stats.ArchetypeId;
             Role = stats.Role;

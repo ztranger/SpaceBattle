@@ -51,6 +51,9 @@ SpaceBattle.Tests  (EditMode-тесты ядра)     → тестирует Cor
 
 > Правило: экраны (`Game/UI`) получают только нужные данные и колбэки, не знают о `AppRoot`
 > и друг о друге. Переходы — в `ScreenRouter`, правила матча — в `MatchSession`.
+>
+> Правило: `Core` не хранит ничего ради картинки. Каждый тик `BattleSimulator` отдаёт события
+> (`BattleEvent`: выстрел, гибель), а `BattleView`, звук и тряска на них реагируют.
 
 ---
 
@@ -64,11 +67,12 @@ Assets/
       Ships/    ShipRole.cs, ShipStats.cs, IShipArchetype.cs
       Model/    Loadout.cs, Fleet.cs
       Draft/    DraftOption.cs, DraftOffer.cs, DraftSolver.cs
-      Combat/   ShipInstance.cs, BattleState.cs, BattleSimulator.cs
-      Match/    MatchPhase.cs, MatchConfig.cs, RivalConfig.cs, MatchController.cs
+      Numerics/ Fixed.cs, StateHash.cs
+      Combat/   ShipInstance.cs, BattleEvent.cs, BattleSimulator.cs
+      Match/    MatchPhase.cs, MatchConfig.cs, RivalConfig.cs, MatchController.cs, MatchReplay.cs
       AI/       DraftAi.cs, RivalFactory.cs
     Data/                      # asmdef: SpaceBattle.Data (ScriptableObjects)
-      ShipDefinition.cs, ShipDatabase.cs, BalanceConfig.cs
+      ShipDefinition.cs, ShipLook.cs (вид), ShipDatabase.cs, BalanceConfig.cs
       Resources/               # дефолтные ассеты, грузятся по Resources.Load
     Meta/                      # asmdef: SpaceBattle.Meta
       PlayerProfile.cs, Economy.cs, ISaveStore.cs, PlayerPrefsSaveStore.cs, ProfileService.cs
@@ -80,7 +84,8 @@ Assets/
       GameBootstrap.cs         # смоук-тест
       Services/  (ads/iap/analytics — заглушки, позже)
       UI/        UiRoot.cs (канвас, safe-area, тряска), ScreenRouter.cs (навигация), экраны
-      View/      BattleView.cs, Arena.cs
+      View/      BattleView (бой), FleetPreviewView, ShipIconView, SkyView, Arena;
+                 MeshPainter и ShipPainter — рисование фигур и корабля
     Editor/                    # asmdef: SpaceBattle.Editor
       ContentGenerator.cs
     Tests/                     # asmdef: SpaceBattle.Tests
@@ -151,13 +156,20 @@ AppRoot → ScreenRouter → MatchSession / BattleRunner (Game)
 
 ## 6. Детерминизм
 
-- Единый `DeterministicRandom` (на базе фиксированного PRNG, напр. xorshift/PCG) с явным
-  seed. **Никаких `UnityEngine.Random`** в ядре.
-- Симуляция — целочисленная/фиксированный шаг там, где возможно; избегаем зависимости от
-  `Time.deltaTime` внутри логики (deltaTime только копит тики во view-слое).
+- Единый `DeterministicRandom` (xorshift128) с явным seed. **Никаких `UnityEngine.Random`** в ядре.
+- Симуляция и ИИ драфта считают только в целых числах: позиции, дальность и скорость —
+  fixed-point 16.16 (`Core/Numerics/Fixed`), корень — целочисленный. `float` допустим лишь в
+  данных кораблей и переводится в fixed-point на входе в бой.
 - Порядок обхода кораблей фиксирован (по индексу), урон применяется батчем в конце тика.
-- Цель: `(seed, loadoutA, loadoutB, config)` → **идентичный** `BattleState` на любой
-  платформе. Это основа будущего серверного реплея и анти-чита.
+- `MatchController.ComputeStateHash()` — отпечаток состояния; снимается после каждого раунда.
+- `MatchReplay` — завершённый матч как данные (JSON): seed, флоты, правила, выборы и хеши
+  раундов. `Play()` пересчитывает матч и сообщает, если изменились правила
+  (`CurrentRules`), статы кораблей (`contentHash`) или результат (`Diverged`).
+- Реплей доказывает только то, что исход следует из входных данных. Сервер обязан отдельно
+  проверить, что флот и правила игроку доступны.
+- Контрольный хеш 20 матчей — в `DeterminismTests`. Если правила меняются намеренно,
+  увеличить `MatchReplay.CurrentRules` и обновить хеш. Тест проверен на Mono (редактор) и
+  .NET; **перед онлайном прогнать его в сборках IL2CPP (Android, iOS) и WebGL**.
 
 ---
 

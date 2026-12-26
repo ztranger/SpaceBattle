@@ -2,6 +2,7 @@ using System;
 using SpaceBattle.Core.Draft;
 using SpaceBattle.Core.Match;
 using SpaceBattle.Core.Model;
+using SpaceBattle.Core.Numerics;
 using SpaceBattle.Core.Rng;
 using SpaceBattle.Core.Ships;
 
@@ -21,7 +22,7 @@ namespace SpaceBattle.Core.AI
         // them if ship stats or draft odds change a lot.
         const int FutureSquads = 6;
         const int UpgradeWeightPercent = 120;
-        const float RangeOffset = 12f;
+        const int RangeOffset = 12 * Fixed.One;
 
         public static int ChooseOffer(DraftOffer[] offers, Fleet own, Fleet enemy, ShipCatalog catalog,
             MatchConfig cfg, DeterministicRandom rng, int mistakePercent = 0)
@@ -63,7 +64,7 @@ namespace SpaceBattle.Core.AI
         /// because small shots arrive late.
         /// </summary>
         static long UnitStrength(IShipArchetype ship)
-            => (long)(ship.BaseHealth * ship.BaseDamage * (RangeOffset + ship.Range) / Math.Sqrt(Math.Max(1, ship.ReloadTicks)));
+            => (long)ship.BaseHealth * ship.BaseDamage * (RangeOffset + Fixed.FromFloat(ship.Range)) / Fixed.Sqrt((long)Math.Max(1, ship.ReloadTicks) << 20);
 
         /// <summary>100 = neutral; higher when the enemy fields this role's prey, lower for its predators.</summary>
         static int MatchupPercent(ShipRole role, Fleet enemy, ShipCatalog catalog, int counterBonusPercent)
