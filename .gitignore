@@ -61,3 +61,6 @@ crashlytics-build.properties
 
 # ---- Session / tooling ----
 memory/
+
+# Ship art drop folder; the game uses the copies in Assets/SpaceBattle/Art/Ships
+/ShipArt/
