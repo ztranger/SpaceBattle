@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace SpaceBattle.Game
 {
-    /// <summary>Screen-shake accumulator, shared between the battle view and AppRoot.</summary>
+    /// <summary>Screen-shake accumulator, shared between the battle visuals and UiRoot.</summary>
     public static class Juice
     {
         public static float ShakeAmount;

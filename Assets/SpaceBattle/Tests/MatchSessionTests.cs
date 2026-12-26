@@ -1,0 +1,94 @@
+using NUnit.Framework;
+using SpaceBattle.Core.Match;
+using SpaceBattle.Game;
+using SpaceBattle.Meta;
+
+namespace SpaceBattle.Tests
+{
+    public class MatchSessionTests
+    {
+        GameContent content;
+        ProfileService profiles;
+        MatchSession session;
+        string languageBefore;
+
+        [SetUp]
+        public void SetUp()
+        {
+            languageBefore = Loc.Language;
+            content = GameContent.Load();
+            profiles = new ProfileService(new InMemorySaveStore(), content.Db, content.Balance);
+            session = new MatchSession(content, profiles, 7);
+        }
+
+        [TearDown]
+        public void TearDown() => Loc.SetLanguage(languageBefore);
+
+        void DraftRound()
+        {
+            while (session.Match.Phase == MatchPhase.Draft) session.Pick(0);
+        }
+
+        [Test]
+        public void RewardsAreGrantedOnceWhenTheMatchEnds()
+        {
+            while (!session.Finished)
+            {
+                Assert.AreEqual(0, profiles.Profile.credits);
+                DraftRound();
+                while (session.Match.Phase == MatchPhase.Battle) session.Tick();
+                session.NextRound();
+            }
+
+            int credits = profiles.Profile.credits;
+            Assert.Greater(credits, 0);
+            Assert.AreEqual(credits, session.CreditReward);
+            Assert.AreEqual(profiles.Profile.trophies, session.TrophyReward);
+
+            session.Tick();
+            Assert.AreEqual(credits, profiles.Profile.credits);
+        }
+
+        [Test]
+        public void RunnerPlaysTicksAtTheConfiguredRate()
+        {
+            DraftRound();
+            var runner = new BattleRunner(session);
+            float tick = 1f / session.Config.TicksPerSecond;
+            Assert.AreEqual(BattleStep.Running, runner.Advance(tick * 2.5f));
+            Assert.AreEqual(2, session.Match.Battle.Ticks);
+            Assert.AreEqual(0.5f, runner.Alpha, 0.01f);
+        }
+
+        [Test]
+        public void PausedRunnerDoesNotAdvance()
+        {
+            DraftRound();
+            var runner = new BattleRunner(session) { Paused = true };
+            Assert.AreEqual(BattleStep.Running, runner.Advance(1f));
+            Assert.AreEqual(0, session.Match.Battle.Ticks);
+        }
+
+        [Test]
+        public void LongFrameDoesNotFastForwardTheBattle()
+        {
+            DraftRound();
+            new BattleRunner(session).Advance(60f);
+            Assert.LessOrEqual(session.Match.Battle.Ticks, session.Config.TicksPerSecond / 5);
+        }
+
+        [Test]
+        public void RunnerReportsEndOnceThenSettlesThenDone()
+        {
+            DraftRound();
+            var runner = new BattleRunner(session);
+            int guard = 0;
+            while (runner.Advance(0.1f) == BattleStep.Running) Assert.Less(guard++, 1000);
+
+            Assert.AreNotEqual(MatchPhase.Battle, session.Match.Phase);
+            Assert.AreEqual(BattleStep.Settling, runner.Advance(0.1f));
+            Assert.AreEqual(BattleStep.Settling, runner.Advance(0.1f));
+            Assert.AreEqual(BattleStep.Done, runner.Advance(1f));
+        }
+    }
+}

@@ -24,9 +24,12 @@ Assets/SpaceBattle/
   Core/    — чистый C# без UnityEngine: RNG, корабли, драфт, бой, матч, ИИ (детерминированно)
   Data/    — ScriptableObject-данные: корабли, база данных, конфиг баланса
   Meta/    — профиль игрока, экономика, сохранения
-  Game/    — приложение: AppRoot (вход), UI/ (экраны), View/ (рендер боя); GameBootstrap (смоук-тест)
+  Game/    — приложение: AppRoot (вход), MatchSession (матч и награды), BattleRunner (бой в
+             реальном времени), UI/ (UiRoot, ScreenRouter, экраны), View/ (рендер боя);
+             GameBootstrap (смоук-тест)
   Editor/  — генератор дефолтного контента
-  Tests/   — EditMode-тесты ядра, меты и генератора
+  Tests/   — EditMode-тесты ядра, меты, матча и генератора
+  PlayTests/ — PlayMode-тест: путь игрока по кнопкам, на сейве в памяти
 ```
 
 ## Как запустить (после открытия в Unity)
@@ -35,7 +38,7 @@ Assets/SpaceBattle/
 2. В меню выполнить **`Star Draft → Generate Default Content`** — создаст недостающие
    корабли и `BalanceConfig` в `Assets/SpaceBattle/Data/Resources`. Существующие ассеты не
    меняются; вернуть кораблям исходные статы — **`Star Draft → Reset Default Ships...`**.
-3. Прогнать тесты: **Window → General → Test Runner → EditMode → Run All**.
+3. Прогнать тесты: **Window → General → Test Runner → EditMode и PlayMode → Run All**.
 4. Нажать **Play** в любой сцене — `AppRoot` сам запустит играбельное приложение
    (ангар → драфт → бой → итоги). Настраивать сцену или объекты не нужно.
 

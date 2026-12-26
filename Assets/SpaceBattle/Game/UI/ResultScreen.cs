@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 using SpaceBattle.Core.Match;
 using SpaceBattle.Game.View;
 using SpaceBattle.Meta;
@@ -8,9 +9,9 @@ namespace SpaceBattle.Game.UI
     /// <summary>Round/match debrief: outcome, post-battle strength, rewards, next step.</summary>
     internal static class ResultScreen
     {
-        public static void Build(AppRoot app, RectTransform host)
+        public static void Build(RectTransform host, MatchSession session, PlayerProfile profile, UnityAction next)
         {
-            var m = app.Match;
+            var m = session.Match;
             bool final = m.Phase == MatchPhase.Finished;
             int shown = final ? m.Outcome : m.LastRoundWinner;
 
@@ -26,16 +27,16 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, 48, 1010, 992, 110, Loc.Tr("result.strength", m.Battle.Health(true), m.Battle.Health(false)), 34, Theme.Muted, false, TextAnchor.UpperLeft);
 
             string note = final
-                ? Loc.Tr("result.final_note", m.PlayerLives, m.RivalLives, app.Profiles.Profile.credits, app.Profiles.Profile.trophies)
+                ? Loc.Tr("result.final_note", m.PlayerLives, m.RivalLives, profile.credits, profile.trophies)
                 : m.LastRoundWinner == 0 ? Loc.Tr("result.draw_note")
                 : m.LastRoundWinner > 0 ? Loc.Tr("result.rival_comeback")
                 : Loc.Tr("result.player_comeback");
             UiFactory.Label(host, 48, 1160, 992, 110, note, 30, Color.white, true, TextAnchor.UpperLeft);
 
             if (final)
-                UiFactory.Label(host, 48, 1290, 992, 60, Loc.Tr("result.reward", app.lastCreditReward, app.lastTrophyReward), 30, Theme.Mint, true, TextAnchor.UpperLeft);
+                UiFactory.Label(host, 48, 1290, 992, 60, Loc.Tr("result.reward", session.CreditReward, session.TrophyReward), 30, Theme.Mint, true, TextAnchor.UpperLeft);
 
-            UiFactory.Button(host, 48, 1736, 984, 124, Theme.Mint, app.AdvanceAfterResult, out var btn);
+            UiFactory.Button(host, 48, 1736, 984, 124, Theme.Mint, next, out var btn);
             UiFactory.Label(btn, 0, 0, 984, 124, Loc.Tr(final ? "common.to_hangar" : "result.next_round"), 46, Theme.Ink, true, TextAnchor.MiddleCenter);
         }
     }

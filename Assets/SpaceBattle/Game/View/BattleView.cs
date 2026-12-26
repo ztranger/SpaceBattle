@@ -18,7 +18,7 @@ namespace SpaceBattle.Game.View
         public BattleSimulator Battle;
         public Fleet PreviewFleet;
         public int IconShipId = -1;
-        public float Alpha = 1f; // sub-tick interpolation factor, set by AppRoot
+        public float Alpha = 1f; // sub-tick interpolation factor, set by BattleScreen
 
         const float BoomLife = 0.45f;
 
@@ -33,7 +33,7 @@ namespace SpaceBattle.Game.View
         };
         static readonly Color32 EnemyTint = new Color32(255, 110, 110, 255);
 
-        /// <summary>Current arena theme (set by AppRoot from the player's league).</summary>
+        /// <summary>Current arena theme (set by ScreenRouter from the player's league).</summary>
         public static Arena Current = Arenas.ForTier(0);
 
         struct Boom { public Vector2 Pos; public float Age; public Color32 Color; }
@@ -43,7 +43,7 @@ namespace SpaceBattle.Game.View
         VertexHelper vh;
         Rect area;
 
-        /// <summary>Advances visual effects one frame; called by AppRoot during battle.</summary>
+        /// <summary>Advances visual effects one frame; called by BattleScreen during battle.</summary>
         public void Advance(float dt)
         {
             area = rectTransform.rect;

@@ -43,10 +43,14 @@ SpaceBattle.Tests  (EditMode-тесты ядра)     → тестирует Cor
 | `SpaceBattle.Meta` | Core, Data | Да | Профиль игрока, экономика, сохранение/загрузка |
 | `SpaceBattle.Game` | Core, Data, Meta | Да | Bootstrap, MonoBehaviour-склейка, демо-прогон матча, (далее) UI/визуализация |
 | `SpaceBattle.Editor` | Core, Data, Meta | Да (Editor) | Генерация дефолтного ростера и конфигов в ассеты |
-| `SpaceBattle.Tests` | Core, Data, Meta, Editor | Да (Test) | Тесты симуляции, драфта, сейвов, экономики и генератора |
+| `SpaceBattle.Tests` | Core, Data, Meta, Game, Editor | Да (Test) | EditMode: симуляция, драфт, сейвы, экономика, матч, генератор |
+| `SpaceBattle.PlayTests` | Core, Data, Meta, Game | Да (Test) | PlayMode: путь игрока по кнопкам |
 
 > Правило: `Core` **никогда** не импортирует `UnityEngine`. Если нужна математика —
 > используем собственные типы/`System.Math`. Это защищает детерминизм и переносимость.
+
+> Правило: экраны (`Game/UI`) получают только нужные данные и колбэки, не знают о `AppRoot`
+> и друг о друге. Переходы — в `ScreenRouter`, правила матча — в `MatchSession`.
 
 ---
 
@@ -69,10 +73,14 @@ Assets/
     Meta/                      # asmdef: SpaceBattle.Meta
       PlayerProfile.cs, Economy.cs, ISaveStore.cs, PlayerPrefsSaveStore.cs, ProfileService.cs
     Game/                      # asmdef: SpaceBattle.Game
-      GameBootstrap.cs
+      AppRoot.cs               # вход: создаёт сервисы и UI, отдаёт управление ScreenRouter
+      GameContent.cs           # ростер, баланс, каталог (только чтение)
+      MatchSession.cs          # один матч: соперник, правила, награды (один раз)
+      BattleRunner.cs          # время кадра → тики симуляции, пауза, финал; без визуала
+      GameBootstrap.cs         # смоук-тест
       Services/  (ads/iap/analytics — заглушки, позже)
-      UI/        (экраны — следующая веха)
-      View/      (визуализация боя — следующая веха)
+      UI/        UiRoot.cs (канвас, safe-area, тряска), ScreenRouter.cs (навигация), экраны
+      View/      BattleView.cs, Arena.cs
     Editor/                    # asmdef: SpaceBattle.Editor
       ContentGenerator.cs
     Tests/                     # asmdef: SpaceBattle.Tests
@@ -123,7 +131,7 @@ damage = base * (1 + perLevel*(level-1)) * (1 + commanderPathBonus)
 ## 5. Поток выполнения матча
 
 ```
-GameBootstrap (Game)
+AppRoot → ScreenRouter → MatchSession / BattleRunner (Game)
    └─ грузит ShipDatabase + BalanceConfig (Resources)
    └─ грузит PlayerProfile (Meta → ISaveStore)
    └─ RivalFactory: (seed, трофеи, кривая сложности) → соперник   [Core]
