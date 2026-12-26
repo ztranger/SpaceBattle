@@ -54,14 +54,14 @@ namespace SpaceBattle.Data
             Step(0, 1, 0, 50, Deck(0, 1, 2, 3), Deck(0, 2, 3, 4), Deck(0, 1, 2, 4)),
             Step(20, 1, 2, 40, Deck(0, 1, 4, 5), Deck(2, 3, 4, 5), Deck(0, 1, 2, 3), Deck(1, 3, 4, 5)),
             Step(50, 2, 2, 40, Deck(0, 1, 4, 5), Deck(2, 3, 4, 5), Deck(0, 1, 2, 3), Deck(1, 3, 4, 5)),
-            Step(80, 2, 6, 35, Deck(1, 2, 5, 6), Deck(3, 4, 5, 7), Deck(0, 3, 5, 7), Deck(2, 4, 6, 7)),
+            Step(80, 2, 2, 40, Deck(1, 2, 5, 6), Deck(3, 4, 5, 7), Deck(0, 3, 5, 7), Deck(2, 4, 6, 7)),
             Step(120, 3, 6, 35, Deck(1, 2, 5, 6), Deck(3, 4, 5, 7), Deck(0, 3, 5, 7), Deck(2, 4, 6, 7)),
-            Step(160, 3, 10, 30, Deck(3, 5, 7, 8), Deck(4, 5, 6, 8), Deck(5, 7, 8, 9), Deck(2, 6, 7, 9)),
-            Step(220, 4, 10, 30, Deck(5, 7, 8, 10), Deck(6, 8, 9, 10), Deck(5, 8, 9, 10), Deck(4, 7, 8, 10)),
-            Step(320, 4, 14, 20, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
-            Step(450, 5, 18, 20, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
-            Step(700, 5, 24, 15, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
-            Step(1000, 5, 28, 10, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
+            Step(160, 3, 6, 30, Deck(3, 5, 7, 8), Deck(4, 5, 6, 8), Deck(5, 7, 8, 9), Deck(2, 6, 7, 9)),
+            Step(220, 3, 14, 25, Deck(5, 7, 8, 10), Deck(6, 8, 9, 10), Deck(5, 8, 9, 10), Deck(4, 7, 8, 10)),
+            Step(320, 4, 14, 25, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
+            Step(450, 5, 12, 20, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
+            Step(700, 5, 18, 15, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
+            Step(1000, 5, 24, 10, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
         };
 
         static RivalStep Step(int minTrophies, int shipLevel, int commanderPercent, int mistakePercent, params RivalDeck[] decks)

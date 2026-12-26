@@ -17,9 +17,9 @@ MonoBehaviour:
   role: 5
   squadSize: 1
   baseHealth: 89
-  baseDamage: 36
+  baseDamage: 32
   reloadTicks: 34
-  range: 32
+  range: 28
   speed: 7
   unlockTrophies: 20
   description: "\u0422\u044F\u0436\u0451\u043B\u044B\u0439 \u0434\u0440\u0435\u0434\u043D\u043E\u0443\u0442.

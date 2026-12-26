@@ -31,19 +31,19 @@ namespace SpaceBattle.EditorTools
 
         static readonly Row[] Roster =
         {
-            new Row { id = 0, name = "Искра",   role = ShipRole.Swarm,       squad = 3, hp = 31,  dmg = 6,  reload = 12, range = 12, speed = 11, unlock = 0,  desc = "Рой лёгких дронов. Давит числом.", look = Look(90, 237, 211, 0.62f, 0.9f, -0.38f) },
+            new Row { id = 0, name = "Искра",   role = ShipRole.Swarm,       squad = 3, hp = 31,  dmg = 6,  reload = 12, range = 14, speed = 13, unlock = 0,  desc = "Рой лёгких дронов. Давит числом.", look = Look(90, 237, 211, 0.62f, 0.9f, -0.38f) },
             new Row { id = 1, name = "Стриж",   role = ShipRole.Interceptor, squad = 2, hp = 48,  dmg = 9,  reload = 13, range = 16, speed = 13, unlock = 0,  desc = "Быстрый перехватчик лёгких целей.", look = Look(141, 188, 255, 0.62f, 0.9f, -0.8f) },
             new Row { id = 2, name = "Бастион", role = ShipRole.Bulwark,     squad = 1, hp = 160, dmg = 16, reload = 23, range = 12, speed = 7,  unlock = 0,  desc = "Броненосец, держит линию.", look = Look(251, 193, 104, 0.77f, 0.9f, -0.38f) },
-            new Row { id = 3, name = "Копьё",   role = ShipRole.Lance,       squad = 1, hp = 57,  dmg = 26, reload = 22, range = 38, speed = 6,  unlock = 0,  desc = "Дальний снайпер по одиночной цели.", look = Look(194, 162, 255, 0.38f, 1.15f, -0.8f) },
-            new Row { id = 4, name = "Вектор",  role = ShipRole.Escort,      squad = 2, hp = 52,  dmg = 7,  reload = 11, range = 22, speed = 9,  unlock = 0,  desc = "Универсальный эскорт, прикрывает фланги.", look = Look(216, 228, 107, 0.62f, 0.9f, -0.38f) },
-            new Row { id = 5, name = "Пульсар", role = ShipRole.Dreadnought, squad = 1, hp = 89,  dmg = 36, reload = 34, range = 32, speed = 7,  unlock = 20,  desc = "Тяжёлый дредноут. Открывается за 20 трофеев.", look = Look(255, 142, 175, 0.62f, 1.15f, -0.8f) },
+            new Row { id = 3, name = "Копьё",   role = ShipRole.Lance,       squad = 1, hp = 57,  dmg = 23, reload = 22, range = 28, speed = 7,  unlock = 0,  desc = "Дальний снайпер по одиночной цели.", look = Look(194, 162, 255, 0.38f, 1.15f, -0.8f) },
+            new Row { id = 4, name = "Вектор",  role = ShipRole.Escort,      squad = 2, hp = 60,  dmg = 7,  reload = 11, range = 22, speed = 9,  unlock = 0,  desc = "Универсальный эскорт, прикрывает фланги.", look = Look(216, 228, 107, 0.62f, 0.9f, -0.38f) },
+            new Row { id = 5, name = "Пульсар", role = ShipRole.Dreadnought, squad = 1, hp = 89,  dmg = 32, reload = 34, range = 28, speed = 7,  unlock = 20,  desc = "Тяжёлый дредноут. Открывается за 20 трофеев.", look = Look(255, 142, 175, 0.62f, 1.15f, -0.8f) },
 
-            new Row { id = 6,  name = "Оса",      role = ShipRole.Swarm,       squad = 4, hp = 26,  dmg = 5,  reload = 10, range = 14, speed = 12, unlock = 50,  desc = "Сверхрой: ещё больше дронов, ещё слабее каждый.", look = Look(120, 220, 170, 0.62f, 0.9f, -0.38f) },
-            new Row { id = 7,  name = "Фантом",   role = ShipRole.Interceptor, squad = 2, hp = 42,  dmg = 14, reload = 11, range = 18, speed = 15, unlock = 80,  desc = "Стеклянная пушка: очень быстрый и хрупкий.", look = Look(120, 160, 230, 0.62f, 0.9f, -0.8f) },
+            new Row { id = 6,  name = "Оса",      role = ShipRole.Swarm,       squad = 4, hp = 30,  dmg = 5,  reload = 10, range = 14, speed = 12, unlock = 50,  desc = "Сверхрой: ещё больше дронов, ещё слабее каждый.", look = Look(120, 220, 170, 0.62f, 0.9f, -0.38f) },
+            new Row { id = 7,  name = "Фантом",   role = ShipRole.Interceptor, squad = 2, hp = 42,  dmg = 14, reload = 11, range = 23, speed = 15, unlock = 80,  desc = "Стеклянная пушка: очень быстрый и хрупкий.", look = Look(120, 160, 230, 0.62f, 0.9f, -0.8f) },
             new Row { id = 8,  name = "Цитадель", role = ShipRole.Bulwark,     squad = 1, hp = 240, dmg = 20, reload = 26, range = 14, speed = 6,  unlock = 120, desc = "Сверхброненосец, неприступная стена.", look = Look(240, 170, 110, 0.62f, 0.9f, -0.38f) },
-            new Row { id = 9,  name = "Разлом",   role = ShipRole.Lance,       squad = 1, hp = 50,  dmg = 34, reload = 28, range = 48, speed = 5,  unlock = 160, desc = "Орудие экстремальной дальности.", look = Look(168, 140, 240, 0.62f, 0.9f, -0.8f) },
+            new Row { id = 9,  name = "Разлом",   role = ShipRole.Lance,       squad = 1, hp = 50,  dmg = 28, reload = 28, range = 50, speed = 5,  unlock = 160, desc = "Орудие экстремальной дальности.", look = Look(168, 140, 240, 0.62f, 0.9f, -0.8f) },
             new Row { id = 10, name = "Эгида",    role = ShipRole.Escort,      squad = 2, hp = 78,  dmg = 11, reload = 13, range = 24, speed = 8,  unlock = 220, desc = "Прочный эскорт поддержки.", look = Look(198, 224, 130, 0.62f, 0.9f, -0.38f) },
-            new Row { id = 11, name = "Левиафан", role = ShipRole.Dreadnought, squad = 1, hp = 150, dmg = 52, reload = 40, range = 36, speed = 6,  unlock = 320, desc = "Флагманский капитал-корабль, апекс огневой мощи.", look = Look(240, 120, 150, 0.62f, 0.9f, -0.8f) }
+            new Row { id = 11, name = "Левиафан", role = ShipRole.Dreadnought, squad = 1, hp = 150, dmg = 38, reload = 40, range = 36, speed = 6,  unlock = 320, desc = "Флагманский капитал-корабль, апекс огневой мощи.", look = Look(240, 120, 150, 0.62f, 0.9f, -0.8f) }
         };
 
         static ShipLook Look(byte r, byte g, byte b, float wing, float nose, float sweep)

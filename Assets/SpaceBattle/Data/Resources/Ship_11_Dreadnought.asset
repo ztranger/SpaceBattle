@@ -17,7 +17,7 @@ MonoBehaviour:
   role: 5
   squadSize: 1
   baseHealth: 150
-  baseDamage: 52
+  baseDamage: 38
   reloadTicks: 40
   range: 36
   speed: 6

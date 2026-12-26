@@ -65,8 +65,8 @@ MonoBehaviour:
     - shipIds: 01000000030000000400000005000000
   - minTrophies: 80
     shipLevel: 2
-    commanderPercent: 6
-    mistakePercent: 35
+    commanderPercent: 2
+    mistakePercent: 40
     decks:
     - shipIds: 01000000020000000500000006000000
     - shipIds: 03000000040000000500000007000000
@@ -83,7 +83,7 @@ MonoBehaviour:
     - shipIds: 02000000040000000600000007000000
   - minTrophies: 160
     shipLevel: 3
-    commanderPercent: 10
+    commanderPercent: 6
     mistakePercent: 30
     decks:
     - shipIds: 03000000050000000700000008000000
@@ -91,9 +91,9 @@ MonoBehaviour:
     - shipIds: 05000000070000000800000009000000
     - shipIds: 02000000060000000700000009000000
   - minTrophies: 220
-    shipLevel: 4
-    commanderPercent: 10
-    mistakePercent: 30
+    shipLevel: 3
+    commanderPercent: 14
+    mistakePercent: 25
     decks:
     - shipIds: 0500000007000000080000000a000000
     - shipIds: 0600000008000000090000000a000000
@@ -102,7 +102,7 @@ MonoBehaviour:
   - minTrophies: 320
     shipLevel: 4
     commanderPercent: 14
-    mistakePercent: 20
+    mistakePercent: 25
     decks:
     - shipIds: 06000000080000000a0000000b000000
     - shipIds: 0700000008000000090000000b000000
@@ -110,7 +110,7 @@ MonoBehaviour:
     - shipIds: 08000000090000000a0000000b000000
   - minTrophies: 450
     shipLevel: 5
-    commanderPercent: 18
+    commanderPercent: 12
     mistakePercent: 20
     decks:
     - shipIds: 06000000080000000a0000000b000000
@@ -119,7 +119,7 @@ MonoBehaviour:
     - shipIds: 08000000090000000a0000000b000000
   - minTrophies: 700
     shipLevel: 5
-    commanderPercent: 24
+    commanderPercent: 18
     mistakePercent: 15
     decks:
     - shipIds: 06000000080000000a0000000b000000
@@ -128,7 +128,7 @@ MonoBehaviour:
     - shipIds: 08000000090000000a0000000b000000
   - minTrophies: 1000
     shipLevel: 5
-    commanderPercent: 28
+    commanderPercent: 24
     mistakePercent: 10
     decks:
     - shipIds: 06000000080000000a0000000b000000
