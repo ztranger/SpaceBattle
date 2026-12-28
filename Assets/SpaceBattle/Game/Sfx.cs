@@ -12,8 +12,8 @@ namespace SpaceBattle.Game
 
         static AudioSource src;
         static AudioSource music;
-        static AudioClip click, boom, win, lose;
-        static float lastBoom;
+        static AudioClip click, shot, boom, win, lose;
+        static float lastBoom, lastShot;
 
         public static void Init(GameObject host)
         {
@@ -22,6 +22,7 @@ namespace SpaceBattle.Game
             src.playOnAwake = false;
 
             click = Blip(880f, 0.05f, 0.25f);
+            shot = Slide(1240f, 150f, 0.115f, 0.28f);
             boom = Rumble(0.32f, 0.5f);
             win = Arpeggio(new[] { 523f, 659f, 784f, 1047f }, 0.5f);
             lose = Slide(440f, 150f, 0.5f, 0.4f);
@@ -37,6 +38,14 @@ namespace SpaceBattle.Game
         public static void Click() => Play(click, 0.5f);
         public static void Win() => Play(win, 0.6f);
         public static void Lose() => Play(lose, 0.6f);
+
+        public static void Shot()
+        {
+            // A volley should sound like a single pulse even with a full fleet.
+            if (src == null || Time.unscaledTime - lastShot < 0.075f) return;
+            lastShot = Time.unscaledTime;
+            Play(shot, 0.26f);
+        }
 
         public static void Explosion()
         {

@@ -14,6 +14,25 @@ namespace SpaceBattle.PlayTests
         [TearDown]
         public void TearDown() => Object.Destroy(parent);
 
+        [Test]
+        public void MenuSpritesLoadWithTheirLayoutSettings()
+        {
+            parent = new GameObject("Menu art", typeof(RectTransform));
+            foreach (MenuSprite item in System.Enum.GetValues(typeof(MenuSprite)))
+            {
+                var image = UiFactory.Art(parent.transform, 0, 0, 300, 120, item);
+                Assert.IsNotNull(image.sprite, item.ToString());
+                Assert.IsFalse(image.raycastTarget, item.ToString());
+                if (item == MenuSprite.Launch || item == MenuSprite.Confirm ||
+                    item == MenuSprite.Active || item == MenuSprite.Panel)
+                {
+                    Assert.AreEqual(Image.Type.Sliced, image.type, item.ToString());
+                    Assert.IsTrue(image.hasBorder, item.ToString());
+                }
+                else Assert.IsTrue(image.preserveAspect, item.ToString());
+            }
+        }
+
         [UnityTest]
         public IEnumerator TextIsRasterizedAtItsOnScreenSizeAfterAResize()
         {

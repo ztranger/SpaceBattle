@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
-using SpaceBattle.Game.View;
 using Random = UnityEngine.Random;
 
 namespace SpaceBattle.Game.UI
@@ -49,11 +48,12 @@ namespace SpaceBattle.Game.UI
             var root = go.AddComponent<UiRoot>();
             root.scaler = scaler;
             UiFactory.FullScreen("Background", go.transform, Theme.Ink);
-            var stars = UiFactory.Stretch("Stars", go.transform).gameObject;
-            stars.AddComponent<CanvasRenderer>();
-            var sky = stars.AddComponent<SkyView>();
-            sky.raycastTarget = false;
-            sky.Show(Arenas.Backdrop);
+            var sky = UiFactory.Art(go.transform, 0, 0, 0, 0, MenuSprite.Orbit);
+            sky.rectTransform.anchorMin = sky.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            var cover = sky.gameObject.AddComponent<AspectRatioFitter>();
+            cover.aspectRatio = sky.sprite.rect.width / sky.sprite.rect.height;
+            cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            UiFactory.FullScreen("Shade", go.transform, new Color(0.01f, 0.02f, 0.10f, 0.24f));
             root.safeArea = UiFactory.Stretch("SafeArea", go.transform);
             var size = root.Layout.DesignSize();
             root.Host = UiFactory.Centered("Host", root.safeArea, size.x, size.y);

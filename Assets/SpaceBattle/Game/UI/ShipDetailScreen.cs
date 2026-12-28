@@ -2,61 +2,80 @@ using System;
 using UnityEngine;
 using UnityEngine.Events;
 using SpaceBattle.Core.Ships;
+using SpaceBattle.Data;
 using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game.UI
 {
-    /// <summary>Ship detail: computed stats, counters, upgrade, and add-to-deck.</summary>
     internal static class ShipDetailScreen
     {
         public static void Build(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles, int id,
-            UnityAction back, UnityAction upgrade, UnityAction addToDeck)
+            UnityAction back, UnityAction upgrade, UnityAction addToDeck, UnityAction openStyle)
         {
-            // Portrait: one column. Landscape: the ship on the left, everything about it on the right.
             bool wide = layout == ScreenLayout.Landscape;
-            float x = wide ? 888 : 48; // the text column
-            float top = wide ? 330 : 728; // where the stats start
+            float x = wide ? 888 : 48;
+            float top = wide ? 238 : 952;
             var def = content.Db.GetById(id);
             var p = profiles.Profile;
             int level = p.levels[id];
             bool unlocked = profiles.IsUnlocked(id);
             var stats = ShipStats.FromArchetype(def, level, content.Balance.perLevelPercent, 0);
 
-            UiFactory.TextButton(host, 40, 40, 230, 82, Theme.Raised, Loc.Tr("common.back"), 30, Color.white, back);
+            UiFactory.TextButton(host, 40, 40, 230, 82, MenuSprite.Panel, Loc.Tr("common.back"), 30, Color.white, back);
+            UiFactory.Label(host, x, wide ? 44 : 144, 984, 108, ShipText.ShipName(def), 78, Color.white, true);
+            UiFactory.Label(host, x + 4, wide ? 152 : 252, 980, 48, ShipText.RoleName(def.Role), 36, Theme.Mint, true);
+            var paint = profiles.Mastery.Equipped(id, CosmeticSlot.Paint);
+            float room = unlocked ? 110 : 0; // for the mastery strip under the ship
+            if (wide) UiFactory.ShipIcon(host, 48, 152, 760, 880 - room, def.Look, paint);
+            else UiFactory.ShipIcon(host, 232, 306, 616, 616 - room, def.Look, paint);
+            if (unlocked) Mastery(host, 48, wide ? 940 : 836, wide ? 760 : 984, profiles.Mastery, id, openStyle);
 
-            UiFactory.Label(host, x, 150, 992, 112, ShipText.ShipName(def), 78, Color.white, true);
-            UiFactory.Label(host, x + 4, 262, 984, 44, ShipText.RoleName(def.Role), 34, Theme.Mint);
+            UiFactory.Art(host, x, top, 984, 494, MenuSprite.Panel);
+            UiFactory.Label(host, x + 38, top + 24, 908, 60, Loc.Tr("detail.level_squad", level, content.Balance.maxShipLevel, def.SquadSize), 36, Color.white, true);
+            Stat(host, x + 32, top + 108, MenuSprite.Hull, "detail.hull", stats.Health);
+            Stat(host, x + 344, top + 108, MenuSprite.Damage, "detail.damage", stats.Damage);
+            Stat(host, x + 656, top + 108, MenuSprite.Range, "detail.range", Mathf.RoundToInt(def.Range));
+            UiFactory.Label(host, x + 38, top + 264, 908, 80, Loc.Tr("detail.counters", ShipText.RoleName(RoleCounters.Prey(def.Role)), ShipText.RoleName(RoleCounters.Predator(def.Role))), 28, Theme.Mint);
+            UiFactory.Label(host, x + 38, top + 354, 908, 108, ShipText.ShipDescription(def), 32, Theme.Muted, false, TextAnchor.UpperLeft);
 
-            if (wide) UiFactory.ShipIcon(host, 48, 152, 760, 880, def.Look);
-            else UiFactory.ShipIcon(host, 330, 322, 420, 390, def.Look);
-
-            UiFactory.Label(host, x, top, 984, 48, Loc.Tr("detail.level_squad", level, content.Balance.maxShipLevel, def.SquadSize), 36, Color.white, true);
-            UiFactory.Label(host, x, top + 62, 984, 44, Loc.Tr("detail.stats", stats.Health, stats.Damage, Mathf.RoundToInt(def.Range)), 30, Theme.Muted);
-            UiFactory.Label(host, x, top + 114, 984, 40, Loc.Tr("detail.counters", ShipText.RoleName(RoleCounters.Prey(def.Role)), ShipText.RoleName(RoleCounters.Predator(def.Role))), 26, Theme.Mint);
-            string description = ShipText.ShipDescription(def);
-            if (!string.IsNullOrEmpty(description))
-                UiFactory.Label(host, x, top + 170, 984, 110, description, 28, Theme.Muted, false, TextAnchor.UpperLeft);
-
+            float buttons = wide ? 772 : 1540;
             if (!unlocked)
             {
-                UiFactory.Label(host, x, top + 292, 984, 120, Loc.Tr("detail.locked", def.UnlockTrophies, p.peakTrophies), 32, Theme.Sand, true, TextAnchor.UpperLeft);
+                UiFactory.Art(host, x, buttons, 984, 228, MenuSprite.Panel);
+                UiFactory.Art(host, x + 34, buttons + 46, 136, 136, MenuSprite.Lock);
+                UiFactory.Label(host, x + 194, buttons + 14, 748, 200, Loc.Tr("detail.locked", def.UnlockTrophies, p.peakTrophies), 32, Theme.Sand, true);
                 return;
             }
 
             bool maxed = level >= content.Balance.maxShipLevel;
             int cost = profiles.UpgradeCost(id);
-            bool canUpgrade = !maxed && p.credits >= cost;
             string upgradeText = maxed ? Loc.Tr("cmd.max") : Loc.Tr("detail.upgrade", cost, p.credits);
-            float buttons = wide ? 788 : 1556;
-            Action(host, x, buttons, upgradeText, upgrade, canUpgrade);
-
+            Action(host, x, buttons, upgradeText, upgrade, !maxed && p.credits >= cost, MenuSprite.Launch);
             bool inDeck = Array.IndexOf(p.deck, id) >= 0;
-            Action(host, x, buttons + 132, Loc.Tr(inDeck ? "detail.in_deck" : "detail.add_to_deck"), addToDeck, !inDeck);
+            Action(host, x, buttons + 144, Loc.Tr(inDeck ? "detail.in_deck" : "detail.add_to_deck"), addToDeck, !inDeck, MenuSprite.Confirm);
         }
 
-        static void Action(RectTransform host, float x, float y, string text, UnityAction onClick, bool enabled)
+        static void Mastery(Transform host, float x, float y, float w, MasteryService mastery, int id, UnityAction open)
         {
-            var btn = UiFactory.TextButton(host, x, y, 984, 112, enabled ? Theme.Mint : Theme.Panel, text, 36, enabled ? Theme.Ink : Theme.Muted, enabled ? onClick : null);
+            UiFactory.Button(host, x, y, w, 98, MenuSprite.Active, open, out var strip);
+            UiFactory.Art(strip, 14, 9, 80, 80, MenuSprite.Commander);
+            UiFactory.FitText(UiFactory.Label(strip, 106, 10, w - 370, 42, Loc.Tr("mastery.level", mastery.Level(id), mastery.MaxLevel), 28, Color.white, true), 18);
+            UiFactory.Bar(strip, 106, 58, w - 370, 18, mastery.Ratio(id));
+            UiFactory.FitText(UiFactory.Label(strip, w - 246, 0, 176, 98, Loc.Tr("style.open"), 32, Theme.Mint, true, TextAnchor.MiddleRight), 20);
+            UiFactory.Label(strip, w - 56, 0, 24, 98, "›", 40, Theme.Mint, true, TextAnchor.MiddleCenter);
+        }
+
+        static void Stat(Transform host, float x, float y, MenuSprite icon, string label, int value)
+        {
+            UiFactory.Art(host, x, y, 296, 136, MenuSprite.Active);
+            UiFactory.Art(host, x + 16, y + 24, 88, 88, icon);
+            UiFactory.Label(host, x + 118, y + 18, 168, 40, Loc.Tr(label), 26, Theme.Muted);
+            UiFactory.Label(host, x + 118, y + 58, 168, 56, value.ToString(), 42, Color.white, true);
+        }
+
+        static void Action(RectTransform host, float x, float y, string text, UnityAction onClick, bool enabled, MenuSprite art)
+        {
+            var btn = UiFactory.TextButton(host, x, y, 984, 122, enabled ? art : MenuSprite.Panel, text, 36, enabled ? Theme.Ink : Theme.Muted, enabled ? onClick : null);
             btn.interactable = enabled;
         }
     }

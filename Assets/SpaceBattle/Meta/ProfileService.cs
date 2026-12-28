@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using SpaceBattle.Core.Model;
 using SpaceBattle.Data;
@@ -8,7 +9,8 @@ namespace SpaceBattle.Meta
     /// <summary>
     /// Owns the player's profile: load/normalize/save, unlocks, upgrades, deck
     /// edits, match rewards, and building a Core Loadout for a match. All profile
-    /// mutations go through here so persistence and validation stay consistent.
+    /// mutations go through here, or through Daily for what starts anew each day and
+    /// Mastery for the ships' own progress and looks, so persistence and validation stay consistent.
     /// </summary>
     public sealed class ProfileService
     {
@@ -26,12 +28,17 @@ namespace SpaceBattle.Meta
         string lastGoodJson; // becomes the backup on the next Save
 
         public PlayerProfile Profile { get; private set; }
+        public DailyService Daily { get; }
+        public MasteryService Mastery { get; }
 
-        public ProfileService(ISaveStore store, ShipDatabase db, BalanceConfig balance)
+        /// <param name="now">Local time, the device clock by default.</param>
+        public ProfileService(ISaveStore store, ShipDatabase db, BalanceConfig balance, Func<DateTime> now = null)
         {
             this.store = store;
             this.db = db;
             this.balance = balance;
+            Daily = new DailyService(this, db, balance, now ?? (() => DateTime.Now));
+            Mastery = new MasteryService(this, balance);
             Load();
         }
 
@@ -41,6 +48,7 @@ namespace SpaceBattle.Meta
                 ?? new PlayerProfile { version = ProfileMigrations.CurrentVersion };
             Normalize(profile);
             Profile = profile;
+            Mastery.Normalize(db.Count);
             ResolveLanguage();
         }
 
@@ -112,7 +120,12 @@ namespace SpaceBattle.Meta
             p.trophies = Math.Max(0, p.trophies);
             p.peakTrophies = Math.Max(p.peakTrophies, p.trophies);
             p.commanderXp = Math.Max(0, p.commanderXp);
+            p.commanderPaid = Mathf.Clamp(p.commanderPaid, 1, Math.Max(1, balance.maxCommanderLevel));
             p.tutorialSeen = Math.Max(0, p.tutorialSeen);
+            p.cores = Math.Max(0, p.cores);
+            p.daily = p.daily ?? new DailyState();
+            p.daily.quests = p.daily.quests ?? new DailyQuest[0];
+            p.daily.giftCount = Math.Max(0, p.daily.giftCount);
 
             int n = db.Count;
             var levels = new int[n];
@@ -192,12 +205,71 @@ namespace SpaceBattle.Meta
 
         public Loadout BuildLoadout() => new Loadout(Profile.deck, Profile.levels);
 
-        public void GrantMatchRewards(int outcome)
+        public MatchRewards GrantMatchRewards(int outcome)
         {
+            int credits = Profile.credits, trophies = Profile.trophies, peak = Profile.peakTrophies, level = CommanderLevel;
             Economy.ApplyMatchResult(Profile, balance, outcome);
             Profile.commanderXp += balance.commanderXpPerMatch + (outcome > 0 ? balance.commanderXpWinBonus : 0);
+            var rewards = new MatchRewards();
+            rewards.Credits = Profile.credits - credits;
+            Mastery.OnMatchFinished(outcome, rewards);
+            PayCommanderPath(rewards);
             Save();
+
+            var newShips = new List<int>();
+            foreach (var ship in db.Ships)
+                if (ship != null && ship.UnlockTrophies > peak && ship.UnlockTrophies <= Profile.peakTrophies) newShips.Add(ship.Id);
+            rewards.Trophies = Profile.trophies - trophies;
+            rewards.NewShips = newShips;
+            rewards.NewLeague = League.Tier(Profile.peakTrophies, balance) > League.Tier(peak, balance);
+            rewards.NewCommanderLevel = CommanderLevel > level ? CommanderLevel : 0;
+            return rewards;
         }
+
+        /// <summary>Pays for every level of the Commander Path not paid for yet, each once.</summary>
+        void PayCommanderPath(MatchRewards rewards)
+        {
+            int credits = 0, cores = 0;
+            var looks = new List<Cosmetic>();
+            for (int level = Profile.commanderPaid + 1; level <= CommanderLevel; level++)
+            {
+                var reward = CommanderPath.RewardAt(level, balance);
+                credits += reward.Credits;
+                cores += reward.Cores;
+                looks.AddRange(Mastery.CommanderLooks(level));
+                Profile.commanderPaid = level;
+            }
+            Profile.credits += credits;
+            Profile.cores += cores;
+            rewards.CommanderReward = new Reward(credits, cores);
+            rewards.CommanderCosmetics = looks;
+        }
+
+        /// <summary>The nearest ship to unlock, then the next league; null when nothing is left.</summary>
+        public TrophyGoal NextGoal()
+        {
+            ShipDefinition next = null;
+            int from = 0;
+            foreach (var ship in db.Ships)
+            {
+                if (ship == null) continue;
+                if (IsUnlocked(ship.Id)) from = Math.Max(from, ship.UnlockTrophies);
+                else if (next == null || ship.UnlockTrophies < next.UnlockTrophies) next = ship;
+            }
+            if (next != null) return Goal(next, from, next.UnlockTrophies);
+
+            int tier = LeagueTier;
+            var leagues = balance.leagueTrophies;
+            return leagues != null && tier + 1 < Math.Min(leagues.Length, League.Count) ? Goal(null, leagues[tier], leagues[tier + 1]) : null;
+        }
+
+        TrophyGoal Goal(ShipDefinition ship, int from, int target) => new TrophyGoal
+        {
+            Ship = ship,
+            Target = target,
+            Left = target - Profile.trophies,
+            Ratio = Mathf.InverseLerp(from, target, Profile.trophies)
+        };
 
         public void Save()
         {

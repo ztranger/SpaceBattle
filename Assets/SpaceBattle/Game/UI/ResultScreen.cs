@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using SpaceBattle.Core.Match;
@@ -6,42 +7,146 @@ using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game.UI
 {
-    /// <summary>Round/match debrief: outcome, post-battle strength, rewards, next step.</summary>
+    /// <summary>Round debrief, or the match summary: rewards, what is new, the next goal and another duel.</summary>
     internal static class ResultScreen
     {
-        public static void Build(RectTransform host, ScreenLayout layout, GameContent content, MatchSession session, Arena arena, PlayerProfile profile, UnityAction next)
+        /// <param name="again">Starts another duel of the same kind; null if there is none to start.</param>
+        public static void Build(RectTransform host, ScreenLayout layout, GameContent content, MatchSession session, Arena arena, ProfileService profiles,
+            UnityAction nextRound, UnityAction toHangar, UnityAction again)
         {
             // Portrait: the text is under the battlefield. Landscape: to the right of it.
             bool wide = layout == ScreenLayout.Landscape;
             float x = wide ? 1212 : 48, w = wide ? 660 : 984; // the text column
             float top = wide ? 236 : 1010;
+            float buttons = wide ? 894 : 1720;
             var m = session.Match;
             bool final = m.Phase == MatchPhase.Finished;
             int shown = final ? m.Outcome : m.LastRoundWinner;
 
-            UiFactory.Label(host, 44, 44, 992, 36, Loc.Tr(final ? "result.match_over" : "result.round_over"), 28, Theme.Mint, true);
+            UiFactory.Art(host, 42, 38, 158, 158, shown > 0 ? MenuSprite.Trophy : MenuSprite.Duel);
+            UiFactory.Label(host, 228, 44, 800, 36, Loc.Tr(final ? "result.match_over" : "result.round_over"), 28, Theme.Mint, true);
 
             string title = shown > 0 ? Loc.Tr("result.win") : shown < 0 ? Loc.Tr("result.lose") : Loc.Tr("result.draw");
-            UiFactory.Label(host, 44, 96, 992, 120, title, 90, shown < 0 ? Theme.Sand : Theme.Mint, true);
+            UiFactory.Label(host, 224, 80, 800, 120, title, 90, shown < 0 ? Theme.Enemy : Theme.Sand, true);
 
             var field = wide ? new Rect(36, 236, 1128, 796) : new Rect(36, 236, 1008, 740);
-            UiFactory.Panel(host, field.x, field.y, field.width, field.height, Theme.Panel);
+            UiFactory.Art(host, field.x - 12, field.y - 12, field.width + 24, field.height + 24, MenuSprite.Active);
             UiFactory.Sky(host, field.x, field.y, field.width, field.height, arena);
-            UiFactory.Graphic<BattleView>("Battle", host, field.x, field.y, field.width, field.height).Show(m.Battle, content.Looks, wide);
+            UiFactory.Graphic<BattleView>("Battle", host, field.x, field.y, field.width, field.height).Show(m.Battle, content.Looks, wide, session.Skins);
 
-            UiFactory.Label(host, x, top, w, 110, Loc.Tr("result.strength", m.Battle.Health(true), m.Battle.Health(false)), 34, Theme.Muted, false, TextAnchor.UpperLeft);
+            var panel = UiFactory.Art(host, x, top, w, final ? 636 : 568, MenuSprite.Panel).transform;
+            if (!final)
+            {
+                Strength(panel, 36, w, m);
+                string note = m.LastRoundWinner == 0 ? Loc.Tr("result.draw_note")
+                    : m.LastRoundWinner > 0 ? Loc.Tr("result.rival_comeback")
+                    : Loc.Tr("result.player_comeback");
+                UiFactory.Label(panel, 34, 330, w - 68, 140, note, 30, Color.white, true, TextAnchor.MiddleCenter);
+                UiFactory.TextButton(host, x, buttons, w, 138, MenuSprite.Launch, Loc.Tr("result.next_round"), 46, Theme.Ink, nextRound);
+                return;
+            }
 
-            string note = final
-                ? Loc.Tr("result.final_note", m.PlayerLives, m.RivalLives, profile.credits, profile.trophies)
-                : m.LastRoundWinner == 0 ? Loc.Tr("result.draw_note")
-                : m.LastRoundWinner > 0 ? Loc.Tr("result.rival_comeback")
-                : Loc.Tr("result.player_comeback");
-            UiFactory.Label(host, x, top + 150, w, 110, note, 30, Color.white, true, TextAnchor.UpperLeft);
+            Summary(panel, w, content, session, profiles);
+            if (again == null)
+            {
+                UiFactory.TextButton(host, x, buttons, w, 138, MenuSprite.Launch, Loc.Tr("common.to_hangar"), 46, Theme.Ink, toHangar);
+                return;
+            }
+            const float Gap = 16f;
+            float side = Mathf.Round(w * 0.36f);
+            UiFactory.TextButton(host, x, buttons, side, 138, MenuSprite.Panel, Loc.Tr("common.to_hangar"), 34, Color.white, toHangar);
+            UiFactory.TextButton(host, x + side + Gap, buttons, w - side - Gap, 138, MenuSprite.Launch, Loc.Tr(session.IsDaily ? "result.try_again" : "result.again"), 40, Theme.Ink, again);
+        }
 
-            if (final)
-                UiFactory.Label(host, x, top + 280, w, 60, Loc.Tr("result.reward", session.CreditReward, session.TrophyReward), 30, Theme.Mint, true, TextAnchor.UpperLeft);
+        static void Strength(Transform panel, float y, float w, MatchController m)
+        {
+            UiFactory.Art(panel, (w - 104) / 2, y, 104, 104, MenuSprite.Hull);
+            UiFactory.Label(panel, 24, y + 114, w - 48, 112, Loc.Tr("result.strength", m.Battle.Health(true), m.Battle.Health(false)), 34, Theme.Muted, false, TextAnchor.MiddleCenter);
+        }
 
-            UiFactory.TextButton(host, x, wide ? 908 : 1736, w, 124, Theme.Mint, Loc.Tr(final ? "common.to_hangar" : "result.next_round"), 46, Theme.Ink, next);
+        static void Summary(Transform panel, float w, GameContent content, MatchSession session, ProfileService profiles)
+        {
+            var m = session.Match;
+            var p = profiles.Profile;
+            float inner = w - 64;
+            string reward = session.IsDaily
+                ? Loc.Tr("result.daily_reward", session.LivesKept, session.Config.StartingLives, session.Rewards.Credits)
+                : Loc.Tr("result.reward", session.Rewards.Credits, session.Rewards.Trophies);
+            UiFactory.FitText(UiFactory.Label(panel, 32, 26, inner, 54, reward, 34, Theme.Sand, true, TextAnchor.MiddleCenter), 20);
+            UiFactory.FitText(UiFactory.Label(panel, 32, 82, inner, 40, Loc.Tr("result.final_note", m.PlayerLives, m.RivalLives, p.credits, p.trophies), 26, Theme.Muted, false, TextAnchor.MiddleCenter), 16);
+
+            var news = News(content, session.Rewards, profiles);
+            if (news.Count == 0) Strength(panel, 176, w, m);
+            else
+            {
+                const float Top = 140, Height = 320;
+                float row = Mathf.Min(80, Height / news.Count);
+                float y = Top + (Height - row * news.Count) / 2;
+                foreach (var (text, color, icon) in news)
+                {
+                    icon(panel, 32, y, row);
+                    UiFactory.FitText(UiFactory.Label(panel, 44 + row, y, inner - row - 12, row, text, 30, color, true), 16);
+                    y += row;
+                }
+            }
+
+            Goal(panel, 478, inner, content, session, profiles);
+        }
+
+        delegate void Icon(Transform parent, float x, float y, float size);
+
+        static List<(string text, Color color, Icon icon)> News(GameContent content, MatchRewards rewards, ProfileService profiles)
+        {
+            Icon Sprite(MenuSprite art) => (parent, x, y, size) => UiFactory.Art(parent, x, y, size, size, art);
+
+            var news = new List<(string, Color, Icon)>();
+            foreach (int id in rewards.NewShips)
+            {
+                var ship = content.Db.GetById(id);
+                news.Add((Loc.Tr("result.new_ship", ShipText.ShipName(ship)), Theme.Mint, (parent, x, y, size) => UiFactory.ShipIcon(parent, x, y, size, size, ship.Look)));
+            }
+            if (rewards.NewLeague) news.Add((Loc.Tr("result.new_league", profiles.LeagueName), Theme.Mint, Sprite(MenuSprite.Trophy)));
+            if (rewards.NewCommanderLevel > 0)
+                news.Add((Loc.Tr("result.new_level", rewards.NewCommanderLevel, profiles.CommanderBonusPercent), Theme.Mint, Sprite(MenuSprite.Commander)));
+            var path = rewards.CommanderReward;
+            if (path.Credits > 0 || path.Cores > 0) news.Add((Loc.Tr("result.commander_reward", DailyText.Reward(path)), Theme.Sand, Sprite(MenuSprite.Credits)));
+            foreach (var look in rewards.CommanderCosmetics)
+                news.Add((Loc.Tr("result.commander_look", CosmeticText.Full(look)), Theme.Sand, Sprite(MenuSprite.Commander)));
+            if (rewards.MasteredShips.Count > 0)
+            {
+                var ships = new List<string>();
+                foreach (int id in rewards.MasteredShips)
+                    ships.Add(Loc.Tr("result.mastery_ship", ShipText.ShipName(content.Db.GetById(id)), profiles.Mastery.Level(id)));
+                news.Add((Loc.Tr("result.mastery", string.Join(", ", ships)), Theme.Mint, Sprite(MenuSprite.Commander)));
+            }
+            if (rewards.MasteryCores > 0) news.Add((Loc.Tr("result.mastery_cores", rewards.MasteryCores), Theme.Sand, Sprite(MenuSprite.Credits)));
+            foreach (var quest in rewards.CompletedQuests)
+                news.Add((Loc.Tr("result.quest", DailyText.Quest(quest), content.Balance.questCredits), Color.white, Sprite(MenuSprite.Credits)));
+            if (rewards.ChestOpened) news.Add((Loc.Tr("result.chest", DailyText.Reward(profiles.Daily.Chest)), Theme.Sand, Sprite(MenuSprite.Credits)));
+            return news;
+        }
+
+        /// <summary>What to play on for: the next unlock or, in the Duel of the Day, a better result.</summary>
+        static void Goal(Transform panel, float y, float w, GameContent content, MatchSession session, ProfileService profiles)
+        {
+            string text;
+            float ratio;
+            if (session.IsDaily)
+            {
+                text = Loc.Tr("result.daily_goal", profiles.Daily.State.duelBest, session.Config.StartingLives, profiles.Daily.DuelAttemptsLeft);
+                ratio = (float)profiles.Daily.State.duelBest / session.Config.StartingLives;
+            }
+            else
+            {
+                var goal = profiles.NextGoal();
+                if (goal == null) return;
+                text = goal.Ship != null
+                    ? Loc.Tr("result.goal_ship", ShipText.ShipName(goal.Ship), goal.Left)
+                    : Loc.Tr("result.goal_league", League.Name(goal.Target, content.Balance), goal.Left);
+                ratio = goal.Ratio;
+            }
+            UiFactory.FitText(UiFactory.Label(panel, 32, y, w, 50, text, 30, Color.white, true, TextAnchor.MiddleCenter), 18);
+            UiFactory.Bar(panel, 32, y + 60, w, 36, ratio);
         }
     }
 }

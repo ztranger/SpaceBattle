@@ -2,35 +2,36 @@ using UnityEngine;
 
 namespace SpaceBattle.Game.View
 {
-    /// <summary>A battlefield visual theme (starfield + planet colors), tied to a league.</summary>
-    public struct Arena
+    /// <summary>Art direction for one league. Positions are normalized from the lower left.</summary>
+    public readonly struct Arena
     {
-        public Color32 Deep, Haze, Star, Planet;
+        public readonly string Sky;
+        public readonly int Landmark;
+        public readonly Vector2 Anchor;
+        public readonly float Scale;
+        public readonly Color32 Light;
 
-        public Arena(Color32 deep, Color32 haze, Color32 star, Color32 planet)
+        public Arena(string sky, int landmark, float x, float y, float scale, Color32 light)
         {
-            Deep = deep;
-            Haze = haze;
-            Star = star;
-            Planet = planet;
+            Sky = sky;
+            Landmark = landmark;
+            Anchor = new Vector2(x, y);
+            Scale = scale;
+            Light = light;
         }
     }
 
-    /// <summary>One arena per league tier (Bronze .. Legend). Climbing changes the sky.</summary>
     public static class Arenas
     {
         public static readonly Arena[] ByTier =
         {
-            new Arena(new Color32(22, 18, 30, 255),  new Color32(50, 36, 30, 255),  new Color32(210, 180, 150, 210), new Color32(150, 100, 70, 255)),   // Bronze
-            new Arena(new Color32(14, 22, 30, 255),  new Color32(38, 54, 66, 255),  new Color32(190, 205, 220, 210), new Color32(120, 140, 160, 255)),  // Silver
-            new Arena(new Color32(28, 22, 10, 255),  new Color32(70, 54, 20, 255),  new Color32(240, 215, 150, 210), new Color32(200, 160, 70, 255)),   // Gold
-            new Arena(new Color32(10, 24, 28, 255),  new Color32(26, 60, 66, 255),  new Color32(170, 225, 230, 210), new Color32(90, 170, 180, 255)),   // Platinum
-            new Arena(new Color32(20, 14, 34, 255),  new Color32(48, 34, 74, 255),  new Color32(200, 180, 240, 210), new Color32(150, 110, 210, 255)),  // Diamond
-            new Arena(new Color32(30, 12, 16, 255),  new Color32(72, 24, 30, 255),  new Color32(245, 170, 170, 210), new Color32(210, 80, 80, 255))     // Legend
+            new Arena("Bronze",   0, .86f, .83f, .46f, new Color32(255, 190, 133, 255)),
+            new Arena("Silver",   1, .15f, .82f, .53f, new Color32(152, 218, 255, 255)),
+            new Arena("Gold",     2, .86f, .84f, .40f, new Color32(255, 206, 106, 255)),
+            new Arena("Platinum", 3, .86f, .18f, .48f, new Color32(109, 255, 212, 255)),
+            new Arena("Diamond",  4, .16f, .83f, .47f, new Color32(207, 159, 255, 255)),
+            new Arena("Legend",   5, .82f, .81f, .57f, new Color32(255, 131, 105, 255))
         };
-
-        /// <summary>Behind every screen, and beside it when the window is wider or taller than the design. No planet.</summary>
-        public static readonly Arena Backdrop = new Arena(new Color32(9, 17, 31, 255), new Color32(15, 27, 45, 255), new Color32(190, 205, 220, 90), new Color32(0, 0, 0, 0));
 
         public static Arena ForTier(int tier) => ByTier[Mathf.Clamp(tier, 0, ByTier.Length - 1)];
     }

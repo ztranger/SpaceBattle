@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.Events;
+using SpaceBattle.Data;
 using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game.UI
@@ -8,27 +9,28 @@ namespace SpaceBattle.Game.UI
     /// <summary>Pick which of the 4 deck slots the selected ship replaces.</summary>
     internal static class ReplaceSlotScreen
     {
-        public static void Build(RectTransform host, ScreenLayout layout, GameContent content, PlayerProfile p, int shipId, UnityAction back, Action<int> chooseSlot)
+        public static void Build(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles, int shipId, UnityAction back, Action<int> chooseSlot)
         {
+            var p = profiles.Profile;
             bool wide = layout == ScreenLayout.Landscape;
             float w = wide ? 1824 : 984;
-            UiFactory.TextButton(host, 40, 40, 230, 82, Theme.Raised, Loc.Tr("common.back"), 30, Color.white, back);
+            UiFactory.TextButton(host, 40, 40, 230, 82, MenuSprite.Panel, Loc.Tr("common.back"), 30, Color.white, back);
 
             UiFactory.Label(host, 48, 160, w, 84, Loc.Tr("replace.title"), 64, Color.white, true);
             UiFactory.Label(host, 48, 252, w, 44, Loc.Tr("replace.subtitle", ShipText.ShipName(content.Db.GetById(shipId))), 32, Theme.Mint);
 
             const float Gap = 24f;
             int columns = wide ? 2 : 1;
-            float cardW = (w - Gap * (columns - 1)) / columns, cardH = wide ? 200 : 128;
+            float cardW = (w - Gap * (columns - 1)) / columns, cardH = wide ? 310 : 330;
             for (int i = 0; i < p.deck.Length; i++)
             {
                 int slot = i;
                 int curId = p.deck[i];
 
-                UiFactory.Button(host, 48 + i % columns * (cardW + Gap), 360 + i / columns * (cardH + Gap), cardW, cardH, Theme.Panel, () => chooseSlot(slot), out var card);
+                UiFactory.Button(host, 48 + i % columns * (cardW + Gap), 360 + i / columns * (cardH + Gap), cardW, cardH, MenuSprite.Active, () => chooseSlot(slot), out var card);
 
                 float icon = cardH - 36, text = icon + 36, middle = cardH / 2;
-                UiFactory.ShipIcon(card, 18, 18, icon, icon, content.Looks[curId]);
+                UiFactory.ShipIcon(card, 18, 18, icon, icon, content.Looks[curId], profiles.Mastery.Equipped(curId, CosmeticSlot.Paint));
 
                 UiFactory.Label(card, text, middle - 44, cardW - text - 20, 46, ShipText.ShipName(content.Db.GetById(curId)), 38, Color.white, true);
                 UiFactory.Label(card, text + 2, middle + 10, cardW - text - 22, 40, Loc.Tr("replace.slot", slot + 1, p.levels[curId]), 28, Theme.Muted);

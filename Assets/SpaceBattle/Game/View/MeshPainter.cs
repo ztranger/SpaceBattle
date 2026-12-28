@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace SpaceBattle.Game.View
 {
-    /// <summary>Flat-colored shapes on top of a UGUI VertexHelper.</summary>
+    /// <summary>Shapes on a UGUI VertexHelper.</summary>
     internal readonly struct MeshPainter
     {
         readonly VertexHelper vh;
@@ -40,23 +40,35 @@ namespace SpaceBattle.Game.View
             Tri(a - off, b + off, b - off, color);
         }
 
-        public void Ring(Vector2 c, float radius, float width, Color color)
+        // BattleGlow uses [-1,1] across each axis. A zero lengthwise UV
+        // gives a constant-width beam with the same soft edges as a flare.
+        public void Light(Vector2 center, Vector2 axis, float length, float radius, Color32 color,
+            bool beam = false, bool ring = false)
         {
-            const int seg = 16;
-            Vector2 prev = c + new Vector2(radius, 0f);
-            for (int i = 1; i <= seg; i++)
-            {
-                var p = c + OnCircle(i, seg) * radius;
-                Line(prev, p, width, color);
-                prev = p;
-            }
+            if (color.a == 0 || radius <= 0f || length <= 0f) return;
+            Vector2 x = axis * length, y = Vector2.Perpendicular(axis) * radius;
+            float u = beam ? 0f : 1f, offset = ring ? 4f : 0f;
+            int i = vh.currentVertCount;
+            vh.AddVert(center - x - y, color, new Vector2(offset - u, -1));
+            vh.AddVert(center - x + y, color, new Vector2(offset - u, 1));
+            vh.AddVert(center + x + y, color, new Vector2(offset + u, 1));
+            vh.AddVert(center + x - y, color, new Vector2(offset + u, -1));
+            vh.AddTriangle(i, i + 1, i + 2);
+            vh.AddTriangle(i, i + 2, i + 3);
         }
 
-        public void Disc(Vector2 c, float radius, Color color)
+        public void Glow(Vector2 center, float radius, Color32 color)
+            => Light(center, Vector2.right, radius, radius, color);
+
+        // Share the edge between successive sections so a curved trail has no seams.
+        public void RibbonPoint(Vector2 center, Vector2 side, Color32 color, bool connect)
         {
-            const int seg = 12;
-            for (int i = 0; i < seg; i++)
-                Tri(c, c + OnCircle(i, seg) * radius, c + OnCircle(i + 1, seg) * radius, color);
+            int i = vh.currentVertCount;
+            vh.AddVert(center - side, color, new Vector2(0, -1));
+            vh.AddVert(center + side, color, new Vector2(0, 1));
+            if (!connect) return;
+            vh.AddTriangle(i - 2, i - 1, i);
+            vh.AddTriangle(i, i - 1, i + 1);
         }
 
         public static Vector2 OnCircle(int index, int segments)

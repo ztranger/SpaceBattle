@@ -19,6 +19,9 @@ namespace SpaceBattle.Core.Combat
         public int PendingDamage;
         public int X, Y, NextX, NextY; // Fixed units on the 100x100 battlefield
 
+        // Last tick's selection for the view. Recomputed before every action, never used to drive a tick.
+        public int TargetIndex { get; internal set; } = -1;
+
         public ShipInstance(in ShipStats stats, bool ally, int cooldownOffset, int x, int y)
         {
             ArchetypeId = stats.ArchetypeId;

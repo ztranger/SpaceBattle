@@ -32,10 +32,10 @@ namespace SpaceBattle.Game.UI
             if (wide) UiFactory.Label(host, 560, 32, 800, 40, livesText, 30, Theme.Muted, false, TextAnchor.MiddleCenter);
             else UiFactory.Label(host, 48, 78, 992, 40, livesText, 30, Theme.Muted);
 
-            UiFactory.Panel(host, field.x, field.y, field.width, field.height, Theme.Ink);
+            UiFactory.Art(host, field.x - 12, field.y - 12, field.width + 24, field.height + 24, MenuSprite.Panel);
             UiFactory.Sky(host, field.x, field.y, field.width, field.height, arena);
             var view = UiFactory.Graphic<BattleView>("Battle", host, field.x, field.y, field.width, field.height);
-            view.Show(m.Battle, content.Looks, wide);
+            view.Show(m.Battle, content.Looks, wide, session.Skins);
 
             float bottom = field.yMax - 44;
             UiFactory.Label(host, wide ? right - 520 : 56, field.y + 16, 500, 36, Loc.Tr("battle.enemy"), 26, Theme.Sand, true, wide ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
@@ -62,9 +62,12 @@ namespace SpaceBattle.Game.UI
             view.OnTick();
             foreach (var e in session.Match.Battle.Events)
             {
-                if (e.Kind != BattleEventKind.Destroyed) continue;
-                Sfx.Explosion();
-                Juice.Shake(7f);
+                if (e.Kind == BattleEventKind.Shot) Sfx.Shot();
+                else if (e.Kind == BattleEventKind.Destroyed)
+                {
+                    Sfx.Explosion();
+                    Juice.Shake(7f);
+                }
             }
         }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -84,22 +85,76 @@ namespace SpaceBattle.Game.UI
             return t;
         }
 
-        public static Button Button(Transform parent, float x, float y, float w, float h, Color color, UnityAction onClick, out RectTransform rect)
+        /// <summary>
+        /// Shrinks a label, down to minSize, so that it stays on one line. The built-in
+        /// best fit would rather keep the size and wrap.
+        /// </summary>
+        public static void FitText(Text text, int minSize)
         {
-            rect = Node("Button", parent, x, y, w, h);
-            var img = rect.gameObject.AddComponent<Image>();
-            img.color = color;
-            var btn = rect.gameObject.AddComponent<Button>();
+            float width = text.rectTransform.rect.width, needed = text.preferredWidth;
+            if (needed <= width) return;
+            text.fontSize = Mathf.Max(minSize, Mathf.FloorToInt(text.fontSize * width / needed));
+            // Glyph widths are rounded, so they do not shrink exactly in proportion.
+            while (text.fontSize > minSize && text.preferredWidth > width) text.fontSize--;
+        }
+
+        /// <summary>A progress bar; ratio is 0..1.</summary>
+        public static void Bar(Transform parent, float x, float y, float w, float h, float ratio)
+        {
+            Panel(parent, x, y, w, h, Theme.Raised);
+            Panel(parent, x, y, w * Mathf.Clamp01(ratio), h, Theme.Mint);
+        }
+
+        static readonly Dictionary<MenuSprite, Sprite> sprites = new Dictionary<MenuSprite, Sprite>();
+
+        public static Image Art(Transform parent, float x, float y, float w, float h, MenuSprite art)
+        {
+            var image = Graphic<Image>(art.ToString(), parent, x, y, w, h);
+            if (!sprites.TryGetValue(art, out var sprite) || sprite == null)
+                sprites[art] = sprite = Resources.Load<Sprite>("Menu/" + art);
+            image.sprite = sprite;
+            if (sprite != null && sprite.border != Vector4.zero)
+            {
+                image.type = Image.Type.Sliced;
+                // Keep the bevels small on compact controls and the corners square on tall cards.
+                bool primary = art == MenuSprite.Launch || art == MenuSprite.Confirm;
+                image.pixelsPerUnitMultiplier = primary ? 1.8f : 2.8f;
+            }
+            else
+            {
+                image.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                image.rectTransform.anchoredPosition = new Vector2(x + w / 2, -y - h / 2);
+                image.preserveAspect = true;
+            }
+            return image;
+        }
+
+        public static Button Button(Transform parent, float x, float y, float w, float h, MenuSprite art, UnityAction onClick, out RectTransform rect)
+        {
+            var img = Art(parent, x, y, w, h, art);
+            rect = img.rectTransform;
+            return MakeButton(img, onClick);
+        }
+
+        public static Button MakeButton(Image img, UnityAction onClick)
+        {
+            img.raycastTarget = true;
+            var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
+            var colors = btn.colors;
+            colors.highlightedColor = new Color(0.86f, 1f, 1f);
+            colors.pressedColor = new Color(0.58f, 0.72f, 0.85f);
+            colors.fadeDuration = 0.08f;
+            btn.colors = colors;
             btn.onClick.AddListener(Sfx.Click);
             if (onClick != null) btn.onClick.AddListener(onClick);
             return btn;
         }
 
         /// <summary>A button with a centered bold caption.</summary>
-        public static Button TextButton(Transform parent, float x, float y, float w, float h, Color color, string text, int size, Color textColor, UnityAction onClick)
+        public static Button TextButton(Transform parent, float x, float y, float w, float h, MenuSprite art, string text, int size, Color textColor, UnityAction onClick)
         {
-            var btn = Button(parent, x, y, w, h, color, onClick, out var rect);
+            var btn = Button(parent, x, y, w, h, art, onClick, out var rect);
             Label(rect, 0, 0, w, h, text, size, textColor, true, TextAnchor.MiddleCenter);
             return btn;
         }
@@ -118,13 +173,15 @@ namespace SpaceBattle.Game.UI
             return g;
         }
 
-        public static Image ShipIcon(Transform parent, float x, float y, float w, float h, in ShipLook look)
+        /// <param name="paint">The player's choice for the hull; null for the stock look.</param>
+        public static Image ShipIcon(Transform parent, float x, float y, float w, float h, in ShipLook look, Cosmetic paint = null)
         {
             var icon = Graphic<Image>("Icon", parent, x, y, w, h);
             // preserveAspect aligns the sprite to the pivot, so the pivot has to be the center.
             icon.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             icon.rectTransform.anchoredPosition = new Vector2(x + w / 2f, -y - h / 2f);
             icon.sprite = look.sprite;
+            if (paint != null) icon.material = ShipMaterials.Icon(paint);
             icon.preserveAspect = true;
             return icon;
         }

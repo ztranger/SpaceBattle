@@ -5,6 +5,7 @@ using SpaceBattle.Core.Combat;
 using SpaceBattle.Core.Numerics;
 using SpaceBattle.Data;
 using SpaceBattle.Game.UI;
+using static SpaceBattle.Game.View.BattleEffects;
 
 namespace SpaceBattle.Game.View
 {
@@ -12,28 +13,37 @@ namespace SpaceBattle.Game.View
     /// Draws a battle: ships moving smoothly between ticks, health bars, tracers,
     /// muzzle and hit flashes, and explosions. Purely visual: it reads the simulation
     /// and its events, and keeps everything needed only for drawing to itself.
-    /// Layers from the bottom: shots (this graphic), ship sprites, bars and explosions.
+    /// Layers from the bottom: shots, exhaust, smoke, ships, lights, shields, bursts and health bars.
     /// </summary>
     public sealed class BattleView : MaskableGraphic
     {
-        const float BoomLife = 0.45f;
         const int FlashTicks = 3;
         const float FlashStrength = 0.55f;
+        const float TurnDegreesPerSecond = 480f;
         const float FullLength = 1480f, FullBreadth = 1008f; // the field on the portrait battle screen
         const float MinShipScale = 0.7f; // ships shrink less than the field in a smaller view
 
-        struct Track { public Vector2 From, To; public int Flash; } // positions at the last two ticks
-        struct Boom { public Vector2 Pos; public float Age, Size; public Color32 Color; }
-
-        static Material shipMaterial;
+        struct Track
+        {
+            public Vector2 From, To;
+            public float Heading, Bank, NextLeak;
+            public int Flash;
+            public bool ShieldUp;
+            public ShieldEffects Shield;
+        }
+        static Material smokeMaterial, shieldMaterial;
 
         BattleSimulator battle;
         IReadOnlyList<ShipLook> looks;
+        IReadOnlyList<ShipSkin> skins;
         Track[] tracks;
         Image[] sprites;
-        MeshLayer overlay;
-        readonly List<BattleEvent> shots = new List<BattleEvent>();
-        readonly List<Boom> booms = new List<Boom>();
+        EngineTrail[] engines;
+        MeshLayer exhaust, smoke, lights, shields, bursts, bars;
+        readonly Queue<HullEffects.Leak> leaks = new Queue<HullEffects.Leak>();
+        float clock;
+        readonly List<Shot> shots = new List<Shot>();
+        readonly List<Blast> blasts = new List<Blast>();
         float alpha = 1f;
         bool sideways;
 
@@ -43,27 +53,62 @@ namespace SpaceBattle.Game.View
         /// Shows a battle in its current state. Call once per view. The player's fleet is at
         /// the bottom, or on the left if <paramref name="drawSideways"/>; the battle itself is the same.
         /// </summary>
-        public void Show(BattleSimulator shownBattle, IReadOnlyList<ShipLook> looksById, bool drawSideways)
+        /// <param name="playerSkins">The player's looks by ship id; stock ones if omitted.</param>
+        public void Show(BattleSimulator shownBattle, IReadOnlyList<ShipLook> looksById, bool drawSideways, IReadOnlyList<ShipSkin> playerSkins = null)
         {
             sideways = drawSideways;
             battle = shownBattle;
             looks = looksById;
+            skins = playerSkins;
             tracks = new Track[battle.Ships.Count];
             sprites = new Image[tracks.Length];
+            engines = new EngineTrail[tracks.Length];
+            var glowMaterial = ShipMaterials.Glow;
+            material = glowMaterial;
+            exhaust = Overlay("Exhaust");
+            exhaust.material = glowMaterial;
+            exhaust.Paint = PaintExhaust;
+            smoke = Overlay("Smoke");
+            if (smokeMaterial == null)
+            {
+                smokeMaterial = new Material(glowMaterial);
+                smokeMaterial.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            }
+            smoke.material = smokeMaterial;
+            smoke.Paint = PaintSmoke;
             for (int i = 0; i < tracks.Length; i++)
             {
                 var ship = battle.Ships[i];
+                tracks[i].ShieldUp = ShieldEffects.Intact(ship);
                 tracks[i].From = tracks[i].To = FieldPosition(ship);
+                tracks[i].Heading = (ship.Ally ? 0f : 180f) - (sideways ? 90f : 0f);
                 sprites[i] = CreateSprite(ship);
+                engines[i] = new EngineTrail(ship.ArchetypeId, ship.Ally, ShipSize(ship), i, Skin(ship).Trail?.color);
             }
-            overlay = Layer<MeshLayer>("Overlay");
+            lights = Overlay("HullLights");
+            lights.material = glowMaterial;
+            lights.Paint = PaintLights;
+            shields = Overlay("Shields");
+            if (shieldMaterial == null) shieldMaterial = new Material(Resources.Load<Shader>("ShieldField"));
+            shields.material = shieldMaterial;
+            shields.Paint = PaintShields;
+            bursts = Overlay("Bursts");
+            bursts.material = glowMaterial;
+            bursts.Paint = PaintBursts;
+            bars = Overlay("Health");
+            bars.Paint = PaintHealth;
+            Refresh(180f); // Reopening a battle or showing results: face the current target immediately.
+        }
+
+        MeshLayer Overlay(string layerName)
+        {
+            var overlay = Layer<MeshLayer>(layerName);
             overlay.rectTransform.anchorMin = Vector2.zero;
             overlay.rectTransform.anchorMax = Vector2.one;
             overlay.rectTransform.sizeDelta = Vector2.zero;
             overlay.rectTransform.pivot = rectTransform.pivot; // same local coordinates as this view
             overlay.rectTransform.anchoredPosition = Vector2.zero;
-            overlay.Paint = PaintOverlay;
-            Refresh();
+            return overlay;
         }
 
         /// <summary>Takes in one simulation tick. Call after every tick.</summary>
@@ -76,60 +121,146 @@ namespace SpaceBattle.Game.View
                 if (tracks[i].Flash > 0) tracks[i].Flash--;
             }
 
-            shots.Clear();
             foreach (var e in battle.Events)
             {
+                var ship = battle.Ships[e.Ship];
+                float size = ShipSize(ship);
                 if (e.Kind == BattleEventKind.Shot)
                 {
-                    shots.Add(e);
-                    tracks[e.Target].Flash = FlashTicks;
+                    // Freeze each shot where it was fired, even if its owner dies
+                    // or changes target before the next rendered frame.
+                    Vector2 forward = sprites[e.Ship].rectTransform.localRotation * Vector3.up;
+                    Vector2 nose = OnScreen(tracks[e.Ship].To) + forward * (size * 0.42f);
+                    Vector2 target = OnScreen(tracks[e.Target].To);
+                    var victim = battle.Ships[e.Target];
+                    ref var struck = ref tracks[e.Target];
+                    var shot = new Shot
+                    {
+                        Nose = nose,
+                        Target = e.Target, Shielded = struck.ShieldUp,
+                        Hit = Vector2.MoveTowards(target, nose, ShipSize(victim) * .30f),
+                        Color = ship.Ally ? Color.Lerp(Tint(ship), Color.cyan, 0.32f) : new Color32(255, 53, 32, 255),
+                        Armor = Tint(victim),
+                        Phase = battle.Ticks * .78f + e.Ship * 2.4f,
+                        Power = Mathf.Clamp(size / 66f, 0.75f, 1.65f),
+                        Role = ship.Role,
+                        Age = -1f
+                    };
+                    if (shot.Shielded)
+                    {
+                        Vector2 normal = (nose - target).normalized;
+                        if (normal == Vector2.zero) normal = -forward;
+                        shot.ContactOffset = normal * (ShipSize(victim) * ShieldEffects.Radius);
+                        shot.Hit = target + shot.ContactOffset;
+                        struck.Shield.Strike(normal, victim.Alive ? shot.Flight : 0f, !ShieldEffects.Intact(victim));
+                    }
+                    else struck.Flash = FlashTicks;
+                    shots.Add(shot);
                 }
                 else
                 {
-                    var ship = battle.Ships[e.Ship];
-                    booms.Add(new Boom { Pos = tracks[e.Ship].To, Size = ShipSize(ship), Color = Tint(ship) });
+                    blasts.Add(new Blast
+                    {
+                        Center = OnScreen(tracks[e.Ship].To), Size = size, Hull = Tint(ship),
+                        Phase = e.Ship * 2.4f, Age = -1f
+                    });
                 }
             }
+            // Damage is simultaneous. Every shot in this tick sees the same field.
+            for (int i = 0; i < tracks.Length; i++)
+                tracks[i].ShieldUp = ShieldEffects.Intact(battle.Ships[i]);
         }
 
         /// <summary>Advances the visuals by one frame; <paramref name="tickAlpha"/> is the position between two ticks, 0..1.</summary>
         public void Advance(float dt, float tickAlpha)
         {
             alpha = tickAlpha;
-            for (int i = booms.Count - 1; i >= 0; i--)
+            clock += dt;
+            while (leaks.Count > 0 && clock - leaks.Peek().Born >= HullEffects.LeakLife)
+                leaks.Dequeue();
+            // A new event always gets its first frame, even when several ticks
+            // were processed together. Age continues through the post-battle pause.
+            for (int i = shots.Count - 1; i >= 0; i--)
             {
-                var b = booms[i];
-                b.Age += dt;
-                if (b.Age >= BoomLife) booms.RemoveAt(i);
-                else booms[i] = b;
+                var shot = shots[i];
+                if (shot.Shielded)
+                    shot.Hit = ShipAt(shot.Target) + shot.ContactOffset;
+                shot.Age = shot.Age < 0f ? 0f : shot.Age + dt;
+                if (shot.Age >= ShotLife) shots.RemoveAt(i);
+                else shots[i] = shot;
             }
-            Refresh();
+            for (int i = blasts.Count - 1; i >= 0; i--)
+            {
+                var blast = blasts[i];
+                blast.Age = blast.Age < 0f ? 0f : blast.Age + dt;
+                if (blast.Age >= BlastLife) blasts.RemoveAt(i);
+                else blasts[i] = blast;
+            }
+            Refresh(TurnDegreesPerSecond * dt, dt);
         }
 
-        void Refresh()
+        void Refresh(float maxTurn, float dt = 0f)
         {
             for (int i = 0; i < sprites.Length; i++)
             {
                 var ship = battle.Ships[i];
+                tracks[i].Shield.Advance(dt);
                 sprites[i].enabled = ship.Alive;
-                if (!ship.Alive) continue;
-                sprites[i].rectTransform.localPosition = ShipAt(i);
+                if (!ship.Alive)
+                {
+                    engines[i].Coast(dt);
+                    continue;
+                }
+                var position = ShipAt(i);
+                var sprite = sprites[i].rectTransform;
+                sprite.localPosition = position;
+                ref var track = ref tracks[i];
+                float previous = track.Heading;
+                // Project first: the two axes have different scales, and landscape swaps them.
+                Vector2 direction = OnScreen(track.To) - OnScreen(track.From);
+                if (direction.sqrMagnitude < 0.0001f && ship.TargetIndex >= 0)
+                    direction = ShipAt(ship.TargetIndex) - position;
+                if (direction.sqrMagnitude >= 0.0001f)
+                {
+                    // The artwork points along local +Y.
+                    float desired = Mathf.Atan2(-direction.x, direction.y) * Mathf.Rad2Deg;
+                    track.Heading = Mathf.MoveTowardsAngle(track.Heading, desired, maxTurn);
+                }
+                // Roll about the ship's own longitudinal axis. Its aim stays fixed.
+                if (dt > 0f)
+                {
+                    float rate = Mathf.DeltaAngle(previous, track.Heading) / dt;
+                    float bank = Mathf.Clamp(rate / TurnDegreesPerSecond, -1f, 1f);
+                    track.Bank = Mathf.Lerp(track.Bank, bank, 1f - Mathf.Exp(-12f * dt));
+                }
+                float roll = track.Bank * 33f;
+                sprite.localRotation = Quaternion.AngleAxis(track.Heading, Vector3.forward)
+                                     * Quaternion.AngleAxis(roll, Vector3.up);
+                engines[i].Advance(dt, position, sprite.localRotation * Vector3.down, Mathf.Cos(roll * Mathf.Deg2Rad));
+                if (dt > 0f && clock >= track.NextLeak && HullEffects.Critical(ship))
+                {
+                    leaks.Enqueue(HullEffects.Emit(ship, sprite, i, clock));
+                    track.NextLeak = clock + .065f + .06f * ship.Health / ship.MaxHealth;
+                }
                 // Effect channels, not a tint: see ShipSprite.shader.
                 sprites[i].color = new Color(ship.Ally ? 0f : 1f, (float)tracks[i].Flash / FlashTicks * FlashStrength, 0f, 1f);
             }
             SetVerticesDirty();
-            overlay.SetVerticesDirty();
+            exhaust.SetVerticesDirty();
+            smoke.SetVerticesDirty();
+            lights.SetVerticesDirty();
+            shields.SetVerticesDirty();
+            bursts.SetVerticesDirty();
+            bars.SetVerticesDirty();
         }
 
         Image CreateSprite(ShipInstance ship)
         {
-            if (shipMaterial == null) shipMaterial = new Material(Resources.Load<Shader>("ShipSprite"));
             var image = Layer<Image>("Ship");
             image.sprite = looks[ship.ArchetypeId].sprite;
             image.preserveAspect = true;
-            image.material = shipMaterial;
+            image.material = ShipMaterials.Battle(Skin(ship).Paint);
             image.rectTransform.sizeDelta = Vector2.one * ShipSize(ship);
-            image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, (ship.Ally ? 0f : 180f) - (sideways ? 90f : 0f));
             return image;
         }
 
@@ -163,7 +294,9 @@ namespace SpaceBattle.Game.View
             return looks[s.ArchetypeId].battleSize * Mathf.Clamp(Mathf.Min(length / FullLength, breadth / FullBreadth), MinShipScale, 1f);
         }
 
-        Color32 Tint(ShipInstance s) => s.Ally ? looks[s.ArchetypeId].color : (Color32)Theme.Enemy;
+        ShipSkin Skin(ShipInstance s) => s.Ally && skins != null && s.ArchetypeId < skins.Count ? skins[s.ArchetypeId] : default;
+
+        Color32 Tint(ShipInstance s) => s.Ally ? Skin(s).Paint?.color ?? looks[s.ArchetypeId].color : (Color32)Theme.Enemy;
 
         protected override void OnPopulateMesh(VertexHelper vh)
         {
@@ -171,37 +304,63 @@ namespace SpaceBattle.Game.View
             if (battle == null) return;
 
             var paint = new MeshPainter(vh);
-            var forward = sideways ? Vector2.right : Vector2.up; // where the player's fleet points
-            foreach (var shot in shots)
+            foreach (var shot in shots) Tracer(paint, shot);
+        }
+
+        void PaintExhaust(MeshPainter paint)
+        {
+            foreach (var engine in engines) engine.Paint(paint);
+        }
+
+        void PaintSmoke(MeshPainter paint)
+        {
+            foreach (var leak in leaks) HullEffects.Smoke(paint, leak, clock);
+        }
+
+        void PaintLights(MeshPainter paint)
+        {
+            for (int i = 0; i < sprites.Length; i++)
             {
-                var shooter = battle.Ships[shot.Ship];
-                if (!shooter.Alive) continue;
-                var nose = ShipAt(shot.Ship) + forward * (ShipSize(shooter) * (shooter.Ally ? 0.42f : -0.42f));
-                var c = Tint(shooter);
-                paint.Line(nose, ShipAt(shot.Target), 3.4f, new Color32(c.r, c.g, c.b, 235));
-                paint.Disc(nose, 6f, new Color32(255, 245, 220, 230)); // muzzle flash
+                var ship = battle.Ships[i];
+                if (ship.Alive)
+                    HullEffects.Lights(paint, ship, sprites[i].rectTransform, Tint(ship), i, tracks[i].Bank, clock);
+            }
+            foreach (var leak in leaks) HullEffects.Sparks(paint, leak, clock);
+        }
+
+        void PaintShields(MeshPainter paint)
+        {
+            for (int i = 0; i < tracks.Length; i++)
+            {
+                var ship = battle.Ships[i];
+                tracks[i].Shield.Field(paint, ShipAt(i), ShipSize(ship) * ShieldEffects.Radius, ship.Ally);
             }
         }
 
-        void PaintOverlay(MeshPainter paint)
+        void PaintBursts(MeshPainter paint)
         {
+            for (int i = 0; i < tracks.Length; i++)
+            {
+                var ship = battle.Ships[i];
+                tracks[i].Shield.Shatter(paint, ShipAt(i), ShipSize(ship) * ShieldEffects.Radius, ship.Ally, i);
+            }
+            foreach (var shot in shots) Flashes(paint, shot);
+            foreach (var blast in blasts) Explosion(paint, blast);
+        }
+
+        void PaintHealth(MeshPainter paint)
+        {
+            foreach (var shot in shots)
+                if (!shot.Shielded) ArmorChips(paint, shot);
+            foreach (var blast in blasts) Fragments(paint, blast);
             for (int i = 0; i < tracks.Length; i++)
             {
                 var s = battle.Ships[i];
                 if (!s.Alive) continue;
                 float size = ShipSize(s), half = size * 0.3f;
-                var left = ShipAt(i) + new Vector2(-half, size * 0.5f + 5f);
+                var left = ShipAt(i) + new Vector2(-half, size * ShieldEffects.Radius + 6f);
                 paint.Line(left, left + new Vector2(2f * half, 0f), 5f, new Color32(8, 14, 26, 200));
                 paint.Line(left, left + new Vector2(2f * half * s.Health / s.MaxHealth, 0f), 5f, s.Ally ? Theme.Mint : Theme.Enemy);
-            }
-
-            foreach (var b in booms)
-            {
-                var pos = OnScreen(b.Pos);
-                float k = b.Age / BoomLife;
-                paint.Ring(pos, Mathf.Lerp(0.1f, 0.7f, k) * b.Size, 3.5f, new Color32(b.Color.r, b.Color.g, b.Color.b, (byte)(255 * (1f - k))));
-                if (k < 0.45f)
-                    paint.Disc(pos, Mathf.Lerp(0.08f, 0.32f, k / 0.45f) * b.Size, new Color32(255, 240, 210, (byte)(230 * (1f - k / 0.45f))));
             }
         }
     }

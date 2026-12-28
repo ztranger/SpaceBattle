@@ -1,8 +1,11 @@
 using System;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 using SpaceBattle.Core.Match;
+using SpaceBattle.Data;
+using SpaceBattle.Game.Services;
 using SpaceBattle.Game.View;
 using SpaceBattle.Meta;
 
@@ -20,40 +23,68 @@ namespace SpaceBattle.Game.UI
         readonly RectTransform host;
         readonly GameContent content;
         readonly ProfileService profiles;
+        readonly IAnalyticsService analytics; // null in tests
         Arena arena; // battlefield theme of the league the player entered the hangar with
         Action screen; // draws the current screen
         Action tip;    // draws the open tip, null if there is none
         float scroll = 1f; // where the list was before the last redraw, 1 is the top
 
-        public ScreenRouter(UiRoot ui, GameContent content, ProfileService profiles)
+        public ScreenRouter(UiRoot ui, GameContent content, ProfileService profiles, IAnalyticsService analytics = null)
         {
             this.ui = ui;
             host = ui.Host;
             ui.LayoutChanged += Redraw;
             this.content = content;
             this.profiles = profiles;
+            this.analytics = analytics;
         }
 
         // ---- Hangar and collection ----
 
         public void ShowHangar()
         {
+            RefreshDay();
             arena = Arenas.ForTier(profiles.LeagueTier);
-            Show(() => HangarScreen.Build(host, ui.Layout, content, profiles, arena, StartDuel, ShowShipDetail, ShowCommanderPath, ToggleLanguage));
+            Show(() => HangarScreen.Build(host, ui.Layout, content, profiles, StartDuel, ShowShipDetail, ShowCommanderPath, ShowDaily, ToggleLanguage));
             ShowTip(Tutorial.Hangar, Loc.Tr("tut.hangar.title"), Loc.Tr("tut.hangar.body", profiles.Profile.deck.Length));
         }
 
         void ShowCommanderPath()
-            => Show(() => CommanderPathScreen.Build(host, ui.Layout, content.Balance, profiles, ShowHangar));
+            => Show(() => CommanderPathScreen.Build(host, ui.Layout, content, profiles, ShowHangar));
 
         void ShowShipDetail(int shipId)
             => Show(() => ShipDetailScreen.Build(host, ui.Layout, content, profiles, shipId,
                 back: ShowHangar,
                 upgrade: () => { profiles.TryUpgrade(shipId); ShowShipDetail(shipId); },
-                addToDeck: () => ShowReplaceSlot(shipId)));
+                addToDeck: () => ShowReplaceSlot(shipId),
+                openStyle: () => ShowShipStyle(shipId)));
+
+        /// <param name="tried">A cosmetic the player only looks at, 0 = none.</param>
+        void ShowShipStyle(int shipId, int tried = 0)
+            => Show(() => ShipStyleScreen.Build(host, ui.Layout, content, profiles, shipId, tried,
+                choose: (slot, id) => ChooseCosmetic(shipId, slot, id),
+                buy: () => BuyCosmetic(shipId, tried),
+                back: () => ShowShipDetail(shipId)));
+
+        void ChooseCosmetic(int shipId, CosmeticSlot slot, int id)
+        {
+            bool owned = profiles.Mastery.Owns(shipId, id);
+            if (owned) profiles.Mastery.TryEquip(shipId, slot, id);
+            ShowShipStyle(shipId, owned ? 0 : id);
+        }
+
+        void BuyCosmetic(int shipId, int id)
+        {
+            if (profiles.Mastery.TryBuy(shipId, id))
+            {
+                var item = profiles.Mastery.Get(id);
+                analytics?.Track("cosmetic_bought", ("ship", shipId), ("cosmetic", item.key), ("cores", item.cores));
+            }
+            ShowShipStyle(shipId);
+        }
 
         void ShowReplaceSlot(int shipId)
-            => Show(() => ReplaceSlotScreen.Build(host, ui.Layout, content, profiles.Profile, shipId,
+            => Show(() => ReplaceSlotScreen.Build(host, ui.Layout, content, profiles, shipId,
                 back: () => ShowShipDetail(shipId),
                 chooseSlot: slot => { profiles.TrySetDeckSlot(slot, shipId); ShowHangar(); }));
 
@@ -63,13 +94,66 @@ namespace SpaceBattle.Game.UI
             ShowHangar();
         }
 
+        // ---- Daily ----
+
+        void ShowDaily()
+        {
+            RefreshDay();
+            Show(() => DailyScreen.Build(host, ui.Layout, content, profiles, ClaimGift, StartDailyDuel, ShowHangar));
+        }
+
+        void ClaimGift()
+        {
+            // Midnight may have passed on the open screen: the gift is then the new day's.
+            RefreshDay();
+            int day = profiles.Daily.GiftDay;
+            if (profiles.Daily.TryClaimGift()) analytics?.Track("gift_claimed", ("gift_day", day + 1));
+            ShowDaily();
+        }
+
+        void RefreshDay()
+        {
+            if (!profiles.Daily.Refresh()) return;
+            var s = profiles.Daily.State;
+            analytics?.Track("day_start", ("days_since_install", s.day - s.firstDay), ("active_days", s.activeDays), ("trophies", profiles.Profile.trophies));
+        }
+
         // ---- Match ----
 
-        void StartDuel() => ShowDraft(new MatchSession(content, profiles, Guid.NewGuid().GetHashCode()));
+        void StartDuel()
+        {
+            RefreshDay();
+            StartMatch(MatchSession.Ranked(content, profiles, Guid.NewGuid().GetHashCode()));
+        }
+
+        void StartDailyDuel()
+        {
+            RefreshDay();
+            var session = MatchSession.Daily(content, profiles);
+            if (session == null) ShowDaily();
+            else StartMatch(session);
+        }
+
+        void StartMatch(MatchSession session)
+        {
+            analytics?.Track("match_start", ("daily", session.IsDaily), ("trophies", profiles.Profile.trophies));
+            ShowDraft(session);
+        }
+
+        void TrackMatchEnd(MatchSession session)
+        {
+            var rewards = session.Rewards;
+            analytics?.Track("match_end", ("daily", session.IsDaily), ("outcome", session.Match.Outcome), ("rounds", session.Match.Round), ("trophies", profiles.Profile.trophies));
+            foreach (int id in rewards.NewShips) analytics?.Track("ship_unlocked", ("ship", id));
+            if (rewards.NewCommanderLevel > 0) analytics?.Track("commander_level", ("level", rewards.NewCommanderLevel));
+            foreach (int id in rewards.MasteredShips) analytics?.Track("mastery_level", ("ship", id), ("level", profiles.Mastery.Level(id)));
+            foreach (var quest in rewards.CompletedQuests) analytics?.Track("quest_completed", ("quest", quest.kind));
+            if (rewards.ChestOpened) analytics?.Track("quest_chest_opened");
+        }
 
         void ShowDraft(MatchSession session)
         {
-            Show(() => DraftScreen.Build(host, ui.Layout, content, session, arena, slot =>
+            Show(() => DraftScreen.Build(host, ui.Layout, content, session, slot =>
             {
                 session.Pick(slot);
                 if (session.Match.Phase == MatchPhase.Battle) ShowBattle(session);
@@ -89,16 +173,13 @@ namespace SpaceBattle.Game.UI
 
         void ShowResult(MatchSession session)
         {
-            Show(() => ResultScreen.Build(host, ui.Layout, content, session, arena, profiles.Profile, () =>
-            {
-                if (session.Finished)
-                {
-                    ShowHangar();
-                    return;
-                }
-                session.NextRound();
-                ShowDraft(session);
-            }));
+            if (session.Finished) TrackMatchEnd(session);
+            UnityAction again = StartDuel;
+            if (session.IsDaily) again = profiles.Daily.DuelAttemptsLeft > 0 ? StartDailyDuel : null;
+            Show(() => ResultScreen.Build(host, ui.Layout, content, session, arena, profiles,
+                nextRound: () => { session.NextRound(); ShowDraft(session); },
+                toHangar: ShowHangar,
+                again: again));
             ShowTip(Tutorial.Result, Loc.Tr("tut.result.title"), Loc.Tr("tut.result.body", content.Balance.startingLives));
         }
 

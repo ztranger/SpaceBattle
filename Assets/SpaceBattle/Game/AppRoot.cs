@@ -1,4 +1,5 @@
 using UnityEngine;
+using SpaceBattle.Game.Services;
 using SpaceBattle.Game.UI;
 using SpaceBattle.Meta;
 
@@ -33,7 +34,7 @@ namespace SpaceBattle.Game
             }
 
             var profiles = new ProfileService(new PlayerPrefsSaveStore(), content.Db, content.Balance);
-            new ScreenRouter(ui, content, profiles).ShowHangar();
+            new ScreenRouter(ui, content, profiles, new LogAnalyticsService()).ShowHangar();
         }
     }
 }

@@ -2,11 +2,15 @@
 //   r - enemy: recolors the painted hull to red, keeps grey metal as it is
 //   g - hit flash: whitens the ship
 //   a - opacity
+// _Paint recolors the hull for the player's own ships. With _Icon on, for menus, the vertex
+// color is a plain tint, as in UI/Default.
 Shader "SpaceBattle/ShipSprite"
 {
     Properties
     {
         [PerRendererData] _MainTex ("Sprite Texture", 2D) = "white" {}
+        _Paint ("Paint: sRGB color, amount", Vector) = (0, 0, 0, 0)
+        _Icon ("Color is a tint", Float) = 0
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -65,6 +69,8 @@ Shader "SpaceBattle/ShipSprite"
 
             sampler2D _MainTex;
             float4 _ClipRect;
+            half4 _Paint;
+            half _Icon;
 
             v2f vert(appdata v)
             {
@@ -79,29 +85,33 @@ Shader "SpaceBattle/ShipSprite"
             }
 
             // Works on the colors as painted (sRGB).
-            half3 EnemyPaint(half3 c)
+            half3 Repaint(half3 c, half3 hull)
             {
                 half hi = max(c.r, max(c.g, c.b));
                 half lo = min(c.r, min(c.g, c.b));
                 half light = (hi + lo) * 0.5;
-                half3 hull = half3(1.0, 0.27, 0.25);
-                half3 red = light < 0.72 ? hull * (light / 0.72) : lerp(hull, half3(1, 1, 1), (light - 0.72) / 0.28);
+                half3 coat = light < 0.72 ? hull * (light / 0.72) : lerp(hull, half3(1, 1, 1), (light - 0.72) / 0.28);
                 half painted = smoothstep(0.12, 0.35, (hi - lo) / max(hi, 0.001));
-                return lerp(c, red, painted);
+                return lerp(c, coat, painted);
             }
 
             half4 frag(v2f i) : SV_Target
             {
                 half4 c = tex2D(_MainTex, i.uv);
 
+                half enemy = i.effects.r * (1 - _Icon), flash = i.effects.g * (1 - _Icon);
+                half3 hull = lerp(_Paint.rgb, half3(1.0, 0.27, 0.25), enemy);
+                half amount = max(_Paint.a, enemy);
+
                 #ifdef UNITY_COLORSPACE_GAMMA
-                half3 red = EnemyPaint(c.rgb);
+                half3 coat = Repaint(c.rgb, hull);
                 #else
-                half3 red = GammaToLinearSpace(EnemyPaint(LinearToGammaSpace(c.rgb)));
+                half3 coat = GammaToLinearSpace(Repaint(LinearToGammaSpace(c.rgb), hull));
                 #endif
 
-                c.rgb = lerp(c.rgb, red, i.effects.r);
-                c.rgb = lerp(c.rgb, half3(1, 1, 1), i.effects.g);
+                c.rgb = lerp(c.rgb, coat, amount);
+                c.rgb = lerp(c.rgb, half3(1, 1, 1), flash);
+                c.rgb *= lerp(half3(1, 1, 1), i.effects.rgb, _Icon);
                 c.a *= i.effects.a;
 
                 #ifdef UNITY_UI_CLIP_RECT

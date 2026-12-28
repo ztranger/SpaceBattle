@@ -188,5 +188,44 @@ namespace SpaceBattle.Tests
             Assert.IsFalse(service.TrySetDeckSlot(0, 5));
             Assert.AreEqual(1000, service.Profile.credits);
         }
+
+        [Test]
+        public void RewardsTellWhatWasUnlockedOnce()
+        {
+            var service = Open();
+            balance.leagueTrophies = new[] { 0, 20 };
+            balance.commanderXpPerLevel = 2 * (balance.commanderXpPerMatch + balance.commanderXpWinBonus);
+            Assert.AreEqual(5, service.NextGoal().Ship.Id);
+            Assert.AreEqual(20, service.NextGoal().Left);
+
+            var first = service.GrantMatchRewards(1);
+            CollectionAssert.IsEmpty(first.NewShips);
+            Assert.IsFalse(first.NewLeague);
+            Assert.AreEqual(0, first.NewCommanderLevel);
+            Assert.AreEqual(0.5f, service.NextGoal().Ratio, 0.001f);
+
+            var second = service.GrantMatchRewards(1);
+            CollectionAssert.AreEqual(new[] { 5 }, second.NewShips);
+            Assert.IsTrue(second.NewLeague);
+            Assert.AreEqual(2, second.NewCommanderLevel);
+            Assert.IsNull(service.NextGoal(), "No ships and no leagues are left");
+
+            service.GrantMatchRewards(-1);
+            var again = service.GrantMatchRewards(1);
+            CollectionAssert.IsEmpty(again.NewShips);
+            Assert.IsFalse(again.NewLeague, "Winning a lost league back is not news");
+        }
+
+        [Test]
+        public void AfterTheLastShipTheGoalIsTheNextLeague()
+        {
+            var service = Open();
+            balance.leagueTrophies = new[] { 0, 100, 200 };
+            service.Profile.trophies = service.Profile.peakTrophies = 125;
+            var goal = service.NextGoal();
+            Assert.IsNull(goal.Ship);
+            Assert.AreEqual(200, goal.Target);
+            Assert.AreEqual(0.25f, goal.Ratio, 0.001f);
+        }
     }
 }

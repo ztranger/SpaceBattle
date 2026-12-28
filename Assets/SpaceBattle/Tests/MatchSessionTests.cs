@@ -19,7 +19,7 @@ namespace SpaceBattle.Tests
             languageBefore = Loc.Language;
             content = GameContent.Load();
             profiles = new ProfileService(new InMemorySaveStore(), content.Db, content.Balance);
-            session = new MatchSession(content, profiles, 7);
+            session = MatchSession.Ranked(content, profiles, 7);
         }
 
         [TearDown]
@@ -43,8 +43,8 @@ namespace SpaceBattle.Tests
 
             int credits = profiles.Profile.credits;
             Assert.Greater(credits, 0);
-            Assert.AreEqual(credits, session.CreditReward);
-            Assert.AreEqual(profiles.Profile.trophies, session.TrophyReward);
+            Assert.AreEqual(credits, session.Rewards.Credits);
+            Assert.AreEqual(profiles.Profile.trophies, session.Rewards.Trophies);
 
             session.Tick();
             Assert.AreEqual(credits, profiles.Profile.credits);

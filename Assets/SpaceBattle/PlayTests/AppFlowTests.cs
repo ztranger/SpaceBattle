@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using SpaceBattle.Data;
 using SpaceBattle.Game;
 using SpaceBattle.Game.UI;
 using SpaceBattle.Game.View;
@@ -150,13 +151,111 @@ namespace SpaceBattle.PlayTests
 
             Assert.IsTrue(Shows(Loc.Tr("result.match_over")));
             var p = profiles.Profile;
-            Assert.That(p.credits, Is.EqualTo(content.Balance.winCredits).Or.EqualTo(content.Balance.lossCredits));
-            Assert.IsTrue(Shows(Loc.Tr("result.reward", p.credits, p.trophies)), "The result shows what was granted");
+            int match = p.trophies > 0 ? content.Balance.winCredits : content.Balance.lossCredits;
+            Assert.AreEqual(match + profiles.Daily.QuestsDone * content.Balance.questCredits, p.credits);
+            Assert.IsTrue(Shows(Loc.Tr("result.reward", match, p.trophies)), "The result shows what was granted");
+            TurnAround(Loc.Tr("result.match_over"));
             Assert.AreEqual(15, p.tutorialSeen);
 
             yield return Click(Loc.Tr("common.to_hangar"));
             Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
             Assert.IsFalse(Shows(Loc.Tr("tut.tag")), "Tips are shown once");
+        }
+
+        IEnumerator PlayToTheEnd()
+        {
+            for (int round = 1; round <= 8; round++)
+            {
+                for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
+                {
+                    root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
+                    yield return null;
+                }
+                yield return WaitForBattleToEnd();
+                if (Shows(Loc.Tr("result.match_over"))) yield break;
+                yield return Click(Loc.Tr("result.next_round"));
+            }
+            Assert.Fail("The match never ended");
+        }
+
+        [UnityTest]
+        public IEnumerator AnotherDuelStartsFromTheResult()
+        {
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return PlayToTheEnd();
+            yield return Click(Loc.Tr("result.again"));
+            Assert.IsTrue(Shows(Loc.Tr("draft.tag", 1)));
+        }
+
+        [UnityTest]
+        public IEnumerator TodayGivesAGiftAndTheDailyDuel()
+        {
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            yield return Click(Loc.Tr("hangar.daily"));
+            TurnAround(Loc.Tr("daily.title"));
+
+            int gift = content.Balance.giftCredits[0];
+            yield return Click(Loc.Tr("daily.claim", Loc.Tr("reward.credits", gift)));
+            Assert.AreEqual(gift, profiles.Profile.credits);
+            TurnAround(Loc.Tr("daily.gift_tomorrow"));
+
+            int attempts = content.Balance.dailyDuelAttempts;
+            yield return Click(Loc.Tr("daily.duel_start"));
+            for (int attempt = 1; attempt <= attempts; attempt++)
+            {
+                Assert.AreEqual(attempts - attempt, profiles.Daily.DuelAttemptsLeft);
+                yield return PlayToTheEnd();
+                Assert.AreEqual(0, profiles.Profile.trophies, "The lent fleet does not earn trophies");
+                TurnAround(Loc.Tr("result.match_over"));
+                if (attempt < attempts) yield return Click(Loc.Tr("result.try_again"));
+            }
+            Assert.IsFalse(Shows(Loc.Tr("result.try_again")));
+
+            yield return Click(Loc.Tr("common.to_hangar"));
+            yield return Click(Loc.Tr("hangar.daily"));
+            TurnAround(Loc.Tr("daily.duel_over"));
+        }
+
+        [UnityTest]
+        public IEnumerator ALookIsTriedOnBoughtAndFliesInBattle()
+        {
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            var paint = content.Balance.cosmetics.First(c => c.slot == CosmeticSlot.Paint && c.cores > 0);
+            string name = Loc.Tr("cosmetic." + paint.key), buy = Loc.Tr("style.buy", paint.cores, paint.cores);
+
+            yield return Click(Loc.Tr("ship.0.name"));
+            yield return Click(Loc.Tr("style.open"));
+            TurnAround(Loc.Tr("style.paint"));
+            yield return Click(name);
+            TurnAround(Loc.Tr("style.earn"));
+            Assert.IsNull(profiles.Mastery.Equipped(0, CosmeticSlot.Paint), "Trying a look on is free and changes nothing");
+
+            profiles.Profile.cores = paint.cores;
+            yield return Click(name);
+            TurnAround(buy);
+            yield return Click(buy);
+            Assert.AreEqual(0, profiles.Profile.cores);
+            Assert.AreSame(paint, profiles.Mastery.Equipped(0, CosmeticSlot.Paint));
+            TurnAround(Loc.Tr("style.equipped"));
+
+            yield return Click(Loc.Tr("common.back"));
+            yield return Click(Loc.Tr("common.back"));
+            foreach (int id in profiles.Profile.deck) profiles.Profile.ships[id].paint = 1;
+            foreach (int id in profiles.Profile.deck) profiles.Profile.ships[id].bought = 1;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
+            {
+                root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
+                yield return null;
+            }
+            var view = root.GetComponentInChildren<BattleView>();
+            var hulls = view.GetComponentsInChildren<Image>(true);
+            for (int i = 0; i < hulls.Length; i++)
+                Assert.AreEqual(view.Battle.Ships[i].Ally ? 1f : 0f, hulls[i].material.GetVector("_Paint").w, "Only the player's ships are painted");
         }
 
         [UnityTest]

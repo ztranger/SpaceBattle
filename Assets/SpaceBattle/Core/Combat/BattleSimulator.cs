@@ -97,6 +97,7 @@ namespace SpaceBattle.Core.Combat
                     targetIndex = j;
                 }
 
+                ship.TargetIndex = targetIndex;
                 ship.NextX = ship.X;
                 ship.NextY = ship.Y;
                 if (targetIndex < 0) continue;

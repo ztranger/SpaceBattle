@@ -25,21 +25,22 @@ namespace SpaceBattle.Game.UI
             var overlay = UiFactory.Stretch("Coach", host);
 
             var dim = overlay.gameObject.AddComponent<Image>();
-            dim.color = new Color(0.03f, 0.06f, 0.12f, 0.9f);
+            dim.color = new Color(0.01f, 0.02f, 0.08f, 0.79f);
             dim.raycastTarget = true; // swallow taps meant for the screen underneath
 
             var card = UiFactory.Centered("Card", overlay, 920, 660);
-            UiFactory.Panel(card, 0, 0, 920, 660, Theme.Raised);
-            UiFactory.Label(card, 40, 50, 840, 48, Loc.Tr("tut.tag"), 28, Theme.Mint, true);
-            UiFactory.Label(card, 40, 108, 840, 84, title, 50, Color.white, true);
-            UiFactory.Label(card, 40, 206, 840, 290, body, 32, Theme.Muted, false, TextAnchor.UpperLeft);
+            UiFactory.Panel(card, 14, 14, 892, 632, Theme.Ink);
+            UiFactory.Art(card, 0, 0, 920, 660, MenuSprite.Active);
+            UiFactory.Art(card, 370, -110, 180, 180, MenuSprite.Commander);
+            UiFactory.Label(card, 40, 76, 840, 42, Loc.Tr("tut.tag"), 26, Theme.Sand, true, TextAnchor.MiddleCenter);
+            UiFactory.Label(card, 40, 120, 840, 74, title, 46, Color.white, true, TextAnchor.MiddleCenter);
+            UiFactory.Label(card, 52, 206, 816, 276, body, 32, Theme.Muted, false, TextAnchor.MiddleCenter);
 
-            UiFactory.Button(card, 40, 516, 840, 110, Theme.Mint, () =>
+            UiFactory.TextButton(card, 140, 496, 640, 122, MenuSprite.Confirm, Loc.Tr("common.ok"), 40, Theme.Ink, () =>
             {
                 Object.Destroy(overlay.gameObject);
                 onDismiss?.Invoke();
-            }, out var ok);
-            UiFactory.Label(ok, 0, 0, 840, 110, Loc.Tr("common.ok"), 40, Theme.Ink, true, TextAnchor.MiddleCenter);
+            });
         }
     }
 }
