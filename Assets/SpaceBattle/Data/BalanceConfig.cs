@@ -75,6 +75,10 @@ namespace SpaceBattle.Data
             new Cosmetic("comet", CosmeticSlot.Trail, new Color32(196, 255, 40, 255), 0, 0, 5),
             new Cosmetic("aurora", CosmeticSlot.Trail, new Color32(255, 92, 226, 255), 0, 0, 10),
             new Cosmetic("flagship", CosmeticSlot.Paint, new Color32(134, 146, 182, 255), 0, 0, 15),
+            new Cosmetic("nebula", CosmeticSlot.Paint, new Color32(255, 108, 236, 255), 0, 0, 0, 1),
+            new Cosmetic("glacier", CosmeticSlot.Paint, new Color32(72, 226, 240, 255), 0, 0, 0, 2),
+            new Cosmetic("jade", CosmeticSlot.Paint, new Color32(20, 186, 112, 255), 0, 0, 0, 3),
+            new Cosmetic("onyx", CosmeticSlot.Paint, new Color32(58, 64, 92, 255), 0, 0, 0, 4),
         };
 
         [Header("Achievements")]
@@ -125,6 +129,50 @@ namespace SpaceBattle.Data
             1179931, 2209401, 2233158, 1274959, 1282878, 2241077, 2272753, 1377906, 2296510, 2312348, 1433339, 2344024,
             2351943, 2383619, 1552124, 2423214, 1615476, 1678828, 1686747, 2454890, 2470728, 1750099, 2486566, 1821370
         };
+
+        [Header("Season")]
+        [Tooltip("Whole weeks, so that every season has the same number of weekends.")]
+        public int seasonDays = 28;
+        [Tooltip("Trophies up to here are never taken away. Keep it above the last ship's unlock.")]
+        public int seasonTrophyFloor = 500;
+        [Range(0, 100)] public int seasonTrophyKeepPercent = 50; // of the trophies above the floor
+        public int seasonPointsPerMatch = 5;
+        public int seasonPointsWinBonus = 5;
+        [Tooltip("A quest is worth more than a match: the track is for coming back, not for long sessions.")]
+        public int seasonPointsPerQuest = 15;
+        public int seasonPointsPerLevel = 70;
+        [Tooltip("Credits for levels 1, 2, 3... of the track. The last level also gives the season's cosmetic.")]
+        public int[] seasonCredits = { 20, 20, 0, 30, 0, 30, 30, 0, 40, 0, 40, 40, 0, 50, 0, 50, 50, 0, 60, 0 };
+        public int[] seasonCores = { 0, 0, 5, 0, 5, 0, 0, 5, 0, 10, 0, 0, 5, 0, 10, 0, 0, 10, 0, 0 };
+        public int seasonExtraCredits = 10; // for each level beyond the track
+        public int seasonRepeatCores = 40; // instead of a cosmetic the player already has
+        [Tooltip("For the best league of the season, Bronze to Legend.")]
+        public int[] seasonLeagueCredits = { 20, 40, 80, 120, 180, 250 };
+        public int[] seasonLeagueCores = { 0, 5, 10, 15, 20, 30 };
+
+        [Header("Weekend event")]
+        [Tooltip("One per week, in turn.")]
+        public WeekendRule[] weekendRules =
+        {
+            new WeekendRule("counters") { counterBonusPercent = 100 },
+            new WeekendRule("blitz") { startingLives = 2 },
+            new WeekendRule("swarm") { lightFleets = true, squadLimit = 5 }, // the usual limit would put 150 ships on the field
+            new WeekendRule("workshop") { upgradeRollPercent = 70 },
+        };
+        [Tooltip("Numbers of wins in one weekend that are rewarded, ascending.")]
+        public int[] weekendWins = { 1, 3, 6 };
+        public int[] weekendCredits = { 20, 0, 40 };
+        public int[] weekendCores = { 0, 5, 10 };
+
+        [Header("Reminders")]
+        [Tooltip("Days with a visit before the player is asked whether to remind them.")]
+        public int reminderActiveDays = 3;
+        [Tooltip("Days after the last visit. Nothing is sent after the last one.")]
+        public int[] reminderDays = { 1, 3, 7, 14 };
+        [Tooltip("Sent at the hour of the last visit, moved between these two.")]
+        [Range(0, 23)] public int reminderFromHour = 10;
+        [Range(0, 23)] public int reminderToHour = 20;
+        public int reminderSeasonDays = 3; // the end of a season is worth telling about this close to it
 
         [Header("Rival difficulty curve (by current trophies, ascending)")]
         public RivalStep[] rivalCurve =

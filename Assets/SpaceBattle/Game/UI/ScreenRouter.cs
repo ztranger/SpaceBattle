@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -24,19 +23,26 @@ namespace SpaceBattle.Game.UI
         readonly GameContent content;
         readonly ProfileService profiles;
         readonly IAnalyticsService analytics; // null in tests
+        readonly Reminders reminders; // null where the device cannot remind
         Arena arena; // battlefield theme of the league the player entered the hangar with
+        readonly Action leave; // hides the app, null in tests
         Action screen; // draws the current screen
+        Action back;   // where the system's "back" leads from it
         Action tip;    // draws the open tip, null if there is none
+        UnityAction closeTip;
         float scroll = 1f; // where the list was before the last redraw, 1 is the top
 
-        public ScreenRouter(UiRoot ui, GameContent content, ProfileService profiles, IAnalyticsService analytics = null)
+        public ScreenRouter(UiRoot ui, GameContent content, ProfileService profiles, IAnalyticsService analytics = null, Reminders reminders = null, Action leave = null)
         {
             this.ui = ui;
             host = ui.Host;
             ui.LayoutChanged += Redraw;
+            ui.BackPressed += Back;
             this.content = content;
             this.profiles = profiles;
             this.analytics = analytics;
+            this.reminders = reminders;
+            this.leave = leave;
         }
 
         // ---- Hangar and collection ----
@@ -45,15 +51,35 @@ namespace SpaceBattle.Game.UI
         {
             RefreshDay();
             arena = Arenas.ForTier(profiles.LeagueTier);
-            Show(() => HangarScreen.Build(host, ui.Layout, content, profiles, StartDuel, ShowShipDetail, ShowCommanderPath, ShowDaily, ShowAchievements, ToggleLanguage));
-            ShowTip(Tutorial.Hangar, Loc.Tr("tut.hangar.title"), Loc.Tr("tut.hangar.body", profiles.Profile.deck.Length));
+            Show(() => HangarScreen.Build(host, ui.Layout, content, profiles, StartDuel, ShowShipDetail, ShowCommanderPath, ShowDaily, ShowAchievements, ShowSeason, () => ShowSettings(false)), leave);
+            if (!ShowTip(Tutorial.Hangar, Loc.Tr("tut.hangar.title"), Loc.Tr("tut.hangar.body", profiles.Profile.deck.Length))) ShowSeasonReport();
+        }
+
+        // ---- Season ----
+
+        void ShowSeason()
+        {
+            RefreshDay();
+            Show(() => SeasonScreen.Build(host, ui.Layout, content, profiles, StartWeekendDuel, ShowHangar), ShowHangar);
+        }
+
+        /// <summary>Tells once how the last season ended.</summary>
+        void ShowSeasonReport()
+        {
+            var report = profiles.Season.State.report;
+            if (report.number == 0) return;
+            string trophies = report.trophiesAfter < report.trophiesBefore
+                ? Loc.Tr("season.report_reset", report.trophiesBefore, report.trophiesAfter) : Loc.Tr("season.report_kept", report.trophiesAfter);
+            ShowNotice(Loc.Tr("season.report_tag"), Loc.Tr("season.report_title", report.number),
+                Loc.Tr("season.report", League.Name(report.peak, content.Balance), DailyText.Reward(new Reward(report.credits, report.cores)), trophies),
+                profiles.Season.MarkReportRead);
         }
 
         void ShowCommanderPath()
-            => Show(() => CommanderPathScreen.Build(host, ui.Layout, content, profiles, ShowHangar));
+            => Show(() => CommanderPathScreen.Build(host, ui.Layout, content, profiles, ShowHangar), ShowHangar);
 
         void ShowAchievements()
-            => Show(() => AchievementsScreen.Build(host, ui.Layout, profiles, ShowHangar));
+            => Show(() => AchievementsScreen.Build(host, ui.Layout, profiles, ShowHangar), ShowHangar);
 
         void ShowShipDetail(int shipId)
             => Show(() => ShipDetailScreen.Build(host, ui.Layout, content, profiles, shipId,
@@ -61,17 +87,17 @@ namespace SpaceBattle.Game.UI
                 upgrade: () => { profiles.TryUpgrade(shipId); ShowShipDetail(shipId); },
                 addToDeck: () => ShowReplaceSlot(shipId),
                 openStyle: () => ShowShipStyle(shipId),
-                openStats: () => ShowShipStats(shipId)));
+                openStats: () => ShowShipStats(shipId)), ShowHangar);
 
         void ShowShipStats(int shipId)
-            => Show(() => ShipStatsScreen.Build(host, ui.Layout, content, profiles, shipId, () => ShowShipDetail(shipId)));
+            => Show(() => ShipStatsScreen.Build(host, ui.Layout, content, profiles, shipId, () => ShowShipDetail(shipId)), () => ShowShipDetail(shipId));
 
         /// <param name="tried">A cosmetic the player only looks at, 0 = none.</param>
         void ShowShipStyle(int shipId, int tried = 0)
             => Show(() => ShipStyleScreen.Build(host, ui.Layout, content, profiles, shipId, tried,
                 choose: (slot, id) => ChooseCosmetic(shipId, slot, id),
                 buy: () => BuyCosmetic(shipId, tried),
-                back: () => ShowShipDetail(shipId)));
+                back: () => ShowShipDetail(shipId)), () => ShowShipDetail(shipId));
 
         void ChooseCosmetic(int shipId, CosmeticSlot slot, int id)
         {
@@ -93,11 +119,47 @@ namespace SpaceBattle.Game.UI
         void ShowReplaceSlot(int shipId)
             => Show(() => ReplaceSlotScreen.Build(host, ui.Layout, content, profiles, shipId,
                 back: () => ShowShipDetail(shipId),
-                chooseSlot: slot => { profiles.TrySetDeckSlot(slot, shipId); ShowHangar(); }));
+                chooseSlot: slot => { profiles.TrySetDeckSlot(slot, shipId); ShowHangar(); }), () => ShowShipDetail(shipId));
 
-        void ToggleLanguage()
+        // ---- Settings ----
+
+        /// <summary>
+        /// Opens over the hangar or a battle and returns there. A battle waits meanwhile:
+        /// its runner only advances while the battle's screen is on.
+        /// </summary>
+        void ShowSettings(bool inMatch)
         {
-            profiles.SetLanguage(profiles.Language == "ru" ? "en" : "ru");
+            var (from, fromBack) = (screen, back);
+            Action leaveSettings = inMatch ? () => Show(from, fromBack) : (Action)ShowHangar;
+            Show(() => SettingsScreen.Build(host, ui.Layout, profiles, SetLanguage, ToggleOption,
+                toggleReminders: reminders == null ? null : (UnityAction)ToggleReminders,
+                replayTips: inMatch ? null : (UnityAction)ReplayTips,
+                back: () => leaveSettings()), leaveSettings);
+        }
+
+        void SetLanguage(string language)
+        {
+            profiles.SetLanguage(language);
+            analytics?.Track("language", ("language", language));
+            Redraw();
+        }
+
+        void ToggleOption(GameOption option)
+        {
+            profiles.Toggle(option);
+            Options.Apply(profiles);
+            bool on = profiles.IsOn(option);
+            analytics?.Track("option", ("option", option), ("on", on));
+            // Let the player feel what has just been switched on.
+            if (on && option == GameOption.Sound) Sfx.Click();
+            else if (on && option == GameOption.Vibration) Haptics.Heavy();
+            else if (on && option == GameOption.Shake) Juice.Shake(14f);
+            Redraw();
+        }
+
+        void ReplayTips()
+        {
+            profiles.ForgetTips();
             ShowHangar();
         }
 
@@ -106,7 +168,7 @@ namespace SpaceBattle.Game.UI
         void ShowDaily()
         {
             RefreshDay();
-            Show(() => DailyScreen.Build(host, ui.Layout, content, profiles, ClaimGift, StartDailyDuel, ShowHangar));
+            Show(() => DailyScreen.Build(host, ui.Layout, content, profiles, ClaimGift, StartDailyDuel, ShowHangar), ShowHangar);
         }
 
         void ClaimGift()
@@ -118,14 +180,51 @@ namespace SpaceBattle.Game.UI
             ShowDaily();
         }
 
+        // ---- Reminders ----
+
+        /// <summary>
+        /// Asks once, in the hangar after a duel: the player has just had their fun. The system
+        /// shows its own dialog only a time or two in a lifetime, so it follows a "yes" to ours.
+        /// </summary>
+        void AskAboutReminders()
+        {
+            if (reminders == null || !reminders.ShouldAsk || tip != null) return;
+            ShowNotice(Loc.Tr("reminder.tag"), Loc.Tr("reminder.ask"), Loc.Tr("reminder.ask.body"),
+                () => reminders.TurnOn(on => TrackReminders(on, "ask")),
+                Loc.Tr("reminder.yes"), Loc.Tr("reminder.no"),
+                () => { reminders.TurnOff(); TrackReminders(false, "ask"); });
+        }
+
+        void ToggleReminders()
+        {
+            if (reminders.On)
+            {
+                reminders.TurnOff();
+                TrackReminders(false, "settings");
+                Redraw();
+                return;
+            }
+            reminders.TurnOn(on =>
+            {
+                TrackReminders(on, "settings");
+                Redraw();
+                if (!on) ShowNotice(Loc.Tr("reminder.tag"), Loc.Tr("reminder.blocked"), Loc.Tr("reminder.blocked.body"), reminders.OpenSettings, Loc.Tr("reminder.settings"), Loc.Tr("reminder.no"));
+            });
+        }
+
+        void TrackReminders(bool on, string where) => analytics?.Track("reminders_choice", ("on", on), ("where", where));
+
         void RefreshDay()
         {
-            if (!profiles.Daily.Refresh()) return;
+            profiles.Refresh(out bool newDay, out bool newSeason);
+            if (newSeason) analytics?.Track("season_start", ("season", profiles.Season.State.number), ("trophies", profiles.Profile.trophies), ("last_peak", profiles.Season.State.report.peak));
+            if (!newDay) return;
             var s = profiles.Daily.State;
             analytics?.Track("day_start", ("days_since_install", s.day - s.firstDay), ("active_days", s.activeDays), ("trophies", profiles.Profile.trophies));
         }
 
         // ---- Match ----
+        // "Back" never drops a duel: until it is over, it opens the settings, and "back" again returns.
 
         void StartDuel()
         {
@@ -141,19 +240,29 @@ namespace SpaceBattle.Game.UI
             else StartMatch(session);
         }
 
+        void StartWeekendDuel()
+        {
+            RefreshDay();
+            var session = MatchSession.Weekend(content, profiles, Guid.NewGuid().GetHashCode());
+            if (session == null) ShowSeason(); // the weekend ended on the open screen
+            else StartMatch(session);
+        }
+
         void StartMatch(MatchSession session)
         {
-            analytics?.Track("match_start", ("daily", session.IsDaily), ("trophies", profiles.Profile.trophies));
+            analytics?.Track("match_start", ("mode", session.Mode), ("trophies", profiles.Profile.trophies));
             ShowDraft(session);
         }
 
         void TrackMatchEnd(MatchSession session)
         {
             var rewards = session.Rewards;
-            analytics?.Track("match_end", ("daily", session.IsDaily), ("outcome", session.Match.Outcome), ("rounds", session.Match.Round), ("trophies", profiles.Profile.trophies));
+            analytics?.Track("match_end", ("mode", session.Mode), ("outcome", session.Match.Outcome), ("rounds", session.Match.Round), ("trophies", profiles.Profile.trophies));
             foreach (int id in rewards.NewShips) analytics?.Track("ship_unlocked", ("ship", id));
             if (rewards.NewCommanderLevel > 0) analytics?.Track("commander_level", ("level", rewards.NewCommanderLevel));
             foreach (int id in rewards.MasteredShips) analytics?.Track("mastery_level", ("ship", id), ("level", profiles.Mastery.Level(id)));
+            if (rewards.SeasonLevel > 0) analytics?.Track("season_level", ("season", profiles.Season.State.number), ("level", rewards.SeasonLevel));
+            if (rewards.WeekendGoal > 0) analytics?.Track("weekend_goal", ("rule", profiles.Weekend.Rule.key), ("wins", rewards.WeekendGoal));
             foreach (var quest in rewards.CompletedQuests) analytics?.Track("quest_completed", ("quest", quest.kind));
             if (rewards.ChestOpened) analytics?.Track("quest_chest_opened");
             foreach (var unlock in rewards.Achievements)
@@ -165,18 +274,18 @@ namespace SpaceBattle.Game.UI
             Show(() => DraftScreen.Build(host, ui.Layout, content, session, slot =>
             {
                 session.Pick(slot);
+                Haptics.Light();
                 if (session.Match.Phase == MatchPhase.Battle) ShowBattle(session);
                 else ShowDraft(session);
-            }));
-            string counterDamage = (1f + content.Balance.counterBonusPercent / 100f).ToString("0.##", CultureInfo.InvariantCulture);
-            ShowTip(Tutorial.Draft, Loc.Tr("tut.draft.title"), Loc.Tr("tut.draft.body", content.Balance.picksPerRound, counterDamage));
+            }), () => ShowSettings(true));
+            string counterDamage = WeekendText.Factor(session.Config.CounterBonusPercent);
+            ShowTip(Tutorial.Draft, Loc.Tr("tut.draft.title"), Loc.Tr("tut.draft.body", session.Config.PicksPerRound, counterDamage));
         }
 
         void ShowBattle(MatchSession session)
         {
             var runner = new BattleRunner(session);
-            string arenaName = profiles.LeagueName;
-            Show(() => BattleScreen.Build(host, ui.Layout, session, runner, content, arena, arenaName, () => ShowResult(session)));
+            Show(() => BattleScreen.Build(host, ui.Layout, session, runner, content, arena, profiles.LeagueName, () => ShowSettings(true), () => ShowResult(session)), () => ShowSettings(true));
             runner.Paused = ShowTip(Tutorial.Battle, Loc.Tr("tut.battle.title"), Loc.Tr("tut.battle.body"), () => runner.Paused = false);
         }
 
@@ -184,24 +293,37 @@ namespace SpaceBattle.Game.UI
         {
             if (session.Finished) TrackMatchEnd(session);
             UnityAction again = StartDuel;
-            if (session.IsDaily) again = profiles.Daily.DuelAttemptsLeft > 0 ? StartDailyDuel : null;
+            if (session.Mode == MatchMode.DailyDuel) again = profiles.Daily.DuelAttemptsLeft > 0 ? StartDailyDuel : null;
+            else if (session.Mode == MatchMode.Weekend) again = profiles.Weekend.Active ? StartWeekendDuel : null;
+            Action toHangar = () => { ShowHangar(); AskAboutReminders(); };
             Show(() => ResultScreen.Build(host, ui.Layout, content, session, arena, profiles,
                 nextRound: () => { session.NextRound(); ShowDraft(session); },
-                toHangar: ShowHangar,
-                again: again));
-            ShowTip(Tutorial.Result, Loc.Tr("tut.result.title"), Loc.Tr("tut.result.body", content.Balance.startingLives));
+                toHangar: () => toHangar(),
+                again: again), session.Finished ? toHangar : () => ShowSettings(true));
+            ShowTip(Tutorial.Result, Loc.Tr("tut.result.title"), Loc.Tr("tut.result.body", session.Config.StartingLives));
         }
 
         // ---- Mechanics ----
 
-        void Show(Action build)
+        /// <param name="back">Where the system's "back" leads: as a rule, the same as the screen's own button.</param>
+        void Show(Action build, Action back)
         {
             screen = build;
+            this.back = back;
             tip = null;
             scroll = 1f;
             Clear();
             screen();
             Fade.Play(host);
+        }
+
+        /// <summary>Android's back button or gesture: closes the open tip, else leaves the screen.</summary>
+        void Back()
+        {
+            var go = tip != null ? () => closeTip() : back;
+            if (go == null) return;
+            Sfx.Click();
+            go();
         }
 
         /// <summary>Draws the same screen again, for a new layout.</summary>
@@ -231,14 +353,27 @@ namespace SpaceBattle.Game.UI
         bool ShowTip(int id, string title, string body, Action onDismiss = null)
         {
             if (profiles.HasSeenTip(id)) return false;
-            tip = () => Coach.Show(host, title, body, () =>
+            ShowNotice(Loc.Tr("tut.tag"), title, body, () =>
             {
-                tip = null;
                 profiles.MarkTipSeen(id);
                 onDismiss?.Invoke();
             });
-            tip();
             return true;
+        }
+
+        /// <param name="no">Text of a second button, which makes the notice a question.</param>
+        void ShowNotice(string tag, string title, string body, Action onDismiss, string yes = null, string no = null, Action onNo = null)
+        {
+            tip = () => closeTip = Coach.Show(host, tag, title, body, () =>
+            {
+                tip = null;
+                onDismiss();
+            }, yes, no, () =>
+            {
+                tip = null;
+                onNo?.Invoke();
+            });
+            tip();
         }
     }
 }

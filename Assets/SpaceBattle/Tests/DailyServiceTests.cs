@@ -130,7 +130,7 @@ namespace SpaceBattle.Tests
             Assert.AreEqual(0, Progress(DailyQuestKind.WinWithRole, win, ShipRole.Lance));
             Assert.AreEqual(0, Progress(DailyQuestKind.PlayDailyDuel, win));
 
-            var loss = new MatchStats { Outcome = -1, Deck = new[] { 4 }, DailyDuel = true };
+            var loss = new MatchStats { Outcome = -1, Deck = new[] { 4 }, Mode = MatchMode.DailyDuel };
             Assert.AreEqual(1, Progress(DailyQuestKind.PlayMatches, loss));
             Assert.AreEqual(0, Progress(DailyQuestKind.WinMatches, loss));
             Assert.AreEqual(0, Progress(DailyQuestKind.WinWithRole, loss, ShipRole.Escort));

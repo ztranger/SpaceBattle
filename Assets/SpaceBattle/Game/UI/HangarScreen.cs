@@ -9,7 +9,8 @@ namespace SpaceBattle.Game.UI
     internal static class HangarScreen
     {
         public static void Build(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles,
-            UnityAction startDuel, Action<int> openShip, UnityAction openCommanderPath, UnityAction openDaily, UnityAction openAchievements, UnityAction toggleLanguage)
+            UnityAction startDuel, Action<int> openShip, UnityAction openCommanderPath, UnityAction openDaily, UnityAction openAchievements,
+            UnityAction openSeason, UnityAction openSettings)
         {
             bool wide = layout == ScreenLayout.Landscape;
             float w = wide ? 852 : 984;
@@ -18,10 +19,10 @@ namespace SpaceBattle.Game.UI
             UiFactory.Art(host, 48, 14, w - 450, 144, MenuSprite.Wordmark);
             Balance(host, w - 384, MenuSprite.Trophy, p.trophies);
             Balance(host, w - 218, MenuSprite.Credits, p.credits);
-            UiFactory.TextButton(host, w - 50, 54, 98, 70, MenuSprite.Panel, profiles.Language.ToUpperInvariant(), 28, Theme.Mint, toggleLanguage);
+            UiFactory.SettingsButton(host, w - 50, 54, 98, 70, openSettings);
 
             UiFactory.Label(host, 48, 150, 440, 88, Loc.Tr("hangar.title"), 70, Color.white, true);
-            UiFactory.Label(host, w - 370, 168, 416, 62, Loc.Tr("hangar.league", profiles.LeagueName), 34, Theme.Sand, true, TextAnchor.MiddleRight);
+            Season(host, w - 384, 432, profiles, openSeason);
 
             var daily = profiles.Daily;
             var achievements = profiles.Achievements;
@@ -54,6 +55,17 @@ namespace SpaceBattle.Game.UI
             UiFactory.Button(host, 48, wide ? 880 : 1720, w, 154, MenuSprite.Launch, startDuel, out var launch);
             UiFactory.Art(launch, w / 2 - 246, 30, 88, 88, MenuSprite.Duel);
             UiFactory.Label(launch, 100, -4, w - 100, 154, Loc.Tr("hangar.start_duel"), 52, Theme.Ink, true, TextAnchor.MiddleCenter);
+        }
+
+        /// <summary>The league and the season it belongs to; during the weekend event, the event.</summary>
+        static void Season(Transform host, float x, float w, ProfileService profiles, UnityAction open)
+        {
+            var season = profiles.Season;
+            bool on = profiles.Weekend.Active;
+            UiFactory.Button(host, x, 146, w, 100, on ? MenuSprite.Active : MenuSprite.Panel, open, out var chip);
+            UiFactory.FitText(UiFactory.Label(chip, 20, 8, w - 40, 44, Loc.Tr("hangar.league", profiles.LeagueName), 32, Theme.Sand, true, TextAnchor.MiddleCenter), 18);
+            string note = on ? Loc.Tr("hangar.weekend", WeekendText.Name(profiles.Weekend.Rule)) : Loc.Tr("hangar.season", season.State.number, season.Level);
+            UiFactory.FitText(UiFactory.Label(chip, 20, 50, w - 40, 38, note, 26, Theme.Mint, true, TextAnchor.MiddleCenter), 16);
         }
 
         static void Tile(Transform host, float x, float w, MenuSprite skin, MenuSprite icon, string title, string note, Color noteColor, UnityAction open)

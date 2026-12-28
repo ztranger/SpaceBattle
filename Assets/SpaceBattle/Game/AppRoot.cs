@@ -21,6 +21,8 @@ namespace SpaceBattle.Game
             go.AddComponent<AppRoot>();
         }
 
+        Reminders reminders; // null where the device cannot remind
+
         void Start()
         {
             var ui = UiRoot.Create(transform);
@@ -30,11 +32,30 @@ namespace SpaceBattle.Game
             if (content == null)
             {
                 ErrorScreen.Build(ui.Host);
+                ui.BackPressed += AppExit.Minimize;
                 return;
             }
 
             var profiles = new ProfileService(new PlayerPrefsSaveStore(), content.Db, content.Balance);
-            new ScreenRouter(ui, content, profiles, new LogAnalyticsService()).ShowHangar();
+            Options.Apply(profiles);
+            var device = Notifications();
+            if (device != null) reminders = new Reminders(profiles, device);
+            new ScreenRouter(ui, content, profiles, new LogAnalyticsService(), reminders, AppExit.Minimize).ShowHangar();
+            reminders?.Update();
+        }
+
+        /// <summary>Phones may never say that the app is closing, so the plan is made each time it hides and again when it returns.</summary>
+        void OnApplicationPause(bool paused) => reminders?.Update();
+
+        INotificationService Notifications()
+        {
+#if UNITY_EDITOR
+            return new LogNotificationService();
+#elif UNITY_ANDROID || UNITY_IOS
+            return new MobileNotificationService(this);
+#else
+            return null;
+#endif
         }
     }
 }

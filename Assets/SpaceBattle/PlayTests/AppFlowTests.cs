@@ -1,25 +1,47 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using SpaceBattle.Data;
 using SpaceBattle.Game;
+using SpaceBattle.Game.Services;
 using SpaceBattle.Game.UI;
 using SpaceBattle.Game.View;
 using SpaceBattle.Meta;
+using Object = UnityEngine.Object;
 
 namespace SpaceBattle.PlayTests
 {
     /// <summary>Plays the app through its real buttons, on an in-memory save.</summary>
     public class AppFlowTests
     {
+        sealed class FakeDevice : INotificationService
+        {
+            public bool Permits, SettingsOpened;
+            public int Planned;
+
+            public void RequestPermission(Action<bool> done) => done(Permits);
+            public void OpenSettings() => SettingsOpened = true;
+            public void Replace(IReadOnlyList<(DateTime time, string title, string body)> notifications) => Planned = notifications.Count;
+        }
+
         GameObject root;
         UiRoot ui;
         GameContent content;
         ProfileService profiles;
         string languageBefore;
+        DateTime now;
+        FakeDevice device;
+        Keyboard keyboard;
+        InputSettings.BackgroundBehavior focusBefore;
+        InputSettings.EditorInputBehaviorInPlayMode editorInputBefore;
+        int timesLeft; // how often "back" has led out of the app
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -30,13 +52,25 @@ namespace SpaceBattle.PlayTests
 
             languageBefore = Loc.Language;
             Time.captureDeltaTime = 0.1f; // run battles faster than real time
+            Application.targetFrameRate = -1; // the app has set its own limit
             content = GameContent.Load();
-            profiles = new ProfileService(new InMemorySaveStore(), content.Db, content.Balance);
+            now = DateTime.Now;
+            profiles = new ProfileService(new InMemorySaveStore(), content.Db, content.Balance, () => now);
             root = new GameObject("Test App");
             ui = UiRoot.Create(root.transform);
             ui.enabled = false; // the tests play the role of the screen
             Turn(ScreenLayout.Portrait);
-            new ScreenRouter(ui, content, profiles).ShowHangar();
+            device = new FakeDevice();
+            timesLeft = 0;
+
+            // Keys must reach the game also when the editor is in the background.
+            keyboard = InputSystem.AddDevice<Keyboard>();
+            focusBefore = InputSystem.settings.backgroundBehavior;
+            editorInputBefore = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+
+            new ScreenRouter(ui, content, profiles, reminders: new Reminders(profiles, device), leave: () => timesLeft++).ShowHangar();
             yield return null;
         }
 
@@ -44,6 +78,10 @@ namespace SpaceBattle.PlayTests
         public IEnumerator TearDown()
         {
             Time.captureDeltaTime = 0f;
+            InputSystem.settings.backgroundBehavior = focusBefore;
+            InputSystem.settings.editorInputBehaviorInPlayMode = editorInputBefore;
+            InputSystem.RemoveDevice(keyboard);
+            Application.targetFrameRate = -1;
             Loc.SetLanguage(languageBefore);
             Object.Destroy(root);
             yield return null;
@@ -93,6 +131,23 @@ namespace SpaceBattle.PlayTests
             var button = root.GetComponentsInChildren<Button>().FirstOrDefault(b => b.interactable && b.GetComponentsInChildren<Text>().Any(t => t.text == text));
             Assert.IsNotNull(button, $"No active button '{text}' on screen");
             button.onClick.Invoke();
+            yield return null;
+        }
+
+        IEnumerator ClickSettings()
+        {
+            var button = root.GetComponentsInChildren<Button>().FirstOrDefault(b => b.transform.Find(nameof(MenuSprite.Settings)) != null);
+            Assert.IsNotNull(button, "No way to the settings on screen");
+            button.onClick.Invoke();
+            yield return null;
+        }
+
+        /// <summary>The system's "back" as Android sends it: the key goes down and up within one frame.</summary>
+        IEnumerator PressBack()
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
             yield return null;
         }
 
@@ -217,6 +272,77 @@ namespace SpaceBattle.PlayTests
             yield return Click(Loc.Tr("common.to_hangar"));
             yield return Click(Loc.Tr("hangar.daily"));
             TurnAround(Loc.Tr("daily.duel_over"));
+        }
+
+        [UnityTest]
+        public IEnumerator TheSeasonLeadsToTheWeekendEventAndEndsWithAReport()
+        {
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            now = new DateTime(2026, 12, 29); // a Tuesday of season 1
+            yield return Click(Loc.Tr("hangar.daily"));
+            yield return Click(Loc.Tr("common.back"));
+            yield return Click(Loc.Tr("hangar.season", 1, 0));
+            TurnAround(Loc.Tr("weekend.closed"));
+
+            now = new DateTime(2027, 1, 2); // Saturday
+            yield return Click(Loc.Tr("common.back"));
+            TurnAround(Loc.Tr("hangar.title"));
+            yield return Click(Loc.Tr("hangar.league", profiles.LeagueName));
+            TurnAround(Loc.Tr("weekend.title"));
+            yield return Click(Loc.Tr("weekend.start"));
+            yield return PlayToTheEnd();
+            Assert.AreEqual(0, profiles.Profile.trophies);
+            Assert.AreEqual(Shows(Loc.Tr("result.win")) ? 1 : 0, profiles.Weekend.Wins);
+            TurnAround(Loc.Tr("result.match_over"));
+            yield return Click(Loc.Tr("result.again"));
+            yield return PlayToTheEnd();
+
+            profiles.Profile.trophies = 1500;
+            now = now.AddDays(content.Balance.seasonDays);
+            yield return Click(Loc.Tr("common.to_hangar"));
+            string title = Loc.Tr("season.report_title", 1);
+            TurnAround(title);
+            Assert.AreEqual(profiles.Season.AfterReset(1500), profiles.Profile.trophies);
+            yield return Click(Loc.Tr("common.ok"));
+            Assert.IsFalse(Shows(title));
+            yield return Click(Loc.Tr("hangar.daily"));
+            yield return Click(Loc.Tr("common.back"));
+            Assert.IsFalse(Shows(title), "The report is shown once");
+        }
+
+        [UnityTest]
+        public IEnumerator RemindersAreOfferedAfterADuelAndSwitchedInTheSettings()
+        {
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return PlayToTheEnd();
+            yield return Click(Loc.Tr("common.to_hangar"));
+            Assert.IsFalse(Shows(Loc.Tr("reminder.ask")), "Too early to ask a new player");
+
+            profiles.Profile.daily.activeDays = content.Balance.reminderActiveDays;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return PlayToTheEnd();
+            yield return Click(Loc.Tr("common.to_hangar"));
+            TurnAround(Loc.Tr("reminder.ask"));
+            yield return Click(Loc.Tr("reminder.yes")); // the phone refuses
+            Assert.IsFalse(Shows(Loc.Tr("reminder.ask")));
+            Assert.AreEqual(0, device.Planned);
+
+            yield return ClickSettings();
+            yield return Click(Loc.Tr("settings.reminders"));
+            TurnAround(Loc.Tr("reminder.blocked"));
+            yield return Click(Loc.Tr("reminder.settings"));
+            Assert.IsTrue(device.SettingsOpened);
+            device.Permits = true;
+            yield return Click(Loc.Tr("settings.reminders"));
+            TurnAround(Loc.Tr("settings.reminders"));
+            Assert.IsTrue(profiles.Reminders.On);
+            Assert.AreEqual(content.Balance.reminderDays.Length, device.Planned);
+            yield return Click(Loc.Tr("settings.reminders"));
+            Assert.IsFalse(profiles.Reminders.On);
+            Assert.AreEqual(0, device.Planned);
         }
 
         [UnityTest]
@@ -358,10 +484,157 @@ namespace SpaceBattle.PlayTests
             Assert.IsTrue(Shows(Loc.Tr("stats.open")), "Back returns to the same ship");
             yield return Click(Loc.Tr("common.back"));
 
-            string before = Loc.Language;
-            yield return Click(before.ToUpper());
-            Assert.AreNotEqual(before, Loc.Language);
-            Assert.IsTrue(Shows(Loc.Tr("hangar.title")), "The hangar is redrawn in the new language");
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsWorkAtOnceAndLeadBackToTheHangar()
+        {
+            yield return DismissTip("tut.hangar.title");
+            yield return ClickSettings();
+            TurnAround(Loc.Tr("settings.title"));
+
+            foreach (var (name, language) in new[] { ("English", "en"), ("Русский", "ru") })
+            {
+                yield return Click(name);
+                Assert.AreEqual(language, Loc.Language);
+                TurnAround(Loc.Tr("settings.title"));
+            }
+
+            yield return Click(Loc.Tr("settings.sound"));
+            yield return Click(Loc.Tr("settings.music"));
+            yield return Click(Loc.Tr("settings.vibration"));
+            yield return Click(Loc.Tr("settings.shake"));
+            Juice.ShakeAmount = 0f;
+            Juice.Shake(10f);
+            Assert.AreEqual(0f, Juice.ShakeAmount);
+            Assert.IsFalse(Sfx.SoundOn || Sfx.MusicOn || Haptics.On || Juice.On);
+
+            yield return Click(Loc.Tr("settings.sound"));
+            yield return Click(Loc.Tr("settings.music"));
+            yield return Click(Loc.Tr("settings.vibration"));
+            yield return Click(Loc.Tr("settings.shake"));
+            Assert.IsTrue(Sfx.SoundOn && Sfx.MusicOn && Haptics.On && Juice.On);
+            Assert.Greater(Juice.ShakeAmount, 0f, "The shake shows itself when switched on");
+
+            yield return Click(Loc.Tr("settings.saver"));
+            Assert.AreEqual(30, Application.targetFrameRate);
+            yield return Click(Loc.Tr("settings.saver"));
+            Assert.AreEqual(60, Application.targetFrameRate);
+
+            yield return Click(Loc.Tr("common.back"));
+            Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
+            yield return ClickSettings();
+            yield return Click(Loc.Tr("settings.tips"));
+            yield return DismissTip("tut.hangar.title");
+        }
+
+        [UnityTest]
+        public IEnumerator ABattleWaitsWhileTheSettingsAreOpen([Values] ScreenLayout layout)
+        {
+            Turn(layout);
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
+            {
+                root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
+                yield return null;
+            }
+            yield return null;
+            var battle = root.GetComponentInChildren<BattleView>().Battle;
+            int ticks = battle.Ticks;
+            Assert.Greater(ticks, 0);
+
+            yield return ClickSettings();
+            Assert.IsFalse(Shows(Loc.Tr("settings.tips")), "The tips would lead out of the match");
+            for (int frame = 0; frame < 20; frame++) yield return null; // two seconds of battle
+            TurnAround(Loc.Tr("settings.title"));
+            yield return Click(Loc.Tr("common.back"));
+            Assert.AreSame(battle, root.GetComponentInChildren<BattleView>().Battle, "Back leads to the same battle");
+            Assert.LessOrEqual(battle.Ticks, ticks + 10, "The battle went on without the player");
+            yield return WaitForBattleToEnd();
+        }
+
+        [UnityTest]
+        public IEnumerator SystemBackLeadsThroughTheMenuLikeTheButtons()
+        {
+            TurnAround(Loc.Tr("tut.hangar.title"));
+            yield return PressBack();
+            Assert.IsFalse(Shows(Loc.Tr("tut.tag")), "Back closes the tip first");
+            Assert.IsTrue(profiles.HasSeenTip(0));
+            Assert.AreEqual(0, timesLeft);
+
+            foreach (string button in new[] { Loc.Tr("hangar.commander"), Loc.Tr("hangar.achievements"), Loc.Tr("hangar.daily"), Loc.Tr("hangar.season", 1, 0) })
+            {
+                yield return Click(button);
+                Assert.IsFalse(Shows(Loc.Tr("hangar.title")), $"'{button}' should open a screen");
+                yield return PressBack();
+                Assert.IsTrue(Shows(Loc.Tr("hangar.title")), $"Back from '{button}'");
+            }
+            yield return ClickSettings();
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
+
+            yield return Click(Loc.Tr("ship.4.name"));
+            foreach (string button in new[] { "stats.open", "style.open", "detail.add_to_deck" })
+            {
+                yield return Click(Loc.Tr(button));
+                Assert.IsFalse(Shows(Loc.Tr("stats.open")), $"'{button}' should open a screen");
+                yield return PressBack();
+                Assert.IsTrue(Shows(Loc.Tr("stats.open")), $"Back from '{button}' returns to the ship");
+            }
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
+
+            Assert.AreEqual(0, timesLeft);
+            yield return PressBack();
+            Assert.AreEqual(1, timesLeft, "Back in the hangar leaves the app");
+            Assert.IsTrue(Shows(Loc.Tr("hangar.title")), "The player returns to the same place");
+        }
+
+        [UnityTest]
+        public IEnumerator SystemBackNeverDropsADuel()
+        {
+            yield return PressBack();
+            profiles.Profile.tutorialSeen = 15;
+            profiles.Profile.daily.activeDays = content.Balance.reminderActiveDays;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+
+            var offers = Offers();
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("settings.title")));
+            yield return PressBack();
+            CollectionAssert.AreEqual(offers, Offers(), "The same hand is waiting");
+
+            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
+            {
+                root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
+                yield return null;
+            }
+            var battle = root.GetComponentInChildren<BattleView>().Battle;
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("settings.title")));
+            int ticks = battle.Ticks;
+            for (int frame = 0; frame < 10; frame++) yield return null;
+            Assert.AreEqual(ticks, battle.Ticks, "The battle waits");
+            yield return PressBack();
+            Assert.AreSame(battle, root.GetComponentInChildren<BattleView>().Battle);
+
+            yield return WaitForBattleToEnd();
+            Assert.IsTrue(Shows(Loc.Tr("result.round_over")));
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("settings.title")));
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("result.round_over")));
+
+            yield return Click(Loc.Tr("result.next_round"));
+            yield return PlayToTheEnd();
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("reminder.ask")), "A finished duel leads to the hangar, as its button does");
+            yield return PressBack();
+            Assert.IsFalse(Shows(Loc.Tr("reminder.ask")));
+            Assert.IsFalse(profiles.Reminders.On, "Back means no");
+            Assert.AreEqual(0, timesLeft);
         }
     }
 }

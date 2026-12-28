@@ -159,6 +159,15 @@ namespace SpaceBattle.Game.UI
             return btn;
         }
 
+        /// <summary>The way to the settings: a gear on a small plate.</summary>
+        public static Button SettingsButton(Transform parent, float x, float y, float w, float h, UnityAction onClick)
+        {
+            var btn = Button(parent, x, y, w, h, MenuSprite.Panel, onClick, out var rect);
+            float size = h - 14;
+            Art(rect, (w - size) / 2, 7, size, size, MenuSprite.Settings);
+            return btn;
+        }
+
         /// <summary>
         /// Creates a UI Graphic (e.g. BattleView) with an explicit CanvasRenderer.
         /// Graphic's [RequireComponent(CanvasRenderer)] is not reliably honored by
@@ -194,10 +203,10 @@ namespace SpaceBattle.Game.UI
         }
 
         /// <summary>
-        /// Creates a vertical scroll view and returns its content RectTransform
-        /// (top-left origin, y downward). Add children at y = index * rowHeight.
+        /// Creates a scroll view, vertical unless told otherwise, and returns its content
+        /// RectTransform (top-left origin, y downward). Length is that of all the content.
         /// </summary>
-        public static RectTransform ScrollView(string name, Transform parent, float x, float y, float w, float h, float contentHeight)
+        public static RectTransform ScrollView(string name, Transform parent, float x, float y, float w, float h, float length, bool horizontal = false)
         {
             var viewport = Node(name, parent, x, y, w, h);
             var catcher = viewport.gameObject.AddComponent<Image>();
@@ -206,11 +215,13 @@ namespace SpaceBattle.Game.UI
             viewport.gameObject.AddComponent<RectMask2D>();
 
             var scroll = viewport.gameObject.AddComponent<ScrollRect>();
-            var content = Node("Content", viewport, 0, 0, w, Mathf.Max(h, contentHeight));
+            var content = horizontal
+                ? Node("Content", viewport, 0, 0, Mathf.Max(w, length), h)
+                : Node("Content", viewport, 0, 0, w, Mathf.Max(h, length));
             scroll.content = content;
             scroll.viewport = viewport;
-            scroll.horizontal = false;
-            scroll.vertical = true;
+            scroll.horizontal = horizontal;
+            scroll.vertical = !horizontal;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 35f;
             scroll.decelerationRate = 0.12f;

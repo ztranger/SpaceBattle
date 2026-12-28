@@ -3,6 +3,7 @@
     "rootNamespace": "SpaceBattle.PlayTests",
     "references": [
         "UnityEngine.TestRunner",
+        "Unity.InputSystem",
         "SpaceBattle.Core",
         "SpaceBattle.Data",
         "SpaceBattle.Meta",

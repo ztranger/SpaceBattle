@@ -42,7 +42,7 @@ namespace SpaceBattle.Meta
                     return win && Array.Exists(match.Deck, id => (int)roleOf(id) == quest.role) ? 1 : 0;
                 case DailyQuestKind.ComebackRounds: return match.ComebackRounds;
                 case DailyQuestKind.TakeUpgrades: return match.UpgradesTaken;
-                case DailyQuestKind.PlayDailyDuel: return match.DailyDuel ? 1 : 0;
+                case DailyQuestKind.PlayDailyDuel: return match.Mode == MatchMode.DailyDuel ? 1 : 0;
                 default: return 0;
             }
         }

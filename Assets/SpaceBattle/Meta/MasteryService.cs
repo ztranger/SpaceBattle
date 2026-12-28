@@ -99,7 +99,8 @@ namespace SpaceBattle.Meta
             if (item == null) return false;
             return (Of(ship).bought & Bit(id)) != 0
                 || item.masteryLevel > 0 && Level(ship) >= item.masteryLevel
-                || item.commanderLevel > 0 && profiles.CommanderLevel >= item.commanderLevel;
+                || item.commanderLevel > 0 && profiles.CommanderLevel >= item.commanderLevel
+                || item.season > 0 && profiles.Season.Has(id);
         }
 
         /// <summary>Puts an owned cosmetic on; id 0 returns the slot to stock.</summary>

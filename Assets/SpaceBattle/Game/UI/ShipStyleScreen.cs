@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 using SpaceBattle.Core.Ships;
@@ -36,8 +37,8 @@ namespace SpaceBattle.Game.UI
             Mastery(host, 48, wide ? 836 : 826, wide ? 760 : 984, mastery, ship);
 
             float x = wide ? 888 : 48;
-            Row(host, x, wide ? 136 : 1036, CosmeticSlot.Paint, "style.paint", def, mastery, tried, worn, choose);
-            Row(host, x, wide ? 434 : 1334, CosmeticSlot.Trail, "style.trail", def, mastery, tried, worn, choose);
+            Row(host, x, wide ? 136 : 1036, CosmeticSlot.Paint, "style.paint", def, mastery, profiles.Season.Look, tried, worn, choose);
+            Row(host, x, wide ? 434 : 1334, CosmeticSlot.Trail, "style.trail", def, mastery, profiles.Season.Look, tried, worn, choose);
             Offer(host, x, wide ? 736 : 1636, mastery, item, ship, profiles.Profile.cores, content.Balance, buy);
         }
 
@@ -70,24 +71,34 @@ namespace SpaceBattle.Game.UI
         }
 
         static void Row(RectTransform host, float x, float y, CosmeticSlot slot, string titleKey, ShipDefinition def, MasteryService mastery,
-            int tried, ShipSkin worn, Action<CosmeticSlot, int> choose)
+            Cosmetic season, int tried, ShipSkin worn, Action<CosmeticSlot, int> choose)
         {
             const float Gap = 10f, H = 212f, Pad = 18f;
             const int Columns = 7;
-            float w = (984 - 2 * Pad - Gap * (Columns - 1)) / Columns;
+            const float Inner = 984 - 2 * Pad;
             var panel = UiFactory.Art(host, x, y, 984, 286, MenuSprite.Panel).transform;
             UiFactory.Label(panel, Pad + 6, 8, 940, 46, Loc.Tr(titleKey), 32, Theme.Mint, true);
 
-            int column = 0;
-            int trying = tried > 0 && mastery.Get(tried).slot == slot ? tried : -1;
+            var ids = new List<int>();
             for (int id = 0; id <= mastery.CosmeticCount; id++)
+                if (id == 0 || mastery.Get(id).slot == slot && (mastery.Get(id).season == 0 || mastery.Get(id) == season || mastery.Owns(def.Id, id))) ids.Add(id);
+
+            // Usually all fit. If not, the row scrolls: a tile cut in half shows that there are more,
+            // and the chosen one is brought into view.
+            float w = ids.Count <= Columns ? (Inner - Gap * (Columns - 1)) / Columns : (Inner - Gap * Columns) / (Columns + 0.5f);
+            float length = ids.Count * (w + Gap) - Gap;
+            var row = ids.Count <= Columns ? UiFactory.Node("Row", panel, Pad, 56, Inner, H) : UiFactory.ScrollView("Row", panel, Pad, 56, Inner, H, length, true);
+
+            int trying = tried > 0 && mastery.Get(tried).slot == slot ? tried : -1;
+            int center = ids.IndexOf(trying >= 0 ? trying : mastery.EquippedId(def.Id, slot));
+            row.anchoredPosition += Vector2.left * Mathf.Clamp(center * (w + Gap) - (Inner - w) / 2, 0, Mathf.Max(0, length - Inner));
+            for (int column = 0; column < ids.Count; column++)
             {
+                int id = ids[column], chosen = id;
                 var item = mastery.Get(id);
-                if (item != null && item.slot != slot) continue;
-                int chosen = id;
                 bool equipped = mastery.EquippedId(def.Id, slot) == id, owned = mastery.Owns(def.Id, id);
                 bool lit = trying >= 0 ? trying == id : equipped;
-                UiFactory.Button(panel, Pad + column++ * (w + Gap), 56, w, H, lit ? MenuSprite.Active : MenuSprite.Panel, () => choose(slot, chosen), out var tile);
+                UiFactory.Button(row, column * (w + Gap), 0, w, H, lit ? MenuSprite.Active : MenuSprite.Panel, () => choose(slot, chosen), out var tile);
 
                 if (slot == CosmeticSlot.Paint) UiFactory.ShipIcon(tile, (w - 104) / 2, 22, 104, 104, def.Look, item);
                 else ShipPreview.Create(tile, new Vector2(w / 2, 48), 62, def.Id, def.Look, new ShipSkin(worn.Paint, item));
@@ -97,6 +108,7 @@ namespace SpaceBattle.Game.UI
                     : owned ? Loc.Tr("style.owned")
                     : item.cores > 0 ? Loc.Tr("style.price", item.cores)
                     : item.masteryLevel > 0 ? Loc.Tr("style.at_level", item.masteryLevel)
+                    : item.season > 0 ? Loc.Tr("style.at_season")
                     : Loc.Tr("style.at_commander", item.commanderLevel);
                 UiFactory.FitText(UiFactory.Label(tile, 8, 168, w - 16, 30, note, 21, equipped ? Theme.Mint : owned ? Theme.Muted : Theme.Sand, false, TextAnchor.MiddleCenter), 13);
                 if (!owned) UiFactory.Art(tile, w - 44, 10, 34, 34, MenuSprite.Lock);
@@ -119,6 +131,7 @@ namespace SpaceBattle.Game.UI
             bool affordable = item.cores > 0 && cores >= item.cores;
             string text = item.cores > 0 ? Loc.Tr("style.buy", item.cores, cores)
                 : item.masteryLevel > 0 ? Loc.Tr("style.mastery_only", item.masteryLevel)
+                : item.season > 0 ? Loc.Tr("style.season_only")
                 : Loc.Tr("style.commander_only", item.commanderLevel);
             var button = UiFactory.TextButton(host, x, y + 58, 984, 122, affordable ? MenuSprite.Launch : MenuSprite.Panel, text, 36, affordable ? Theme.Ink : Theme.Muted, affordable ? buy : null);
             button.interactable = affordable;

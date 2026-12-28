@@ -31,7 +31,7 @@ namespace SpaceBattle.Meta
         /// <summary>Starts a new day if the date has changed; true if it has.</summary>
         public bool Refresh()
         {
-            int today = (int)(now().Date.Ticks / TimeSpan.TicksPerDay);
+            int today = SeasonService.DayOf(now());
             var s = State;
             // One day back is a flight west, not a new day. Further back means the clock was
             // wrong before: start over rather than leave the player without quests for long.
@@ -93,6 +93,9 @@ namespace SpaceBattle.Meta
 
         /// <summary>The last gift of the calendar also has Cores in it.</summary>
         public Reward Gift(int day) => new Reward(balance.giftCredits[day], day == GiftDays - 1 ? balance.lastGiftCores : 0);
+
+        /// <summary>The gift of the next day with a visit, whether today's is claimed or not.</summary>
+        internal Reward NextGift => Gift(State.giftCount % GiftDays);
 
         public bool TryClaimGift()
         {

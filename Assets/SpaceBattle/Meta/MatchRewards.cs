@@ -25,5 +25,13 @@ namespace SpaceBattle.Meta
 
         public IReadOnlyList<AchievementUnlock> Achievements = Array.Empty<AchievementUnlock>();
         public int AchievementCores; // for all of them
+
+        public int SeasonPoints;
+        public int SeasonLevel;     // the last level reached in this match, 0 = none
+        public Reward SeasonReward; // for all levels reached
+        public Cosmetic SeasonLook; // null if none
+
+        public int WeekendGoal; // rewarded number of wins reached in this match, 0 = none
+        public Reward WeekendReward;
     }
 }

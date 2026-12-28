@@ -10,7 +10,9 @@ namespace SpaceBattle.Meta
     /// Owns the player's profile: load/normalize/save, unlocks, upgrades, deck
     /// edits, match rewards, and building a Core Loadout for a match. All profile
     /// mutations go through here, or through Daily for what starts anew each day, Mastery for
-    /// the ships' own progress and looks and Achievements for statistics, so persistence and validation stay consistent.
+    /// the ships' own progress and looks, Achievements for statistics, Season and Weekend for
+    /// what follows the calendar and Reminders for the player's answer about them, so persistence
+    /// and validation stay consistent.
     /// </summary>
     public sealed class ProfileService
     {
@@ -31,6 +33,9 @@ namespace SpaceBattle.Meta
         public DailyService Daily { get; }
         public MasteryService Mastery { get; }
         public AchievementService Achievements { get; }
+        public SeasonService Season { get; }
+        public WeekendService Weekend { get; }
+        public ReminderService Reminders { get; }
 
         /// <param name="now">Local time, the device clock by default.</param>
         public ProfileService(ISaveStore store, ShipDatabase db, BalanceConfig balance, Func<DateTime> now = null)
@@ -38,9 +43,13 @@ namespace SpaceBattle.Meta
             this.store = store;
             this.db = db;
             this.balance = balance;
-            Daily = new DailyService(this, db, balance, now ?? (() => DateTime.Now));
+            now = now ?? (() => DateTime.Now);
+            Daily = new DailyService(this, db, balance, now);
             Mastery = new MasteryService(this, balance);
             Achievements = new AchievementService(this, balance);
+            Season = new SeasonService(this, balance);
+            Weekend = new WeekendService(this, db, balance);
+            Reminders = new ReminderService(this, balance, now);
             Load();
         }
 
@@ -50,6 +59,7 @@ namespace SpaceBattle.Meta
                 ?? new PlayerProfile { version = ProfileMigrations.CurrentVersion };
             Normalize(profile);
             Profile = profile;
+            Season.Normalize();
             Mastery.Normalize(db.Count);
             Achievements.Normalize();
             ResolveLanguage();
@@ -186,6 +196,21 @@ namespace SpaceBattle.Meta
             Save();
         }
 
+        /// <summary>Makes the first-time tips appear again.</summary>
+        public void ForgetTips()
+        {
+            Profile.tutorialSeen = 0;
+            Save();
+        }
+
+        public bool IsOn(GameOption option) => (Profile.optionsOff & 1 << (int)option) == 0;
+
+        public void Toggle(GameOption option)
+        {
+            Profile.optionsOff ^= 1 << (int)option;
+            Save();
+        }
+
         public bool TryUpgrade(int id)
         {
             if (!IsUnlocked(id) || Profile.levels[id] >= balance.maxShipLevel) return false;
@@ -208,14 +233,25 @@ namespace SpaceBattle.Meta
 
         public Loadout BuildLoadout() => new Loadout(Profile.deck, Profile.levels);
 
-        public MatchRewards GrantMatchRewards(int outcome)
+        /// <summary>Moves the day, and with it the season and the week, to the current date.</summary>
+        public void Refresh(out bool newDay, out bool newSeason)
+        {
+            newDay = Daily.Refresh();
+            newSeason = Season.Refresh();
+            Weekend.Refresh();
+        }
+
+        /// <param name="forTrophies">False for the weekend event.</param>
+        /// <param name="ownFleet">False if the fleet was lent: the player's ships then learn nothing.</param>
+        public MatchRewards GrantMatchRewards(int outcome, bool forTrophies = true, bool ownFleet = true)
         {
             int credits = Profile.credits, trophies = Profile.trophies, peak = Profile.peakTrophies, level = CommanderLevel;
-            Economy.ApplyMatchResult(Profile, balance, outcome);
+            Economy.ApplyMatchResult(Profile, balance, outcome, forTrophies);
+            Profile.season.peak = Math.Max(Profile.season.peak, Profile.trophies);
             Profile.commanderXp += balance.commanderXpPerMatch + (outcome > 0 ? balance.commanderXpWinBonus : 0);
             var rewards = new MatchRewards();
             rewards.Credits = Profile.credits - credits;
-            Mastery.OnMatchFinished(outcome, rewards);
+            if (ownFleet) Mastery.OnMatchFinished(outcome, rewards);
             PayCommanderPath(rewards);
             Save();
 

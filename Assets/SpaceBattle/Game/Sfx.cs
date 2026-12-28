@@ -4,7 +4,7 @@ namespace SpaceBattle.Game
 {
     /// <summary>
     /// Procedural sound effects generated at runtime (no audio asset files): UI
-    /// click, explosion, and win/lose stings. Works on Android, iOS and WebGL.
+    /// click, explosion, and win/lose stings, and the background music. Works on Android, iOS and WebGL.
     /// </summary>
     public static class Sfx
     {
@@ -14,6 +14,21 @@ namespace SpaceBattle.Game
         static AudioSource music;
         static AudioClip click, shot, boom, win, lose;
         static float lastBoom, lastShot;
+        static bool musicOn = true;
+
+        public static bool SoundOn = true;
+
+        public static bool MusicOn
+        {
+            get => musicOn;
+            set
+            {
+                musicOn = value;
+                if (music == null || music.isPlaying == value) return;
+                if (value) music.Play();
+                else music.Stop();
+            }
+        }
 
         public static void Init(GameObject host)
         {
@@ -32,7 +47,7 @@ namespace SpaceBattle.Game
             music.playOnAwake = false;
             music.volume = 0.22f;
             music.clip = Ambient(12f);
-            music.Play();
+            if (musicOn) music.Play();
         }
 
         public static void Click() => Play(click, 0.5f);
@@ -56,7 +71,7 @@ namespace SpaceBattle.Game
 
         static void Play(AudioClip clip, float volume)
         {
-            if (src != null && clip != null) src.PlayOneShot(clip, volume);
+            if (SoundOn && src != null && clip != null) src.PlayOneShot(clip, volume);
         }
 
         static AudioClip Blip(float freq, float dur, float volume)

@@ -8,7 +8,7 @@ namespace SpaceBattle.Data
     /// <summary>
     /// A look for one ship: it never changes the ship's strength. The player gets it for the
     /// ship's mastery, buys it for cores, or either of the two. The Commander Path gives its
-    /// own looks to every ship at once.
+    /// own looks to every ship at once, and so does a season.
     /// </summary>
     [Serializable]
     public sealed class Cosmetic
@@ -19,8 +19,9 @@ namespace SpaceBattle.Data
         [Tooltip("Free from this mastery level, 0 = never.")] public int masteryLevel;
         [Tooltip("Price in cores, 0 = not for sale.")] public int cores;
         [Tooltip("Free for every ship from this level of the Commander Path, 0 = never.")] public int commanderLevel;
+        [Tooltip("The seasons that give it, in turn: 1, 2, 3... 0 = none. Free for every ship once won.")] public int season;
 
-        public Cosmetic(string key, CosmeticSlot slot, Color32 color, int masteryLevel, int cores, int commanderLevel = 0)
+        public Cosmetic(string key, CosmeticSlot slot, Color32 color, int masteryLevel, int cores, int commanderLevel = 0, int season = 0)
         {
             this.key = key;
             this.slot = slot;
@@ -28,6 +29,7 @@ namespace SpaceBattle.Data
             this.masteryLevel = masteryLevel;
             this.cores = cores;
             this.commanderLevel = commanderLevel;
+            this.season = season;
         }
     }
 }

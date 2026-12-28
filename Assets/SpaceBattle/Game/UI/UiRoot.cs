@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
@@ -9,12 +10,13 @@ namespace SpaceBattle.Game.UI
 {
     /// <summary>
     /// Owns the runtime canvas: picks the portrait or landscape design by the shape of the
-    /// safe area, fits it in, and applies screen shake. Screens are built inside <see cref="Host"/>.
+    /// safe area, fits it in, applies screen shake and hears the system's "back". Screens are built inside <see cref="Host"/>.
     /// </summary>
     public sealed class UiRoot : MonoBehaviour
     {
         CanvasScaler scaler;
         RectTransform safeArea;
+        InputAction back;
 
         public RectTransform Host { get; private set; }
 
@@ -22,6 +24,9 @@ namespace SpaceBattle.Game.UI
 
         /// <summary>Raised when the screen has turned and Host has its new size: redraw what is in it.</summary>
         public event Action LayoutChanged;
+
+        /// <summary>Raised on Android's back button or gesture, and on Escape: Unity passes both on as this key.</summary>
+        public event Action BackPressed;
 
         public static UiRoot Create(Transform parent)
         {
@@ -60,6 +65,17 @@ namespace SpaceBattle.Game.UI
             root.FitLayout();
             return root;
         }
+
+        void Awake()
+        {
+            // An action, because Android's back gesture presses and releases the key at once:
+            // looking at the key once a frame could miss it.
+            back = new InputAction("Back", InputActionType.Button, "<Keyboard>/escape");
+            back.performed += _ => BackPressed?.Invoke();
+            back.Enable();
+        }
+
+        void OnDestroy() => back.Dispose();
 
         void Update()
         {

@@ -55,7 +55,7 @@ namespace SpaceBattle.Game.UI
             const float Gap = 16f;
             float side = Mathf.Round(w * 0.36f);
             UiFactory.TextButton(host, x, buttons, side, 138, MenuSprite.Panel, Loc.Tr("common.to_hangar"), 34, Color.white, toHangar);
-            UiFactory.TextButton(host, x + side + Gap, buttons, w - side - Gap, 138, MenuSprite.Launch, Loc.Tr(session.IsDaily ? "result.try_again" : "result.again"), 40, Theme.Ink, again);
+            UiFactory.TextButton(host, x + side + Gap, buttons, w - side - Gap, 138, MenuSprite.Launch, Loc.Tr(session.Mode == MatchMode.DailyDuel ? "result.try_again" : "result.again"), 40, Theme.Ink, again);
         }
 
         static void Strength(Transform panel, float y, float w, MatchController m)
@@ -69,11 +69,15 @@ namespace SpaceBattle.Game.UI
             var m = session.Match;
             var p = profiles.Profile;
             float inner = w - 64;
-            string reward = session.IsDaily
-                ? Loc.Tr("result.daily_reward", session.LivesKept, session.Config.StartingLives, session.Rewards.Credits)
-                : Loc.Tr("result.reward", session.Rewards.Credits, session.Rewards.Trophies);
+            string reward;
+            switch (session.Mode)
+            {
+                case MatchMode.DailyDuel: reward = Loc.Tr("result.daily_reward", session.LivesKept, session.Config.StartingLives, session.Rewards.Credits); break;
+                case MatchMode.Weekend: reward = Loc.Tr("result.weekend_reward", session.Rewards.Credits, profiles.Weekend.Wins); break;
+                default: reward = Loc.Tr("result.reward", session.Rewards.Credits, session.Rewards.Trophies); break;
+            }
             UiFactory.FitText(UiFactory.Label(panel, 32, 26, inner, 54, reward, 34, Theme.Sand, true, TextAnchor.MiddleCenter), 20);
-            UiFactory.FitText(UiFactory.Label(panel, 32, 82, inner, 40, Loc.Tr("result.final_note", m.PlayerLives, m.RivalLives, p.credits, p.trophies), 26, Theme.Muted, false, TextAnchor.MiddleCenter), 16);
+            UiFactory.FitText(UiFactory.Label(panel, 32, 82, inner, 40, Loc.Tr("result.final_note", m.PlayerLives, m.RivalLives, p.credits, p.trophies, session.Rewards.SeasonPoints), 26, Theme.Muted, false, TextAnchor.MiddleCenter), 16);
 
             var news = News(content, session.Rewards, profiles);
             if (news.Count == 0) Strength(panel, 176, w, m);
@@ -108,6 +112,18 @@ namespace SpaceBattle.Game.UI
             if (rewards.NewLeague) news.Add((Loc.Tr("result.new_league", profiles.LeagueName), Theme.Mint, Sprite(MenuSprite.Trophy)));
             if (rewards.NewCommanderLevel > 0)
                 news.Add((Loc.Tr("result.new_level", rewards.NewCommanderLevel, profiles.CommanderBonusPercent), Theme.Mint, Sprite(MenuSprite.Commander)));
+            if (rewards.WeekendGoal > 0)
+                news.Add((Loc.Tr("result.weekend_goal", rewards.WeekendGoal, DailyText.Reward(rewards.WeekendReward)), Theme.Sand, Sprite(MenuSprite.Duel)));
+            if (rewards.SeasonLevel > 0)
+            {
+                // The last level of the track may give nothing but the look.
+                var season = rewards.SeasonReward;
+                string text = season.Credits > 0 || season.Cores > 0
+                    ? Loc.Tr("result.season_reward", rewards.SeasonLevel, DailyText.Reward(season))
+                    : Loc.Tr("result.season_level", rewards.SeasonLevel);
+                news.Add((text, Theme.Mint, Sprite(MenuSprite.Trophy)));
+            }
+            if (rewards.SeasonLook != null) news.Add((Loc.Tr("result.commander_look", CosmeticText.Full(rewards.SeasonLook)), Theme.Sand, Sprite(MenuSprite.Trophy)));
             var path = rewards.CommanderReward;
             if (path.Credits > 0 || path.Cores > 0) news.Add((Loc.Tr("result.commander_reward", DailyText.Reward(path)), Theme.Sand, Sprite(MenuSprite.Credits)));
             foreach (var look in rewards.CommanderCosmetics)
@@ -135,10 +151,16 @@ namespace SpaceBattle.Game.UI
         {
             string text;
             float ratio;
-            if (session.IsDaily)
+            if (session.Mode == MatchMode.DailyDuel)
             {
                 text = Loc.Tr("result.daily_goal", profiles.Daily.State.duelBest, session.Config.StartingLives, profiles.Daily.DuelAttemptsLeft);
                 ratio = (float)profiles.Daily.State.duelBest / session.Config.StartingLives;
+            }
+            else if (session.Mode == MatchMode.Weekend)
+            {
+                int next = profiles.Weekend.NextGoal;
+                text = next > 0 ? Loc.Tr("result.weekend_next", profiles.Weekend.Wins, next) : Loc.Tr("result.weekend_done");
+                ratio = next > 0 ? (float)profiles.Weekend.Wins / next : 1f;
             }
             else
             {

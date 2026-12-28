@@ -11,7 +11,7 @@ namespace SpaceBattle.Meta
         public int UpgradesTaken;
         public int LivesLost;
         public int[] Deck = { };
-        public bool DailyDuel;
+        public MatchMode Mode;
         public int[] Drafted;     // offers taken, by ship id
         public BattleTally Fleet; // what the ships did in battle
     }

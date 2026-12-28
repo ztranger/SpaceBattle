@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 using SpaceBattle.Core.Combat;
 using SpaceBattle.Game.View;
@@ -16,7 +17,7 @@ namespace SpaceBattle.Game.UI
         Text timer;
         Action onDone;
 
-        public static void Build(RectTransform host, ScreenLayout layout, MatchSession session, BattleRunner runner, GameContent content, Arena arena, string arenaName, Action onDone)
+        public static void Build(RectTransform host, ScreenLayout layout, MatchSession session, BattleRunner runner, GameContent content, Arena arena, string arenaName, UnityAction openSettings, Action onDone)
         {
             var m = session.Match;
             int lives = session.Config.StartingLives;
@@ -27,7 +28,8 @@ namespace SpaceBattle.Game.UI
             var field = wide ? new Rect(36, 84, 1848, 960) : new Rect(36, 150, 1008, 1480);
 
             UiFactory.Label(host, 44, 36, 620, 34, Loc.Tr("battle.tag", m.Round), 28, Theme.Mint, true);
-            UiFactory.Label(host, right - 460, 36, 460, 34, Loc.Tr("battle.arena", arenaName), 24, Theme.Muted, true, TextAnchor.MiddleRight);
+            UiFactory.SettingsButton(host, right - (wide ? 84 : 92), wide ? 4 : 36, wide ? 84 : 92, wide ? 64 : 76, openSettings);
+            UiFactory.Label(host, right - 570, 36, 460, 34, Loc.Tr("battle.arena", arenaName), 24, Theme.Muted, true, TextAnchor.MiddleRight);
             string livesText = Loc.Tr("lives", m.PlayerLives, lives, m.RivalLives, lives);
             if (wide) UiFactory.Label(host, 560, 32, 800, 40, livesText, 30, Theme.Muted, false, TextAnchor.MiddleCenter);
             else UiFactory.Label(host, 48, 78, 992, 40, livesText, 30, Theme.Muted);
@@ -67,6 +69,7 @@ namespace SpaceBattle.Game.UI
                 {
                     Sfx.Explosion();
                     Juice.Shake(7f);
+                    Haptics.Light();
                 }
             }
         }
@@ -92,6 +95,7 @@ namespace SpaceBattle.Game.UI
             if (outcome > 0) Sfx.Win();
             else if (outcome < 0) Sfx.Lose();
             Juice.Shake(28f);
+            Haptics.Heavy();
         }
     }
 }

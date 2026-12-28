@@ -106,8 +106,8 @@ namespace SpaceBattle.Meta
         /// <summary>Records a finished match and pays for every tier reached and not paid yet.</summary>
         public void OnMatchFinished(MatchStats match, MatchRewards rewards)
         {
-            // The Duel of the Day is played with lent fleets: it has an achievement of its own.
-            if (!match.DailyDuel) Record(match);
+            // Lent fleets and unusual rules would skew the statistics; the Duel of the Day has an achievement of its own.
+            if (match.Mode == MatchMode.Ranked) Record(match);
 
             var unlocked = new List<AchievementUnlock>();
             for (int i = 0; i < All.Count; i++)

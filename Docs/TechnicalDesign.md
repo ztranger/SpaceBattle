@@ -75,6 +75,7 @@ Assets/
       ShipDefinition.cs, ShipLook.cs (вид), ShipDatabase.cs, BalanceConfig.cs
       Resources/               # дефолтные ассеты, грузятся по Resources.Load
     Art/Ships/                 # спрайты кораблей: вид сверху, нос вверх, прозрачный фон
+    Art/Notifications/         # иконка уведомления Android: белая на прозрачном
     Meta/                      # asmdef: SpaceBattle.Meta
       PlayerProfile.cs, Economy.cs, ISaveStore.cs, PlayerPrefsSaveStore.cs, ProfileService.cs
     Game/                      # asmdef: SpaceBattle.Game
@@ -83,7 +84,7 @@ Assets/
       MatchSession.cs          # один матч: соперник, правила, награды (один раз)
       BattleRunner.cs          # время кадра → тики симуляции, пауза, финал; без визуала
       GameBootstrap.cs         # смоук-тест
-      Services/  (ads/iap/analytics — заглушки, позже)
+      Services/  (уведомления; ads/iap/analytics — заглушки, позже)
       UI/        UiRoot.cs (канвас, safe-area, тряска), ScreenRouter.cs (навигация), экраны
       View/      BattleView (бой), SkyView, Arena; MeshPainter и MeshLayer — рисование фигур
       Resources/ ShipSprite.shader (красная окраска врага, вспышка попадания), Fonts/ (Roboto: в WebGL нет системных шрифтов)
@@ -194,8 +195,55 @@ AppRoot → ScreenRouter → MatchSession / BattleRunner (Game)
   `DailyService` (`ProfileService.Daily`). День сменяется только в `Refresh()`, который зовёт
   `ScreenRouter`: матч, начатый до полуночи, засчитывается дню, когда он начат.
 - Время берётся с устройства и передаётся в `ProfileService` функцией, поэтому тесты
-  подставляют своё. Перевод часов вперёд не отслеживается: до таблиц лидеров и сезонов
+  подставляют своё. Перевод часов вперёд не отслеживается: до таблиц лидеров
   понадобится серверное время.
+
+### Сезоны и событие выходных
+
+- `PlayerProfile.season` (`SeasonState`) хранит текущий сезон, выигранные окраски и победы недели.
+  Правила — в `SeasonService` и `WeekendService` (`ProfileService.Season` и `Weekend`).
+- Сезон и неделя выводятся из `DailyState.day` и сменяются в `ProfileService.Refresh()` сразу
+  после дня. Итоги прошлого сезона начисляются там же, а `SeasonReport` лежит в сейве, пока игрок
+  его не прочтёт. Возврат часов назад начинает сезон заново без выплат.
+- Окраска сезона — `Cosmetic.season`: порядковый номер в чередовании. Она же даёт сезону имя.
+- `WeekendRule` меняет только поля `MatchConfig`. Ядро о событии не знает, поэтому реплеи работают
+  без изменений. Нужны строки `weekend.<key>` и `weekend.<key>.desc`.
+- Вид матча — `MatchMode` (`Ranked`, `DailyDuel`, `Weekend`).
+
+### Напоминания
+
+- `ReminderService` (`ProfileService.Reminders`) решает, кого спросить, и строит план: `Reminder` — время
+  и тема. Ответ игрока — `PlayerProfile.reminders`. Правила проверяют `ReminderServiceTests`.
+- `Game/Services/Reminders` передаёт план устройству через `INotificationService`. `AppRoot` вызывает
+  `Update()` при запуске и при каждом сворачивании и возврате: старый план снимается целиком, новый
+  начинается с завтрашнего дня.
+- Реализации: `MobileNotificationService` (Android и iOS, пакет `com.unity.mobile.notifications`) и
+  `LogNotificationService` (редактор, пишет план в лог). В WebGL сервиса нет.
+- `ProjectSettings/NotificationsSettings.asset`: запрос при запуске на iOS выключен, спрашиваем сами;
+  на Android план переживает перезагрузку; маленькая иконка `reminder`. Точное время не запрашиваем:
+  оно требует особого разрешения, а сдвиг на несколько минут не важен.
+- Класс для телефонов в редакторе не компилируется. Проверить его без сборки можно через
+  `PlayerBuildInterface.CompilePlayerScripts` для Android и iOS.
+
+### Настройки
+
+- `GameOption` — что можно выключить, `PlayerProfile.optionsOff` — битовая маска выключенного, поэтому
+  новая опция в старых сейвах включена. Язык хранится отдельно, в `lang`.
+- «Экономия заряда» — это выключенный `GameOption.Smooth`: маска хранит только выключенное.
+- `Options.Apply` раздаёт значения `Sfx`, `Haptics`, `Juice` и частоте кадров: при запуске и при каждом изменении.
+- `Haptics`: на Android — `VibrationEffect` через JNI, на iOS — `UIImpactFeedbackGenerator`
+  (`Game/Plugins/iOS/Haptics.mm`), в вебе и на ПК ничего. Разрешение `VIBRATE` добавляет в сборку
+  `Editor/VibrationPermission`.
+- `ScreenRouter.ShowSettings` возвращает на тот экран, с которого открыт. Бой при этом стоит сам: `BattleRunner`
+  двигает только экран боя.
+
+### Системная «Назад»
+
+- Unity передаёт кнопку и жест Android как клавишу Escape, в том числе с `predictiveBackSupport`. Жест
+  шлёт нажатие и отпускание сразу, поэтому `UiRoot` слушает `InputAction`, а не опрашивает клавишу раз в кадр.
+- `ScreenRouter.Show(build, back)`: каждый экран обязан сказать, куда ведёт «Назад». Открытая подсказка
+  закрывается первой.
+- `AppExit.Minimize` сворачивает игру (`moveTaskToBack`), а не закрывает: случайное нажатие ничего не стоит.
 
 ### Мастерство и облик
 
@@ -228,6 +276,7 @@ AppRoot → ScreenRouter → MatchSession / BattleRunner (Game)
 | Рендер | URP Mobile renderer | URP Mobile renderer | URP (облегчённый) |
 | Ввод | Input System (touch) | Input System (touch) | Input System (pointer) |
 | Сейв | PlayerPrefs/Cloud | PlayerPrefs/Cloud | IndexedDB (PlayerPrefs) |
+| Напоминания | Mobile Notifications | Mobile Notifications | нет |
 | Реклама | AdMob/Unity Ads | AdMob/Unity Ads | нет/веб-аналог |
 | IAP | Google Play Billing | StoreKit | нет (или веб-платёж) |
 
@@ -249,8 +298,8 @@ AppRoot → ScreenRouter → MatchSession / BattleRunner (Game)
   поля. Последующие попадания выбивают осколки брони. Симуляция по-прежнему вычитает
   весь урон из одного запаса прочности.
 - **Страница WebGL:** `Assets/WebGLTemplates/StarDraft`, холст занимает всё окно.
-- Целевой FPS 60 (fallback 30 на слабых устройствах); симуляция на фикс-тиках не зависит
-  от FPS.
+- Целевой FPS 60, с «Экономией заряда» — 30 (`Options`, `Application.targetFrameRate`). В WebGL частоту
+  задаёт браузер. Симуляция на фикс-тиках не зависит от FPS.
 
 ---
 
@@ -259,7 +308,8 @@ AppRoot → ScreenRouter → MatchSession / BattleRunner (Game)
 За интерфейсами в `Game/Services`: `IAdsService`, `IIapService`, `IAnalyticsService`,
 `IRemoteConfig`. Уже есть `IAnalyticsService`: события `day_start`, `gift_claimed`,
 `match_start`, `match_end`, `ship_unlocked`, `quest_completed`, `quest_chest_opened`, `mastery_level`,
-`commander_level`, `cosmetic_bought`, `achievement_unlocked`.
+`commander_level`, `cosmetic_bought`, `achievement_unlocked`, `season_start`, `season_level`,
+`weekend_goal`, `reminders_choice`, `option`, `language`. У `match_start` и `match_end` есть параметр `mode` — вид матча.
 `LogAnalyticsService` пишет их в лог редактора и Development-сборок; чтобы подключить SDK,
 замените реализацию в `AppRoot`. На старте — no-op/лог-реализации. Это позволяет писать игровую логику,
 не завися от конкретных SDK, и подменить их позже.
@@ -336,5 +386,46 @@ Unity, агент сможет управлять редактором (созд
 На одном устройстве замерить объём загрузки вместе со средой .NET, время до первого
 игрового кадра, память и плавность при массовом бое. По результатам решить,
 стоит ли переносить остальные экраны.
+
+## 15. Идея асинхронного PvP
+
+**Статус — отложено (28.12.2026).** Сервер пока не делаем, соперником остаётся бот. Здесь записано,
+с чего начать, когда вернёмся.
+
+**Суть.** Игрок сражается с флотом другого игрока, а тому не нужно быть в сети. Сервер хранит снимки
+флотов, бой целиком считается на устройстве. Из оставшихся идей эта, по нашей оценке, сильнее всего
+держит игроков: у соперника есть имя, ему хочется ответить.
+
+**Как это выглядит для игрока**
+- В дуэли за трофеи соперник — чужой флот с именем, лигой и окрасками. Драфт за него ведёт бот.
+- Владелец флота видит, кто и как с ним сразился, смотрит реплей и может взять реванш.
+- Трофеи меняются только у того, кто начал дуэль: проигрыш, пока тебя нет, обиден.
+- Если подходящего снимка или связи нет, соперника даёт `rivalCurve`, как сейчас.
+
+**Что хранит сервер**
+
+| Данные | Содержимое |
+|---|---|
+| Снимок флота | Колода, уровни кораблей, бонус Командора, облик, трофеи, имя, версия правил и `contentHash` |
+| Результат дуэли | `MatchReplay` и ссылка на снимок |
+| Время | Серверная дата для сезонов и таблиц лидеров |
+
+**Что уже готово:** бой повторяется по seed, `MatchReplay` хранит матч и проверяется по хешам, соперник
+приходит в матч через `RivalSetup`. Снимок можно превратить в `RivalSetup`, не меняя ядро.
+
+**Порядок работ**
+1. Проверить контрольный хеш в сборках IL2CPP и WebGL: без этого реплеи нельзя сверять.
+2. Интерфейс источника соперников: сначала локальная реализация на `rivalCurve`, затем сетевая.
+3. Просмотр реплея в игре. Сервер для него не нужен.
+4. Вход без регистрации, отправка снимка, подбор по близким трофеям.
+5. Журнал атак, реванш, таблица лидеров сезона.
+6. Проверка на сервере: прогнать `MatchReplay` тем же ядром на .NET и сверить, что флот и
+   правила игроку доступны. Сам реплей доказывает лишь то, что исход следует из входных данных.
+
+**Что решить перед началом**
+- Готовый сервис (например, Unity Gaming Services) или свой сервер на .NET с тем же ядром.
+- Правила имён и модерация, согласие на обработку данных, удаление аккаунта.
+- Как подбирать соперника на старте, пока игроков мало: какую долю дуэлей оставить боту.
+- Что делать со снимками после смены баланса: пересчитать на новые правила или выбросить.
 
 См. также: [GameDesignDocument.md](GameDesignDocument.md), [Roadmap.md](Roadmap.md).

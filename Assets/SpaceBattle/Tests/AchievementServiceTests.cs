@@ -45,7 +45,7 @@ namespace SpaceBattle.Tests
             {
                 Outcome = outcome,
                 LivesLost = livesLost,
-                DailyDuel = daily,
+                Mode = daily ? MatchMode.DailyDuel : MatchMode.Ranked,
                 Deck = profiles.Profile.deck,
                 Drafted = new int[content.Catalog.Capacity],
                 Fleet = new BattleTally(content.Catalog.Capacity)

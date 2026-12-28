@@ -24,5 +24,8 @@ namespace SpaceBattle.Meta
         public ShipProgress[] ships = { }; // by ship id
         public DailyState daily = new DailyState();
         public CareerState career = new CareerState();
+        public SeasonState season = new SeasonState();
+        public ReminderChoice reminders;
+        public int optionsOff;   // bitmask of GameOption: what the player switched off
     }
 }

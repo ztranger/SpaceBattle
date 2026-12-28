@@ -153,7 +153,7 @@ namespace SpaceBattle.Tests
             foreach (var item in balance.cosmetics)
             {
                 CollectionAssert.Contains(Loc.Keys("en"), "cosmetic." + item.key);
-                Assert.IsTrue(item.cores > 0 || item.masteryLevel > 0 || item.commanderLevel > 0, $"There is no way to get {item.key}");
+                Assert.IsTrue(item.cores > 0 || item.masteryLevel > 0 || item.commanderLevel > 0 || item.season > 0, $"There is no way to get {item.key}");
                 Assert.LessOrEqual(item.masteryLevel, balance.maxMasteryLevel, item.key);
                 Assert.LessOrEqual(item.commanderLevel, balance.maxCommanderLevel, item.key);
             }

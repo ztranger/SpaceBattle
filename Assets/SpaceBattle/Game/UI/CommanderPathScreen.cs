@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.Events;
 using SpaceBattle.Data;
-using SpaceBattle.Game.View;
 using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game.UI
@@ -63,47 +62,12 @@ namespace SpaceBattle.Game.UI
             for (int i = 0; i < count; i++)
             {
                 int level = i + 2;
-                bool paid = level <= profiles.Profile.commanderPaid;
-                var tile = UiFactory.Art(panel, Pad + i % Columns * (tileW + Gap), Top + i / Columns * (tileH + Gap), tileW, tileH,
-                    level == profiles.Profile.commanderPaid + 1 ? MenuSprite.Active : MenuSprite.Panel).rectTransform;
-                UiFactory.FitText(UiFactory.Label(tile, 4, 8, tileW - 8, 30, Loc.Tr("cmd.tile_level", level), 22, Theme.Muted, false, TextAnchor.MiddleCenter), 14);
-
                 Cosmetic look = null;
                 foreach (var item in profiles.Mastery.CommanderLooks(level)) look = item;
-                string note = paid ? Loc.Tr("daily.claimed") : look != null ? CosmeticText.Name(look) : null;
-                if (look != null) Look(tile, tileW, tileH, look, content, profiles.Profile.deck[0]);
-                else
-                {
-                    var reward = CommanderPath.RewardAt(level, b);
-                    bool cores = reward.Cores > 0;
-                    float icon = Mathf.Min(64, tileH - 80);
-                    if (cores) CoreIcon(tile, (tileW - icon) / 2, 40, icon);
-                    else UiFactory.Art(tile, (tileW - icon) / 2, 40, icon, icon, MenuSprite.Credits);
-                    note = note ?? DailyText.Reward(reward);
-                }
-                UiFactory.FitText(UiFactory.Label(tile, 7, tileH - 42, tileW - 14, 34, note, 23, paid ? Theme.Muted : Theme.Sand, true, TextAnchor.MiddleCenter), 13);
+                RewardTile.Create(panel, Pad + i % Columns * (tileW + Gap), Top + i / Columns * (tileH + Gap), tileW, tileH,
+                    Loc.Tr("cmd.tile_level", level), CommanderPath.RewardAt(level, b), look,
+                    level <= profiles.Profile.commanderPaid, level == profiles.Profile.commanderPaid + 1, content, profiles.Profile.deck[0]);
             }
-        }
-
-        static void CoreIcon(Transform parent, float x, float y, float size)
-        {
-            var orb = UiFactory.Graphic<MeshLayer>("Core", parent, x, y, size, size);
-            orb.material = ShipMaterials.Glow;
-            var center = new Vector2(size / 2, -size / 2);
-            orb.Paint = paint =>
-            {
-                paint.Glow(center, size * 0.85f, new Color32(40, 170, 255, 230));
-                paint.Glow(center, size * 0.55f, new Color32(98, 255, 231, 255));
-                paint.Glow(center, size * 0.3f, Color.white);
-            };
-        }
-
-        static void Look(RectTransform tile, float w, float h, Cosmetic item, GameContent content, int ship)
-        {
-            var look = content.Looks[ship];
-            float size = h - 86;
-            if (item.slot == CosmeticSlot.Paint) UiFactory.ShipIcon(tile, (w - size) / 2, 40, size, size, look, item);
-            else ShipPreview.Create(tile, new Vector2(w / 2, 58), 40, ship, look, new ShipSkin(null, item));
         }
     }
 }

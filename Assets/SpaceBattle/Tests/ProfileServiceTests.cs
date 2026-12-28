@@ -227,5 +227,21 @@ namespace SpaceBattle.Tests
             Assert.AreEqual(200, goal.Target);
             Assert.AreEqual(0.25f, goal.Ratio, 0.001f);
         }
+
+        [Test]
+        public void OptionsAreOnUntilSwitchedOffAndAreSaved()
+        {
+            var content = SpaceBattle.Game.GameContent.Load();
+            var saved = new InMemorySaveStore();
+            var profile = new ProfileService(saved, content.Db, content.Balance);
+            foreach (GameOption option in System.Enum.GetValues(typeof(GameOption))) Assert.IsTrue(profile.IsOn(option), option.ToString());
+            profile.Toggle(GameOption.Music);
+
+            profile = new ProfileService(saved, content.Db, content.Balance);
+            Assert.IsFalse(profile.IsOn(GameOption.Music));
+            Assert.IsTrue(profile.IsOn(GameOption.Sound));
+            profile.Toggle(GameOption.Music);
+            Assert.IsTrue(profile.IsOn(GameOption.Music));
+        }
     }
 }
