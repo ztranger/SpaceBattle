@@ -23,7 +23,7 @@ namespace SpaceBattle.Tests
         {
             content = GameContent.Load();
             var loadout = new Loadout(new[] { 1 }, new int[0]);
-            var fleet = new Fleet(loadout, content.Catalog.Capacity, 12);
+            var fleet = new Fleet(loadout, content.Catalog, 12);
             fleet.AddUnits(1, 1);
             battle = new BattleSimulator(fleet, fleet, content.Catalog, 20, 22, 0, 0, 0, 0);
         }
@@ -73,7 +73,7 @@ namespace SpaceBattle.Tests
             var enemy = battle.Ships[1];
             enemy.X = ally.X + 12 * Fixed.One;
             enemy.Y = ally.Y + 6 * Fixed.One;
-            var reserve = new ShipInstance(ShipStats.FromArchetype(content.Db.GetById(1), 1, 0, 0),
+            var reserve = new ShipInstance(ShipStats.FromArchetype(content.Db.GetById(1), 1, 0, 0, 0),
                 false, 0, ally.X - 14 * Fixed.One, enemy.Y);
             battle.Ships.Add(reserve);
             Show(wide);

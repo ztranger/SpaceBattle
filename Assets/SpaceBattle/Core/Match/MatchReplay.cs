@@ -24,7 +24,7 @@ namespace SpaceBattle.Core.Match
     public sealed class MatchReplay
     {
         /// <summary>Bump whenever Core starts to play the same inputs differently (battle, draft, bot, RNG).</summary>
-        public const int CurrentRules = 1;
+        public const int CurrentRules = 2;
 
         public int rules;
         public ulong contentHash;

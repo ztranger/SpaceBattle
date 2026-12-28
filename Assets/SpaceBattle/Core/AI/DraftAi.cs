@@ -19,9 +19,7 @@ namespace SpaceBattle.Core.AI
         const int JitterPercent = 10;
 
         // Fitted by simulating symmetric matches over the default roster. Re-check
-        // them if ship stats or draft odds change a lot.
-        const int FutureSquads = 6;
-        const int UpgradeWeightPercent = 120;
+        // it if ship stats or draft odds change a lot.
         const int RangeOffset = 12 * Fixed.One;
 
         public static int ChooseOffer(DraftOffer[] offers, Fleet own, Fleet enemy, ShipCatalog catalog,
@@ -46,25 +44,26 @@ namespace SpaceBattle.Core.AI
 
         static long Score(DraftOffer offer, Fleet own, Fleet enemy, ShipCatalog catalog, MatchConfig cfg)
         {
-            int id = offer.ShipId, count = own.Count(id), level = own.Level(id);
+            int id = offer.ShipId, count = own.Count(id), level = own.Level(id), upgrades = own.Upgrades(id);
             var ship = catalog.Get(id);
 
-            // An upgrade also lifts every ship of this class drafted later in the match,
-            // so it is credited for squads that are not there yet.
+            // An upgrade is credited only for the ships already there: simulated matches are
+            // lost more often when it also counts on the ones that may be drafted later.
             long gain = offer.Option == DraftOption.Upgrade
-                ? (count + FutureSquads * ship.SquadSize) * UnitStrength(ship) * cfg.PerLevelPercent * UpgradeWeightPercent / 100
-                : offer.Amount * UnitStrength(ship) * (100 + cfg.PerLevelPercent * (level - 1));
+                ? count * cfg.PerLevelPercent
+                : offer.Amount * (100 + cfg.PerLevelPercent * upgrades);
+            gain *= UnitStrength(ship) * (100 + cfg.PerLevelPercent * (level - 1)) / 100;
 
             return gain * MatchupPercent(ship.Role, enemy, catalog, cfg.CounterBonusPercent) / 100;
         }
 
         /// <summary>
-        /// One level-1 ship's worth. Health and damage multiply each other, range means
-        /// free shots before contact, and fast reload counts for less than it seems
-        /// because small shots arrive late.
+        /// One level-1 ship's worth. Range means free shots before contact. A fleet's strength
+        /// is its health times its damage, so what one ship adds is the square root of its own
+        /// product: three ships of 30 x 6 are worth one of 90 x 18.
         /// </summary>
         static long UnitStrength(IShipArchetype ship)
-            => (long)ship.BaseHealth * ship.BaseDamage * (RangeOffset + Fixed.FromFloat(ship.Range)) / Fixed.Sqrt((long)Math.Max(1, ship.ReloadTicks) << 20);
+            => Fixed.Sqrt((long)ship.BaseHealth * ship.BaseDamage * (RangeOffset + Fixed.FromFloat(ship.Range)) / Math.Max(1, ship.ReloadTicks));
 
         /// <summary>100 = neutral; higher when the enemy fields this role's prey, lower for its predators.</summary>
         static int MatchupPercent(ShipRole role, Fleet enemy, ShipCatalog catalog, int counterBonusPercent)

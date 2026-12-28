@@ -10,7 +10,7 @@ namespace SpaceBattle.Game.UI
     internal static class ShipDetailScreen
     {
         public static void Build(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles, int id,
-            UnityAction back, UnityAction upgrade, UnityAction addToDeck, UnityAction openStyle)
+            UnityAction back, UnityAction upgrade, UnityAction addToDeck, UnityAction openStyle, UnityAction openStats)
         {
             bool wide = layout == ScreenLayout.Landscape;
             float x = wide ? 888 : 48;
@@ -19,7 +19,7 @@ namespace SpaceBattle.Game.UI
             var p = profiles.Profile;
             int level = p.levels[id];
             bool unlocked = profiles.IsUnlocked(id);
-            var stats = ShipStats.FromArchetype(def, level, content.Balance.perLevelPercent, 0);
+            var stats = ShipStats.FromArchetype(def, level, 0, content.Balance.perLevelPercent, 0);
 
             UiFactory.TextButton(host, 40, 40, 230, 82, MenuSprite.Panel, Loc.Tr("common.back"), 30, Color.white, back);
             UiFactory.Label(host, x, wide ? 44 : 144, 984, 108, ShipText.ShipName(def), 78, Color.white, true);
@@ -28,7 +28,14 @@ namespace SpaceBattle.Game.UI
             float room = unlocked ? 110 : 0; // for the mastery strip under the ship
             if (wide) UiFactory.ShipIcon(host, 48, 152, 760, 880 - room, def.Look, paint);
             else UiFactory.ShipIcon(host, 232, 306, 616, 616 - room, def.Look, paint);
-            if (unlocked) Mastery(host, 48, wide ? 940 : 836, wide ? 760 : 984, profiles.Mastery, id, openStyle);
+            if (unlocked)
+            {
+                const float StatsW = 210f;
+                float stripY = wide ? 940 : 836, stripW = (wide ? 760 : 984) - StatsW - 12;
+                Mastery(host, 48, stripY, stripW, profiles.Mastery, id, openStyle);
+                UiFactory.Button(host, 60 + stripW, stripY, StatsW, 98, MenuSprite.Active, openStats, out var button);
+                UiFactory.FitText(UiFactory.Label(button, 14, 0, StatsW - 28, 98, Loc.Tr("stats.open"), 32, Theme.Mint, true, TextAnchor.MiddleCenter), 18);
+            }
 
             UiFactory.Art(host, x, top, 984, 494, MenuSprite.Panel);
             UiFactory.Label(host, x + 38, top + 24, 908, 60, Loc.Tr("detail.level_squad", level, content.Balance.maxShipLevel, def.SquadSize), 36, Color.white, true);
@@ -59,10 +66,10 @@ namespace SpaceBattle.Game.UI
         {
             UiFactory.Button(host, x, y, w, 98, MenuSprite.Active, open, out var strip);
             UiFactory.Art(strip, 14, 9, 80, 80, MenuSprite.Commander);
-            UiFactory.FitText(UiFactory.Label(strip, 106, 10, w - 370, 42, Loc.Tr("mastery.level", mastery.Level(id), mastery.MaxLevel), 28, Color.white, true), 18);
-            UiFactory.Bar(strip, 106, 58, w - 370, 18, mastery.Ratio(id));
-            UiFactory.FitText(UiFactory.Label(strip, w - 246, 0, 176, 98, Loc.Tr("style.open"), 32, Theme.Mint, true, TextAnchor.MiddleRight), 20);
-            UiFactory.Label(strip, w - 56, 0, 24, 98, "›", 40, Theme.Mint, true, TextAnchor.MiddleCenter);
+            UiFactory.FitText(UiFactory.Label(strip, 106, 10, w - 266, 42, Loc.Tr("mastery.level", mastery.Level(id), mastery.MaxLevel), 28, Color.white, true), 18);
+            UiFactory.Bar(strip, 106, 58, w - 266, 18, mastery.Ratio(id));
+            UiFactory.FitText(UiFactory.Label(strip, w - 150, 0, 100, 98, Loc.Tr("style.open"), 32, Theme.Mint, true, TextAnchor.MiddleRight), 20);
+            UiFactory.Label(strip, w - 44, 0, 24, 98, "›", 40, Theme.Mint, true, TextAnchor.MiddleCenter);
         }
 
         static void Stat(Transform host, float x, float y, MenuSprite icon, string label, int value)

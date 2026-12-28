@@ -9,8 +9,8 @@ namespace SpaceBattle.Meta
     /// <summary>
     /// Owns the player's profile: load/normalize/save, unlocks, upgrades, deck
     /// edits, match rewards, and building a Core Loadout for a match. All profile
-    /// mutations go through here, or through Daily for what starts anew each day and
-    /// Mastery for the ships' own progress and looks, so persistence and validation stay consistent.
+    /// mutations go through here, or through Daily for what starts anew each day, Mastery for
+    /// the ships' own progress and looks and Achievements for statistics, so persistence and validation stay consistent.
     /// </summary>
     public sealed class ProfileService
     {
@@ -30,6 +30,7 @@ namespace SpaceBattle.Meta
         public PlayerProfile Profile { get; private set; }
         public DailyService Daily { get; }
         public MasteryService Mastery { get; }
+        public AchievementService Achievements { get; }
 
         /// <param name="now">Local time, the device clock by default.</param>
         public ProfileService(ISaveStore store, ShipDatabase db, BalanceConfig balance, Func<DateTime> now = null)
@@ -39,6 +40,7 @@ namespace SpaceBattle.Meta
             this.balance = balance;
             Daily = new DailyService(this, db, balance, now ?? (() => DateTime.Now));
             Mastery = new MasteryService(this, balance);
+            Achievements = new AchievementService(this, balance);
             Load();
         }
 
@@ -49,6 +51,7 @@ namespace SpaceBattle.Meta
             Normalize(profile);
             Profile = profile;
             Mastery.Normalize(db.Count);
+            Achievements.Normalize();
             ResolveLanguage();
         }
 

@@ -23,5 +23,6 @@ namespace SpaceBattle.Meta
         public int[] levels = { 1, 1, 1, 1, 1, 1 };
         public ShipProgress[] ships = { }; // by ship id
         public DailyState daily = new DailyState();
+        public CareerState career = new CareerState();
     }
 }

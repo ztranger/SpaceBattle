@@ -45,19 +45,26 @@ namespace SpaceBattle.Game.UI
         {
             RefreshDay();
             arena = Arenas.ForTier(profiles.LeagueTier);
-            Show(() => HangarScreen.Build(host, ui.Layout, content, profiles, StartDuel, ShowShipDetail, ShowCommanderPath, ShowDaily, ToggleLanguage));
+            Show(() => HangarScreen.Build(host, ui.Layout, content, profiles, StartDuel, ShowShipDetail, ShowCommanderPath, ShowDaily, ShowAchievements, ToggleLanguage));
             ShowTip(Tutorial.Hangar, Loc.Tr("tut.hangar.title"), Loc.Tr("tut.hangar.body", profiles.Profile.deck.Length));
         }
 
         void ShowCommanderPath()
             => Show(() => CommanderPathScreen.Build(host, ui.Layout, content, profiles, ShowHangar));
 
+        void ShowAchievements()
+            => Show(() => AchievementsScreen.Build(host, ui.Layout, profiles, ShowHangar));
+
         void ShowShipDetail(int shipId)
             => Show(() => ShipDetailScreen.Build(host, ui.Layout, content, profiles, shipId,
                 back: ShowHangar,
                 upgrade: () => { profiles.TryUpgrade(shipId); ShowShipDetail(shipId); },
                 addToDeck: () => ShowReplaceSlot(shipId),
-                openStyle: () => ShowShipStyle(shipId)));
+                openStyle: () => ShowShipStyle(shipId),
+                openStats: () => ShowShipStats(shipId)));
+
+        void ShowShipStats(int shipId)
+            => Show(() => ShipStatsScreen.Build(host, ui.Layout, content, profiles, shipId, () => ShowShipDetail(shipId)));
 
         /// <param name="tried">A cosmetic the player only looks at, 0 = none.</param>
         void ShowShipStyle(int shipId, int tried = 0)
@@ -149,6 +156,8 @@ namespace SpaceBattle.Game.UI
             foreach (int id in rewards.MasteredShips) analytics?.Track("mastery_level", ("ship", id), ("level", profiles.Mastery.Level(id)));
             foreach (var quest in rewards.CompletedQuests) analytics?.Track("quest_completed", ("quest", quest.kind));
             if (rewards.ChestOpened) analytics?.Track("quest_chest_opened");
+            foreach (var unlock in rewards.Achievements)
+                analytics?.Track("achievement_unlocked", ("achievement", unlock.Achievement.key), ("tier", unlock.Tier), ("ship", unlock.Ship));
         }
 
         void ShowDraft(MatchSession session)

@@ -44,7 +44,7 @@ namespace SpaceBattle.Core.Combat
             int slot = 0;
             foreach (int id in fleet.Deck)
             {
-                var stats = ShipStats.FromArchetype(catalog.Get(id), fleet.Level(id), perLevelPercent, commanderPercent);
+                var stats = ShipStats.FromArchetype(catalog.Get(id), fleet.Level(id), fleet.Upgrades(id), perLevelPercent, commanderPercent);
                 int n = fleet.Count(id);
                 for (int k = 0; k < n; k++, slot++)
                 {

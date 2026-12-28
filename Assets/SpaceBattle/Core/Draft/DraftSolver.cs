@@ -14,15 +14,13 @@ namespace SpaceBattle.Core.Draft
     public sealed class DraftSolver
     {
         readonly ShipCatalog catalog;
-        readonly int squadLimit;
         readonly int offersPerPick;
         readonly int upgradeRollPercent;
         readonly int doubleRollPercent;
 
-        public DraftSolver(ShipCatalog catalog, int squadLimit, int offersPerPick, int upgradeRollPercent, int doubleRollPercent)
+        public DraftSolver(ShipCatalog catalog, int offersPerPick, int upgradeRollPercent, int doubleRollPercent)
         {
             this.catalog = catalog;
-            this.squadLimit = squadLimit;
             this.offersPerPick = offersPerPick;
             this.upgradeRollPercent = upgradeRollPercent;
             this.doubleRollPercent = doubleRollPercent;
@@ -46,19 +44,16 @@ namespace SpaceBattle.Core.Draft
 
         DraftOffer BuildOffer(Fleet fleet, int id, DeterministicRandom rng)
         {
-            int count = fleet.Count(id);
+            int count = fleet.Count(id), limit = fleet.Limit(id);
             int roll = rng.NextInt(100);
 
-            if (count >= squadLimit || (count > 0 && roll < upgradeRollPercent))
+            if (count >= limit || (count > 0 && roll < upgradeRollPercent))
                 return new DraftOffer(id, DraftOption.Upgrade, 1);
 
-            if (count >= 2 && count <= squadLimit / 2 && roll < upgradeRollPercent + doubleRollPercent)
+            if (count >= 2 && count <= limit / 2 && roll < upgradeRollPercent + doubleRollPercent)
                 return new DraftOffer(id, DraftOption.Double, count);
 
-            int squad = catalog.Get(id).SquadSize;
-            int add = Math.Min(squad, squadLimit - count);
-            if (add <= 0) return new DraftOffer(id, DraftOption.Upgrade, 1);
-            return new DraftOffer(id, DraftOption.Reinforce, add);
+            return new DraftOffer(id, DraftOption.Reinforce, Math.Min(catalog.Get(id).SquadSize, limit - count));
         }
 
         public static void Apply(Fleet fleet, DraftOffer offer)

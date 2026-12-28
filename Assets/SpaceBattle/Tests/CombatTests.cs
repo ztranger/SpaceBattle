@@ -21,6 +21,19 @@ namespace SpaceBattle.Tests
         }
 
         [Test]
+        public void UpgradeAndCommanderAreWorthTheSameShareAtAnyLevel()
+        {
+            var ship = new TestArchetype { BaseHealth = 1000, BaseDamage = 200 };
+            foreach (int level in new[] { 1, 5, 15 })
+            {
+                int health = ShipStats.FromArchetype(ship, level, 0, 15, 0).Health;
+                Assert.AreEqual(1000 + 150 * (level - 1), health);
+                Assert.AreEqual(health * 1.3, ShipStats.FromArchetype(ship, level, 2, 15, 0).Health, 1.0);
+                Assert.AreEqual(health * 1.28, ShipStats.FromArchetype(ship, level, 0, 15, 28).Health, 1.0);
+            }
+        }
+
+        [Test]
         public void CounterBonusIncreasesEffectiveDamage()
         {
             // Swarm beats Lance. Equal stats, long range so both fire from the start.
@@ -52,7 +65,7 @@ namespace SpaceBattle.Tests
 
         static Fleet OneUnit(ShipCatalog catalog, int id)
         {
-            var fleet = new Fleet(new Loadout(new[] { id }, new[] { 1, 1 }), catalog.Capacity, 12);
+            var fleet = new Fleet(new Loadout(new[] { id }, new[] { 1, 1 }), catalog, 12);
             fleet.AddUnits(id, 1);
             return fleet;
         }

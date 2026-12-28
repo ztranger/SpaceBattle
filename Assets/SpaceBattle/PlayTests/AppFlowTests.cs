@@ -343,8 +343,19 @@ namespace SpaceBattle.PlayTests
             CollectionAssert.AreEqual(new[] { 4, 1, 2, 3 }, profiles.Profile.deck);
             Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
 
-            yield return Click(Loc.Tr("hangar.commander_strip", 1));
+            yield return Click(Loc.Tr("hangar.commander"));
             TurnAround(Loc.Tr("cmd.title"));
+            yield return Click(Loc.Tr("common.back"));
+
+            yield return Click(Loc.Tr("hangar.achievements"));
+            TurnAround(Loc.Tr("ach.title"));
+            yield return Click(Loc.Tr("common.back"));
+
+            yield return Click(ship);
+            yield return Click(Loc.Tr("stats.open"));
+            TurnAround(Loc.Tr("stats.achievements"));
+            yield return Click(Loc.Tr("common.back"));
+            Assert.IsTrue(Shows(Loc.Tr("stats.open")), "Back returns to the same ship");
             yield return Click(Loc.Tr("common.back"));
 
             string before = Loc.Language;

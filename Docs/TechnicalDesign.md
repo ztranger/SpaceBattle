@@ -120,11 +120,13 @@ int ReloadTicks; float Range; float Speed;
 вычисляются перед боем:
 
 ```
-health = base * (1 + perLevel*(level-1)) * (1 + commanderPathBonus)
-damage = base * (1 + perLevel*(level-1)) * (1 + commanderPathBonus)
+health = base * (1 + perLevel*(level-1)) * (1 + perLevel*upgrades) * (1 + commanderPathBonus)
+damage = base * (1 + perLevel*(level-1)) * (1 + perLevel*upgrades) * (1 + commanderPathBonus)
 ```
 
-Все множители — из `BalanceConfig`.
+`upgrades` — улучшения, взятые в драфте этого матча; `Fleet` хранит их отдельно от уровня.
+Все множители — из `BalanceConfig`. Расчёт целочисленный, поэтому базовые статы держим
+крупными: при уроне 5 шаг в 15% пропадал при округлении.
 
 ### 4.3 Конфиг баланса
 
@@ -208,6 +210,15 @@ AppRoot → ScreenRouter → MatchSession / BattleRunner (Game)
   (`_Paint` в `ShipSprite.shader`), `ShipPreview` рисует летящий корабль в меню тем же
   `EngineTrail`, что и бой. Ядро боя о косметике не знает.
 
+### Статистика и достижения
+
+- `BattleTally` (Core) считает урон, сбитых и потери по событиям боя после каждого тика. Он только
+  наблюдает, поэтому не влияет ни на бой, ни на хеш. `MatchSession` передаёт его в `MatchStats`.
+- Правила — в `AchievementService` (`ProfileService.Achievements`). Статистика кораблей лежит в
+  `ShipProgress`, общая — в `PlayerProfile.career` (`CareerState`).
+- Сейв помнит, сколько ступеней выплачено, по месту достижения в массиве `BalanceConfig`, поэтому
+  новые добавляются только в конец. Нужны ещё строки `achievement.<key>` и `achievement.<key>.goal`.
+
 ---
 
 ## 8. Платформенная специфика
@@ -248,7 +259,7 @@ AppRoot → ScreenRouter → MatchSession / BattleRunner (Game)
 За интерфейсами в `Game/Services`: `IAdsService`, `IIapService`, `IAnalyticsService`,
 `IRemoteConfig`. Уже есть `IAnalyticsService`: события `day_start`, `gift_claimed`,
 `match_start`, `match_end`, `ship_unlocked`, `quest_completed`, `quest_chest_opened`, `mastery_level`,
-`commander_level`, `cosmetic_bought`.
+`commander_level`, `cosmetic_bought`, `achievement_unlocked`.
 `LogAnalyticsService` пишет их в лог редактора и Development-сборок; чтобы подключить SDK,
 замените реализацию в `AppRoot`. На старте — no-op/лог-реализации. Это позволяет писать игровую логику,
 не завися от конкретных SDK, и подменить их позже.

@@ -9,7 +9,7 @@ namespace SpaceBattle.Game.UI
     internal static class HangarScreen
     {
         public static void Build(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles,
-            UnityAction startDuel, Action<int> openShip, UnityAction openCommanderPath, UnityAction openDaily, UnityAction toggleLanguage)
+            UnityAction startDuel, Action<int> openShip, UnityAction openCommanderPath, UnityAction openDaily, UnityAction openAchievements, UnityAction toggleLanguage)
         {
             bool wide = layout == ScreenLayout.Landscape;
             float w = wide ? 852 : 984;
@@ -24,11 +24,14 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, w - 370, 168, 416, 62, Loc.Tr("hangar.league", profiles.LeagueName), 34, Theme.Sand, true, TextAnchor.MiddleRight);
 
             var daily = profiles.Daily;
-            float tileW = (w - 16) / 2;
-            Tile(host, 48, tileW, MenuSprite.Panel, MenuSprite.Commander, Loc.Tr("hangar.commander_strip", profiles.CommanderLevel),
-                Loc.Tr("hangar.commander_bonus", profiles.CommanderBonusPercent), Theme.Mint, openCommanderPath);
-            Tile(host, 64 + tileW, tileW, daily.GiftReady ? MenuSprite.Active : MenuSprite.Panel, MenuSprite.Trophy, Loc.Tr("hangar.daily"),
+            var achievements = profiles.Achievements;
+            float tileW = (w - 24) / 3;
+            Tile(host, 48, tileW, MenuSprite.Panel, MenuSprite.Commander, Loc.Tr("hangar.commander"),
+                Loc.Tr("hangar.commander_note", profiles.CommanderLevel, profiles.CommanderBonusPercent), Theme.Mint, openCommanderPath);
+            Tile(host, 60 + tileW, tileW, daily.GiftReady ? MenuSprite.Active : MenuSprite.Panel, MenuSprite.Trophy, Loc.Tr("hangar.daily"),
                 daily.GiftReady ? Loc.Tr("hangar.daily_gift") : Loc.Tr("hangar.daily_quests", daily.QuestsDone, daily.State.quests.Length), Theme.Sand, openDaily);
+            Tile(host, 72 + 2 * tileW, tileW, MenuSprite.Panel, MenuSprite.Duel, Loc.Tr("hangar.achievements"),
+                Loc.Tr("daily.progress", achievements.TiersPaid, achievements.TiersTotal), Theme.Mint, openAchievements);
 
             UiFactory.Label(host, 48, 414, w, 46, Loc.Tr("hangar.your_fleet"), 30, Theme.Mint, true, TextAnchor.MiddleCenter);
             float slotW = w / p.deck.Length;
@@ -56,10 +59,10 @@ namespace SpaceBattle.Game.UI
         static void Tile(Transform host, float x, float w, MenuSprite skin, MenuSprite icon, string title, string note, Color noteColor, UnityAction open)
         {
             UiFactory.Button(host, x, 262, w, 114, skin, open, out var tile);
-            UiFactory.Art(tile, 14, 7, 100, 100, icon);
-            UiFactory.FitText(UiFactory.Label(tile, 124, 14, w - 170, 46, title, 30, Color.white, true), 18);
-            UiFactory.FitText(UiFactory.Label(tile, 124, 58, w - 170, 40, note, 26, noteColor, true), 16);
-            UiFactory.Label(tile, w - 46, 0, 24, 114, "›", 40, noteColor, true, TextAnchor.MiddleCenter);
+            float size = Mathf.Min(80, w * 0.24f), x0 = size + 16;
+            UiFactory.Art(tile, 10, (114 - size) / 2, size, size, icon);
+            UiFactory.FitText(UiFactory.Label(tile, x0, 14, w - x0 - 12, 46, title, 30, Color.white, true), 16);
+            UiFactory.FitText(UiFactory.Label(tile, x0, 58, w - x0 - 12, 40, note, 26, noteColor, true), 14);
         }
 
         static void Balance(Transform host, float x, MenuSprite icon, int value)

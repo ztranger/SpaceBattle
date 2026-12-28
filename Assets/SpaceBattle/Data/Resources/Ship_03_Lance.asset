@@ -16,8 +16,8 @@ MonoBehaviour:
   displayName: "\u041A\u043E\u043F\u044C\u0451"
   role: 3
   squadSize: 1
-  baseHealth: 57
-  baseDamage: 23
+  baseHealth: 650
+  baseDamage: 268
   reloadTicks: 22
   range: 28
   speed: 7

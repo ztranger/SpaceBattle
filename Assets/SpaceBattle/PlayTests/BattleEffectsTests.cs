@@ -19,7 +19,7 @@ namespace SpaceBattle.PlayTests
         public void SetUp()
         {
             var content = GameContent.Load();
-            var fleet = new Fleet(new Loadout(new[] { 1 }, new int[0]), content.Catalog.Capacity, 12);
+            var fleet = new Fleet(new Loadout(new[] { 1 }, new int[0]), content.Catalog, 12);
             fleet.AddUnits(1, 1);
             battle = new BattleSimulator(fleet, fleet, content.Catalog, 20, 22, 0, 0, 0, 0);
             battle.Ships[1].Y = battle.Ships[0].Y + 12 * Fixed.One;
@@ -132,7 +132,7 @@ namespace SpaceBattle.PlayTests
             var content = GameContent.Load();
             Fleet Team(int count)
             {
-                var team = new Fleet(new Loadout(new[] { 1 }, new int[0]), content.Catalog.Capacity, 12);
+                var team = new Fleet(new Loadout(new[] { 1 }, new int[0]), content.Catalog, 12);
                 team.AddUnits(1, count);
                 return team;
             }

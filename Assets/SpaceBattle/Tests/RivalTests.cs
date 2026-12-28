@@ -66,8 +66,8 @@ namespace SpaceBattle.Tests
             var roles = new[] { ShipRole.Swarm, ShipRole.Lance, enemyRole };
             var catalog = new ShipCatalog(roles.Select((r, i) => (IShipArchetype)new TestArchetype { Id = i, Role = r }).ToList());
             var levels = new[] { 1, 1, 1 };
-            var own = new Fleet(new Loadout(new[] { 0, 1 }, levels), catalog.Capacity, 12);
-            var enemy = new Fleet(new Loadout(new[] { 2 }, levels), catalog.Capacity, 12);
+            var own = new Fleet(new Loadout(new[] { 0, 1 }, levels), catalog, 12);
+            var enemy = new Fleet(new Loadout(new[] { 2 }, levels), catalog, 12);
             enemy.AddUnits(2, 6);
             var offers = new[] { new DraftOffer(0, DraftOption.Reinforce, 1), new DraftOffer(1, DraftOption.Reinforce, 1) };
             return DraftAi.ChooseOffer(offers, own, enemy, catalog, new MatchConfig(), new DeterministicRandom(3));
@@ -114,6 +114,7 @@ namespace SpaceBattle.Tests
             var db = Resources.Load<ShipDatabase>("ShipDatabase");
             int maxCommander = CommanderPath.BonusPercent(balance.maxCommanderLevel, balance);
 
+            float power = 0f;
             Assert.IsNotEmpty(balance.rivalCurve);
             Assert.AreEqual(0, balance.rivalCurve[0].minTrophies);
             Assert.LessOrEqual(balance.upgradeRollPercent + balance.doubleRollPercent, 100);
@@ -125,6 +126,9 @@ namespace SpaceBattle.Tests
                 Assert.That(step.shipLevel, Is.InRange(1, balance.maxShipLevel), at);
                 Assert.That(step.commanderPercent, Is.InRange(0, maxCommander), at);
                 Assert.That(step.mistakePercent, Is.InRange(0, 100), at);
+                float last = power;
+                power = (100 + balance.perLevelPercent * (step.shipLevel - 1)) * (100 + step.commanderPercent);
+                Assert.GreaterOrEqual(power, last, $"{at}: more trophies must not bring a weaker rival");
                 Assert.IsNotEmpty(step.decks, at);
                 foreach (var deck in step.decks)
                 {

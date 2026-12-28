@@ -124,6 +124,7 @@ namespace SpaceBattle.Meta
         {
             int better = livesKept - State.duelBest;
             if (better <= 0) return 0;
+            if (State.duelBest == 0) profiles.Profile.career.dailyDuelWins++; // counts once a day
             State.duelBest = livesKept;
             var reward = new Reward(better * balance.dailyDuelLifeCredits);
             Pay(reward);

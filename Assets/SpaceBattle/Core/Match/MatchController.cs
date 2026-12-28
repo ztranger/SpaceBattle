@@ -53,10 +53,10 @@ namespace SpaceBattle.Core.Match
             this.rng = new DeterministicRandom(seed);
             this.catalog = catalog;
             this.cfg = cfg;
-            this.solver = new DraftSolver(catalog, cfg.SquadLimit, cfg.OffersPerPick, cfg.UpgradeRollPercent, cfg.DoubleRollPercent);
+            this.solver = new DraftSolver(catalog, cfg.OffersPerPick, cfg.UpgradeRollPercent, cfg.DoubleRollPercent);
 
-            Player = new Fleet(playerLoadout, catalog.Capacity, cfg.SquadLimit);
-            Rival = new Fleet(rivalLoadout, catalog.Capacity, cfg.SquadLimit);
+            Player = new Fleet(playerLoadout, catalog, cfg.SquadLimit);
+            Rival = new Fleet(rivalLoadout, catalog, cfg.SquadLimit);
             PlayerLives = RivalLives = cfg.StartingLives;
             BeginRound();
         }
@@ -145,6 +145,7 @@ namespace SpaceBattle.Core.Match
                 {
                     hash.Add(fleet.Count(id));
                     hash.Add(fleet.Level(id));
+                    hash.Add(fleet.Upgrades(id));
                 }
             rng.AddTo(ref hash);
             Battle?.AddTo(ref hash);

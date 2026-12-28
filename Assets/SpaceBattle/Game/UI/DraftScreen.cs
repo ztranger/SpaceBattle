@@ -61,7 +61,7 @@ namespace SpaceBattle.Game.UI
                 float mid = cardH / 2;
                 UiFactory.ShipIcon(card, 14, mid - size / 2, size, size, def.Look, session.Skins[def.Id].Paint);
                 UiFactory.Label(card, text, mid - 112, textW, 60, ShipText.ShipName(def), wide ? 42 : 50, Color.white, true);
-                UiFactory.Label(card, text, mid - 44, textW, 88, OfferText(offer), wide ? 28 : 34, Theme.Mint, true);
+                UiFactory.Label(card, text, mid - 44, textW, 88, OfferText(offer, session.Config.PerLevelPercent), wide ? 28 : 34, Theme.Mint, true);
                 UiFactory.Label(card, text, mid + 56, textW, 46, beats, wide ? 24 : 30, Theme.Sand);
             }
         }
@@ -82,11 +82,11 @@ namespace SpaceBattle.Game.UI
             return sb.Length > 0 ? sb.ToString() : "—";
         }
 
-        static string OfferText(DraftOffer offer)
+        static string OfferText(DraftOffer offer, int upgradePercent)
         {
             switch (offer.Option)
             {
-                case DraftOption.Upgrade: return Loc.Tr("offer.upgrade");
+                case DraftOption.Upgrade: return Loc.Tr("offer.upgrade", upgradePercent);
                 case DraftOption.Double: return Loc.Tr("offer.double", offer.Amount);
                 default: return Loc.Tr("offer.reinforce", offer.Amount);
             }

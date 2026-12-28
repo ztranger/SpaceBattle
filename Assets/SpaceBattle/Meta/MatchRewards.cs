@@ -22,5 +22,8 @@ namespace SpaceBattle.Meta
 
         public IReadOnlyList<DailyQuest> CompletedQuests = Array.Empty<DailyQuest>();
         public bool ChestOpened; // all quests of the day are done
+
+        public IReadOnlyList<AchievementUnlock> Achievements = Array.Empty<AchievementUnlock>();
+        public int AchievementCores; // for all of them
     }
 }

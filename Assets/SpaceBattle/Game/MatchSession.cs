@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SpaceBattle.Core.AI;
+using SpaceBattle.Core.Combat;
 using SpaceBattle.Core.Draft;
 using SpaceBattle.Core.Match;
 using SpaceBattle.Core.Model;
@@ -37,7 +38,8 @@ namespace SpaceBattle.Game
             this.profiles = profiles;
             Config = config;
             Skins = ShipSkin.All(profiles);
-            stats = new MatchStats { Deck = player.ShipIds, DailyDuel = daily };
+            int capacity = content.Catalog.Capacity;
+            stats = new MatchStats { Deck = player.ShipIds, DailyDuel = daily, Drafted = new int[capacity], Fleet = new BattleTally(capacity) };
             Match = new MatchController(seed, player, rival, content.Catalog, config);
         }
 
@@ -63,7 +65,9 @@ namespace SpaceBattle.Game
         public void Pick(int slot)
         {
             var offers = Match.Offers;
-            if (Match.Pick(slot) && offers[slot].Option == DraftOption.Upgrade) stats.UpgradesTaken++;
+            if (!Match.Pick(slot)) return;
+            stats.Drafted[offers[slot].ShipId]++;
+            if (offers[slot].Option == DraftOption.Upgrade) stats.UpgradesTaken++;
         }
 
         public void NextRound() => Match.NextRound();
@@ -74,6 +78,7 @@ namespace SpaceBattle.Game
             if (Match.Phase != MatchPhase.Battle) return;
             int previousRound = Match.LastRoundWinner;
             Match.Tick();
+            stats.Fleet.Count(Match.Battle);
             if (Match.Phase == MatchPhase.Battle) return;
 
             if (Match.LastRoundWinner > 0)
@@ -87,10 +92,12 @@ namespace SpaceBattle.Game
         void GrantRewards()
         {
             stats.Outcome = Match.Outcome;
+            stats.LivesLost = Config.StartingLives - Match.PlayerLives;
             Rewards = IsDaily
                 ? new MatchRewards { Credits = profiles.Daily.FinishDuel(LivesKept) }
                 : profiles.GrantMatchRewards(Match.Outcome);
             profiles.Daily.OnMatchFinished(stats, Rewards);
+            profiles.Achievements.OnMatchFinished(stats, Rewards);
         }
     }
 }

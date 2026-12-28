@@ -10,13 +10,13 @@ namespace SpaceBattle.Core.Match
     public sealed class MatchConfig
     {
         public int StartingLives = 4;
-        public int SquadLimit = 12;
+        public int SquadLimit = 8; // squads of one class
         public int PicksPerRound = 3;
         public int ComebackPicks = 4;
         public int OffersPerPick = 3;
         public int TicksPerSecond = 20;
         public int BattleTimeoutSeconds = 22;
-        public int PerLevelPercent = 15;
+        public int PerLevelPercent = 15; // for a ship level, and for an upgrade drafted in the match
         public int CommanderPercent = 0;      // player's Commander-Path bonus
         public int RivalCommanderPercent = 0; // opponent's bonus
         public int RivalMistakePercent = 0;   // chance that a bot pick is random

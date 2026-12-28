@@ -10,8 +10,8 @@ namespace SpaceBattle.Tests
         static BattleSimulator Battle()
         {
             var catalog = TestContent.Catalog();
-            var a = new Fleet(TestContent.Loadout(), catalog.Capacity, 12);
-            var b = new Fleet(TestContent.Loadout(), catalog.Capacity, 12);
+            var a = new Fleet(TestContent.Loadout(), catalog, 12);
+            var b = new Fleet(TestContent.Loadout(), catalog, 12);
             a.AddUnits(0, 6);
             a.AddUnits(3, 2);
             b.AddUnits(1, 4);

@@ -4,8 +4,9 @@ using SpaceBattle.Core.Numerics;
 namespace SpaceBattle.Core.Ships
 {
     /// <summary>
-    /// Final combat stats for a ship entering battle, after applying level and
-    /// Commander-Path bonuses. Health/damage scaling uses integer percentage math
+    /// Final combat stats for a ship entering battle: base x level x upgrades drafted
+    /// in the match x Commander Path. The factors multiply, so an upgrade or a Commander
+    /// level is worth the same share at ship level 1 and at the top. Integer percent math
     /// and range/speed are converted to fixed point, so the result is identical on
     /// every platform (keeps the sim deterministic).
     /// </summary>
@@ -32,11 +33,11 @@ namespace SpaceBattle.Core.Ships
             Speed = speed;
         }
 
-        public static ShipStats FromArchetype(IShipArchetype a, int level, int perLevelPercent, int commanderPercent)
+        public static ShipStats FromArchetype(IShipArchetype a, int level, int upgrades, int perLevelPercent, int commanderPercent)
         {
-            int pct = 100 + perLevelPercent * Math.Max(0, level - 1) + commanderPercent;
-            int health = Math.Max(1, a.BaseHealth * pct / 100);
-            int damage = Math.Max(1, a.BaseDamage * pct / 100);
+            long factor = (100L + perLevelPercent * Math.Max(0, level - 1)) * (100 + perLevelPercent * upgrades) * (100 + commanderPercent);
+            int health = (int)Math.Max(1, a.BaseHealth * factor / 1000000);
+            int damage = (int)Math.Max(1, a.BaseDamage * factor / 1000000);
             return new ShipStats(a.Id, a.Role, a.SquadSize, health, damage, a.ReloadTicks,
                 Fixed.FromFloat(a.Range), Fixed.FromFloat(a.Speed));
         }

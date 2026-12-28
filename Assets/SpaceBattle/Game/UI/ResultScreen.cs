@@ -120,6 +120,10 @@ namespace SpaceBattle.Game.UI
                 news.Add((Loc.Tr("result.mastery", string.Join(", ", ships)), Theme.Mint, Sprite(MenuSprite.Commander)));
             }
             if (rewards.MasteryCores > 0) news.Add((Loc.Tr("result.mastery_cores", rewards.MasteryCores), Theme.Sand, Sprite(MenuSprite.Credits)));
+            if (rewards.Achievements.Count == 1)
+                news.Add((Loc.Tr("result.achievement", AchievementText.Full(rewards.Achievements[0], content), rewards.AchievementCores), Theme.Mint, Sprite(MenuSprite.Duel)));
+            else if (rewards.Achievements.Count > 1)
+                news.Add((Loc.Tr("result.achievements", rewards.Achievements.Count, rewards.AchievementCores), Theme.Mint, Sprite(MenuSprite.Duel)));
             foreach (var quest in rewards.CompletedQuests)
                 news.Add((Loc.Tr("result.quest", DailyText.Quest(quest), content.Balance.questCredits), Color.white, Sprite(MenuSprite.Credits)));
             if (rewards.ChestOpened) news.Add((Loc.Tr("result.chest", DailyText.Reward(profiles.Daily.Chest)), Theme.Sand, Sprite(MenuSprite.Credits)));

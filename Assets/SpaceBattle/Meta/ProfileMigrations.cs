@@ -14,7 +14,8 @@ namespace SpaceBattle.Meta
         {
             p => { }, // v2 added PlayerProfile.daily: an old save starts with its defaults
             p => { }, // v3 added PlayerProfile.ships: mastery starts from zero
-            p => { }  // v4 added PlayerProfile.commanderPaid: levels reached before are paid after the next match
+            p => { }, // v4 added PlayerProfile.commanderPaid: levels reached before are paid after the next match
+            p => { }  // v5 added PlayerProfile.career and the ships' statistics: they count from zero
         };
 
         public static int CurrentVersion => Steps.Length + 1;

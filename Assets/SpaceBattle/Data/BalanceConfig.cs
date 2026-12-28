@@ -9,7 +9,8 @@ namespace SpaceBattle.Data
     {
         [Header("Match")]
         public int startingLives = 4;
-        public int squadLimit = 12;
+        [Tooltip("The most squads of one class in a formation. A squad is as many ships as one reinforcement adds.")]
+        public int squadLimit = 8;
         public int picksPerRound = 3;
         public int comebackPicks = 4;
         public int offersPerPick = 3;
@@ -19,8 +20,9 @@ namespace SpaceBattle.Data
         public int battleTimeoutSeconds = 22;
 
         [Header("Progression")]
+        [Tooltip("Hull and damage for each ship level, and for each upgrade drafted in a match.")]
         public int perLevelPercent = 15;
-        public int maxShipLevel = 5;
+        public int maxShipLevel = 15;
 
         [Header("Combat")]
         [Range(0, 200)] public int counterBonusPercent = 50; // bonus damage vs the countered role
@@ -75,6 +77,30 @@ namespace SpaceBattle.Data
             new Cosmetic("flagship", CosmeticSlot.Paint, new Color32(134, 146, 182, 255), 0, 0, 15),
         };
 
+        [Header("Achievements")]
+        [Tooltip("The player's own. Saves refer to achievements by their place here: only add to the end.")]
+        public Achievement[] achievements =
+        {
+            Goal("wins", AchievementMetric.Wins, 10, 50, 200),
+            Goal("kills", AchievementMetric.Kills, 1000, 5000, 20000),
+            Goal("trophies", AchievementMetric.Trophies, 100, 500, 1400),
+            Goal("streak", AchievementMetric.WinStreak, 3, 6, 10),
+            Goal("flawless", AchievementMetric.FlawlessWins, 1, 10, 40),
+            Goal("daily", AchievementMetric.DailyDuelWins, 3, 15, 50),
+            Goal("fleet", AchievementMetric.ShipsWithWins, 6, 9, 12),
+            Goal("days", AchievementMetric.ActiveDays, 7, 30, 100),
+        };
+        [Tooltip("Each ship has these for itself: only wins, kills and draft picks. Damage would be unfair: a few big hulls soak up more of it than many small ones. Only add to the end.")]
+        public Achievement[] shipAchievements =
+        {
+            ShipGoal("ship_wins", AchievementMetric.Wins, 5, 25, 75),
+            ShipGoal("ship_kills", AchievementMetric.Kills, 100, 600, 2000),
+            ShipGoal("ship_drafted", AchievementMetric.Drafted, 25, 150, 500),
+        };
+
+        static Achievement Goal(string key, AchievementMetric metric, params int[] targets) => new Achievement(key, metric, targets, new[] { 5, 10, 20 });
+        static Achievement ShipGoal(string key, AchievementMetric metric, params int[] targets) => new Achievement(key, metric, targets, new[] { 2, 3, 5 });
+
         [Header("Daily quests")]
         public int questCredits = 10; // for each of the three
         public int questChestCredits = 20; // for all three
@@ -93,28 +119,33 @@ namespace SpaceBattle.Data
         [Tooltip("One per day, in turn. Many seeds are decided by the fleets they deal: DailyServiceTests names those to replace.")]
         public int[] dailyDuelSeeds =
         {
-            7919, 15838, 47514, 71271, 79190, 134623, 150461, 174218, 316760, 340517, 395950, 403869,
-            554330, 578087, 586006, 593925, 601844, 625601, 649358, 673115, 696872, 704791, 752305, 799819,
-            815657, 855252, 879009, 934442, 950280, 958199, 981956, 1021551, 1045308, 1069065, 1140336, 1148255,
-            1179931, 1195769, 1227445, 1274959, 1282878, 1298716, 1314554, 1377906, 1385825, 1425420, 1433339, 1472934,
-            1496691, 1520448, 1552124, 1567962, 1615476, 1678828, 1686747, 1734261, 1742180, 1750099, 1773856, 1805532
+            1837208, 1876803, 2027264, 71271, 79190, 1908479, 150461, 174218, 316760, 1987669, 395950, 403869,
+            2003507, 578087, 2019345, 593925, 601844, 2051021, 2066859, 2082697, 2098535, 2146049, 752305, 2138130,
+            815657, 2153968, 2161887, 934442, 950280, 958199, 981956, 1021551, 2169806, 1069065, 2177725, 2185644,
+            1179931, 2209401, 2233158, 1274959, 1282878, 2241077, 2272753, 1377906, 2296510, 2312348, 1433339, 2344024,
+            2351943, 2383619, 1552124, 2423214, 1615476, 1678828, 1686747, 2454890, 2470728, 1750099, 2486566, 1821370
         };
 
         [Header("Rival difficulty curve (by current trophies, ascending)")]
         public RivalStep[] rivalCurve =
         {
             Step(0, 1, 0, 50, Deck(0, 1, 2, 3), Deck(0, 2, 3, 4), Deck(0, 1, 2, 4)),
-            Step(20, 1, 2, 40, Deck(0, 1, 4, 5), Deck(2, 3, 4, 5), Deck(0, 1, 2, 3), Deck(1, 3, 4, 5)),
-            Step(50, 2, 2, 40, Deck(0, 1, 4, 5), Deck(2, 3, 4, 5), Deck(0, 1, 2, 3), Deck(1, 3, 4, 5)),
-            Step(80, 2, 2, 40, Deck(1, 2, 5, 6), Deck(3, 4, 5, 7), Deck(0, 3, 5, 7), Deck(2, 4, 6, 7)),
-            Step(120, 3, 6, 35, Deck(1, 2, 5, 6), Deck(3, 4, 5, 7), Deck(0, 3, 5, 7), Deck(2, 4, 6, 7)),
-            Step(160, 3, 6, 30, Deck(3, 5, 7, 8), Deck(4, 5, 6, 8), Deck(5, 7, 8, 9), Deck(2, 6, 7, 9)),
-            Step(220, 3, 14, 25, Deck(5, 7, 8, 10), Deck(6, 8, 9, 10), Deck(5, 8, 9, 10), Deck(4, 7, 8, 10)),
-            Step(320, 4, 14, 25, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
-            Step(450, 5, 12, 20, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
-            Step(700, 5, 18, 15, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
-            Step(1000, 5, 24, 10, Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11)),
+            Step(20, 1, 6, 40, Deck(0, 1, 4, 5), Deck(2, 3, 4, 5), Deck(0, 1, 2, 3), Deck(1, 3, 4, 5)),
+            Step(50, 2, 6, 40, Deck(0, 1, 4, 5), Deck(2, 3, 4, 5), Deck(0, 1, 2, 3), Deck(1, 3, 4, 5)),
+            Step(80, 2, 6, 35, Deck(1, 2, 5, 6), Deck(3, 4, 5, 7), Deck(0, 3, 5, 7), Deck(2, 4, 6, 7)),
+            Step(120, 3, 0, 35, Deck(1, 2, 5, 6), Deck(3, 4, 5, 7), Deck(0, 3, 5, 7), Deck(2, 4, 6, 7)),
+            Step(160, 3, 8, 30, Deck(3, 5, 7, 8), Deck(4, 5, 6, 8), Deck(5, 7, 8, 9), Deck(2, 6, 7, 9)),
+            Step(220, 5, 2, 30, Deck(5, 7, 8, 10), Deck(6, 8, 9, 10), Deck(5, 8, 9, 10), Deck(4, 7, 8, 10)),
+            Step(320, 6, 16, 25, LateDecks),
+            Step(450, 8, 18, 25, LateDecks),
+            Step(600, 9, 26, 20, LateDecks),
+            Step(800, 11, 24, 20, LateDecks),
+            Step(1000, 13, 26, 15, LateDecks),
+            Step(1400, 14, 28, 12, LateDecks),
+            Step(2000, 15, 28, 5, LateDecks),
         };
+
+        static RivalDeck[] LateDecks => new[] { Deck(6, 8, 10, 11), Deck(7, 8, 9, 11), Deck(7, 8, 10, 11), Deck(8, 9, 10, 11), Deck(1, 5, 6, 9), Deck(0, 4, 7, 11) };
 
         static RivalStep Step(int minTrophies, int shipLevel, int commanderPercent, int mistakePercent, params RivalDeck[] decks)
             => new RivalStep { minTrophies = minTrophies, shipLevel = shipLevel, commanderPercent = commanderPercent, mistakePercent = mistakePercent, decks = decks };
