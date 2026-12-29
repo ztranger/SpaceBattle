@@ -4,6 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using SpaceBattle.Meta;
 using Random = UnityEngine.Random;
 
 namespace SpaceBattle.Game.UI
@@ -16,11 +17,23 @@ namespace SpaceBattle.Game.UI
     {
         CanvasScaler scaler;
         RectTransform safeArea;
+        Image sky;
+        AspectRatioFitter cover;
         InputAction back;
 
         public RectTransform Host { get; private set; }
 
         public ScreenLayout Layout { get; private set; }
+        internal ShipArtStyle Style { get; private set; }
+
+        internal void ApplyStyle(ShipArtStyle style)
+        {
+            Style = style;
+            var art = style == ShipArtStyle.Cartoon ? MenuSprite.Spaceport :
+                style == ShipArtStyle.Realistic ? MenuSprite.Bridge : MenuSprite.Orbit;
+            sky.sprite = UiFactory.SpriteFor(art);
+            cover.aspectRatio = sky.sprite.rect.width / sky.sprite.rect.height;
+        }
 
         /// <summary>Raised when the screen has turned and Host has its new size: redraw what is in it.</summary>
         public event Action LayoutChanged;
@@ -53,12 +66,12 @@ namespace SpaceBattle.Game.UI
             var root = go.AddComponent<UiRoot>();
             root.scaler = scaler;
             UiFactory.FullScreen("Background", go.transform, Theme.Ink);
-            var sky = UiFactory.Art(go.transform, 0, 0, 0, 0, MenuSprite.Orbit);
-            sky.rectTransform.anchorMin = sky.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            var cover = sky.gameObject.AddComponent<AspectRatioFitter>();
-            cover.aspectRatio = sky.sprite.rect.width / sky.sprite.rect.height;
-            cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-            UiFactory.FullScreen("Shade", go.transform, new Color(0.01f, 0.02f, 0.10f, 0.24f));
+            root.sky = UiFactory.Art(go.transform, 0, 0, 0, 0, MenuSprite.Orbit);
+            root.sky.rectTransform.anchorMin = root.sky.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            root.cover = root.sky.gameObject.AddComponent<AspectRatioFitter>();
+            root.ApplyStyle(ShipArtStyle.Classic);
+            root.cover.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            UiFactory.FullScreen("Shade", go.transform, new Color(0.01f, 0.03f, 0.08f, 0.76f));
             root.safeArea = UiFactory.Stretch("SafeArea", go.transform);
             var size = root.Layout.DesignSize();
             root.Host = UiFactory.Centered("Host", root.safeArea, size.x, size.y);

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Draft · Меню</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#0b1120;color:#e8effb;font:16px/1.45 "Segoe UI",sans-serif;padding:16px;max-width:1120px}
+header,nav,article{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:14px}
+h1{font-size:20px;margin:0}a{color:#8cefe4}
+label{background:#1b2944;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+input{position:absolute;opacity:0}input:checked+label{background:#87f0df;color:#101827}input:focus-visible+label,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+section{display:none;margin-top:12px}
+body:has(#s0:checked) #p0{display:block}
+body:has(#s1:checked) #p1{display:block}
+body:has(#s2:checked) #p2{display:block}
+body:has(#s3:checked) #p3{display:block}
+body:has(#s4:checked) #p4{display:block}
+article{justify-content:center;flex-wrap:nowrap;align-items:start;gap:14px}
+figure{margin:0;width:min(49%,43vh)}figcaption{text-align:center;margin-bottom:6px;color:#c5d5ef}
+img{display:block;width:100%;border-radius:8px;cursor:zoom-in}
+p{margin:10px auto 16px;max-width:82ch;text-align:center;color:#d0daec}
+@media(max-width:640px){body{padding:10px}label{padding:7px 10px}article{gap:6px}p{text-align:left;font-size:15px}}
+</style></head>
+<body>
+<header><h1>Star Draft · Меню</h1><a href="Comparison.png">Три ангара рядом</a></header>
+<nav aria-label="Сравнить экраны">
+<input type="radio" name="page" id="s0" checked><label for="s0">1. Орбита</label>
+<input type="radio" name="page" id="s1" ><label for="s1">2. Космопорт</label>
+<input type="radio" name="page" id="s2" ><label for="s2">3. Мостик</label>
+<input type="radio" name="page" id="s3" ><label for="s3">4. Драфт</label>
+<input type="radio" name="page" id="s4" ><label for="s4">5. Карточка корабля</label>
+</nav>
+<main>
+<section id="p0"><p>Состав занимает центр экрана. Внизу видна одна строка коллекции. По нажатию открывается весь список.</p><article>
+<figure><figcaption>Сейчас в Unity</figcaption><a href="Current/Hangar.png"><img src="Current/Hangar.png" alt="Текущий экран"></a></figure>
+<figure><figcaption>Концепт</figcaption><a href="01-Orbit.png"><img src="01-Orbit.png" alt="Орбита"></a></figure>
+</article></section>
+<section id="p1"><p>Корабли парят над посадочными площадками. Внизу расположены три раздела с крупными значками.</p><article>
+<figure><figcaption>Сейчас в Unity</figcaption><a href="Current/Cartoon.png"><img src="Current/Cartoon.png" alt="Текущий экран"></a></figure>
+<figure><figcaption>Концепт</figcaption><a href="02-Arcade.png"><img src="02-Arcade.png" alt="Космопорт"></a></figure>
+</article></section>
+<section id="p2"><p>В центре показан выбранный корабль. Под ним видны состав и вход в коллекцию.</p><article>
+<figure><figcaption>Сейчас в Unity</figcaption><a href="Current/Realistic.png"><img src="Current/Realistic.png" alt="Текущий экран"></a></figure>
+<figure><figcaption>Концепт</figcaption><a href="03-Bridge.png"><img src="03-Bridge.png" alt="Мостик"></a></figure>
+</article></section>
+<section id="p3"><p>Бирюзовая рамка и значок прицела выделяют «Бастион», который силён против трёх вражеских дронов.</p><article>
+<figure><figcaption>Сейчас в Unity</figcaption><a href="Current/Draft.png"><img src="Current/Draft.png" alt="Текущий экран"></a></figure>
+<figure><figcaption>Концепт</figcaption><a href="04-Draft.png"><img src="04-Draft.png" alt="Драфт"></a></figure>
+</article></section>
+<section id="p4"><p>Перед покупкой виден прирост корпуса и урона. В макете для примера указано 120 кредитов, чтобы показать активную кнопку.</p><article>
+<figure><figcaption>Сейчас в Unity</figcaption><a href="Current/Detail.png"><img src="Current/Detail.png" alt="Текущий экран"></a></figure>
+<figure><figcaption>Концепт</figcaption><a href="05-Detail.png"><img src="05-Detail.png" alt="Карточка корабля"></a></figure>
+</article></section>
+</main></body></html>

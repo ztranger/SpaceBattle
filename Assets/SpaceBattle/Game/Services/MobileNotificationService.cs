@@ -4,6 +4,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Unity.Notifications;
+#if UNITY_ANDROID
+using Unity.Notifications.Android;
+#endif
 using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game.Services
@@ -11,7 +14,9 @@ namespace SpaceBattle.Game.Services
     /// <summary>Android and iOS notifications through Unity's Mobile Notifications package.</summary>
     public sealed class MobileNotificationService : INotificationService
     {
+        const string ChannelId = "reminders";
         const string SmallIcon = "reminder"; // set in Project Settings > Mobile Notifications
+        const string LargeIcon = "spark";
 
         readonly MonoBehaviour host; // runs the wait for the player's answer
 
@@ -19,10 +24,9 @@ namespace SpaceBattle.Game.Services
         {
             this.host = host;
             var args = NotificationCenterArgs.Default;
-            args.AndroidChannelId = "reminders";
+            args.AndroidChannelId = ChannelId;
             args.AndroidChannelName = Loc.Tr("reminder.channel");
             args.AndroidChannelDescription = Loc.Tr("reminder.channel_desc");
-            args.AndroidSmallIcon = SmallIcon;
 #if UNITY_IOS
             args.PresentationOptions = NotificationPresentation.Alert | NotificationPresentation.Sound; // without Alert iOS shows no banner
 #endif
@@ -45,7 +49,19 @@ namespace SpaceBattle.Game.Services
             NotificationCenter.CancelAllScheduledNotifications();
             NotificationCenter.CancelAllDeliveredNotifications();
             foreach (var (time, title, body) in notifications)
-                NotificationCenter.ScheduleNotification(new Notification { Title = title, Text = body }, new NotificationDateTimeSchedule(time));
+            {
+                var notification = new Notification { Title = title, Text = body };
+#if UNITY_ANDROID
+                // The unified scheduler only exposes the small status-bar icon.
+                var android = (AndroidNotification)notification;
+                android.FireTime = time;
+                android.SmallIcon = SmallIcon;
+                android.LargeIcon = LargeIcon;
+                AndroidNotificationCenter.SendNotification(android, ChannelId);
+#else
+                NotificationCenter.ScheduleNotification(notification, new NotificationDateTimeSchedule(time));
+#endif
+            }
         }
     }
 }

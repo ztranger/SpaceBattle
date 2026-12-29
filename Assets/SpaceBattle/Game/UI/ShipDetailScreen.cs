@@ -20,14 +20,17 @@ namespace SpaceBattle.Game.UI
             int level = p.levels[id];
             bool unlocked = profiles.IsUnlocked(id);
             var stats = ShipStats.FromArchetype(def, level, 0, content.Balance.perLevelPercent, 0);
+            bool maxed = level >= content.Balance.maxShipLevel;
+            var next = unlocked && !maxed
+                ? ShipStats.FromArchetype(def, level + 1, 0, content.Balance.perLevelPercent, 0) : stats;
 
             UiFactory.TextButton(host, 40, 40, 230, 82, MenuSprite.Panel, Loc.Tr("common.back"), 30, Color.white, back);
             UiFactory.Label(host, x, wide ? 44 : 144, 984, 108, ShipText.ShipName(def), 78, Color.white, true);
             UiFactory.Label(host, x + 4, wide ? 152 : 252, 980, 48, ShipText.RoleName(def.Role), 36, Theme.Mint, true);
             var paint = profiles.Mastery.Equipped(id, CosmeticSlot.Paint);
             float room = unlocked ? 110 : 0; // for the mastery strip under the ship
-            if (wide) UiFactory.ShipIcon(host, 48, 152, 760, 880 - room, def.Look, paint);
-            else UiFactory.ShipIcon(host, 232, 306, 616, 616 - room, def.Look, paint);
+            if (wide) UiFactory.ShipIcon(host, 48, 152, 760, 880 - room, content.Looks[id], paint);
+            else UiFactory.ShipIcon(host, 232, 306, 616, 616 - room, content.Looks[id], paint);
             if (unlocked)
             {
                 const float StatsW = 210f;
@@ -39,8 +42,8 @@ namespace SpaceBattle.Game.UI
 
             UiFactory.Art(host, x, top, 984, 494, MenuSprite.Panel);
             UiFactory.Label(host, x + 38, top + 24, 908, 60, Loc.Tr("detail.level_squad", level, content.Balance.maxShipLevel, def.SquadSize), 36, Color.white, true);
-            Stat(host, x + 32, top + 108, MenuSprite.Hull, "detail.hull", stats.Health);
-            Stat(host, x + 344, top + 108, MenuSprite.Damage, "detail.damage", stats.Damage);
+            Stat(host, x + 32, top + 108, MenuSprite.Hull, "detail.hull", stats.Health, next.Health - stats.Health);
+            Stat(host, x + 344, top + 108, MenuSprite.Damage, "detail.damage", stats.Damage, next.Damage - stats.Damage);
             Stat(host, x + 656, top + 108, MenuSprite.Range, "detail.range", Mathf.RoundToInt(def.Range));
             UiFactory.Label(host, x + 38, top + 264, 908, 80, Loc.Tr("detail.counters", ShipText.RoleName(RoleCounters.Prey(def.Role)), ShipText.RoleName(RoleCounters.Predator(def.Role))), 28, Theme.Mint);
             UiFactory.Label(host, x + 38, top + 354, 908, 108, ShipText.ShipDescription(def), 32, Theme.Muted, false, TextAnchor.UpperLeft);
@@ -54,7 +57,6 @@ namespace SpaceBattle.Game.UI
                 return;
             }
 
-            bool maxed = level >= content.Balance.maxShipLevel;
             int cost = profiles.UpgradeCost(id);
             string upgradeText = maxed ? Loc.Tr("cmd.max") : Loc.Tr("detail.upgrade", cost, p.credits);
             Action(host, x, buttons, upgradeText, upgrade, !maxed && p.credits >= cost, MenuSprite.Launch);
@@ -72,12 +74,14 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(strip, w - 44, 0, 24, 98, "›", 40, Theme.Mint, true, TextAnchor.MiddleCenter);
         }
 
-        static void Stat(Transform host, float x, float y, MenuSprite icon, string label, int value)
+        static void Stat(Transform host, float x, float y, MenuSprite icon, string label, int value, int gain = 0)
         {
             UiFactory.Art(host, x, y, 296, 136, MenuSprite.Active);
             UiFactory.Art(host, x + 16, y + 24, 88, 88, icon);
             UiFactory.Label(host, x + 118, y + 18, 168, 40, Loc.Tr(label), 26, Theme.Muted);
-            UiFactory.Label(host, x + 118, y + 58, 168, 56, value.ToString(), 42, Color.white, true);
+            UiFactory.FitText(UiFactory.Label(host, x + 118, y + 58, gain > 0 ? 88 : 160, 56, value.ToString(), 42, Color.white, true), 22);
+            if (gain > 0)
+                UiFactory.FitText(UiFactory.Label(host, x + 208, y + 60, 74, 54, "+" + gain, 30, Theme.Mint, true), 18);
         }
 
         static void Action(RectTransform host, float x, float y, string text, UnityAction onClick, bool enabled, MenuSprite art)

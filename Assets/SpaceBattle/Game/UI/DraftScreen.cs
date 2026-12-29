@@ -1,5 +1,4 @@
 using System;
-using System.Text;
 using UnityEngine;
 using SpaceBattle.Core.Draft;
 using SpaceBattle.Core.Model;
@@ -22,24 +21,23 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, 44, 36, 900, 36, Loc.Tr("draft.tag", m.Round), 28, Theme.Mint, true);
             UiFactory.Label(host, 44, 80, 900, 72, Loc.Tr("draft.title"), 56, Color.white, true);
             UiFactory.Label(host, 48, 160, 992, 38, Loc.Tr("lives", m.PlayerLives, lives, m.RivalLives, lives), 28, Theme.Muted);
-            string scout = ScoutText(content.Catalog, m.Rival);
-            int rivalBonus = session.Config.RivalCommanderPercent;
-            string scoutText = rivalBonus > 0 ? Loc.Tr("draft.enemy_fleet_bonus", rivalBonus, scout) : Loc.Tr("draft.enemy_fleet", scout);
-            if (wide)
-            {
-                UiFactory.Art(host, 960, 58, 912, 136, MenuSprite.Panel);
-                UiFactory.Label(host, 990, 66, 852, 120, scoutText, 28, Theme.Sand, true, TextAnchor.MiddleCenter);
-            }
-            else UiFactory.Label(host, 48, 206, 984, 68, scoutText, 24, Theme.Sand, true);
+            var enemy = wide ? new Rect(960, 34, 912, 166) : new Rect(48, 222, 984, 166);
+            Scout(host, enemy, content, m.Rival, session.Config.RivalCommanderPercent);
 
-            var fleet = wide ? new Rect(56, 230, 1808, 368) : new Rect(54, 300, 972, 350);
+            var fleet = wide ? new Rect(56, 230, 1808, 368) : new Rect(54, 426, 972, 262);
             UiFactory.Art(host, fleet.x - 12, fleet.y - 12, fleet.width + 24, fleet.height + 24, MenuSprite.Panel);
             FleetPreview.Build(host, fleet.x, fleet.y, fleet.width, fleet.height, m.Player, content, session.Skins);
             UiFactory.Label(host, fleet.x + 24, fleet.y + 14, 600, 34, Loc.Tr("draft.your_formation"), 24, Theme.Mint, true);
 
-            float top = wide ? 628 : 684;
+            float top = wide ? 628 : 720;
             UiFactory.Label(host, 44, top, w, 48, Loc.Tr("draft.pick_n", m.Picks - m.PicksLeft + 1, m.Picks), 40, Color.white, true, TextAnchor.MiddleCenter);
             UiFactory.Label(host, 44, top + 52, w, 34, Loc.Tr(m.Picks > session.Config.PicksPerRound ? "draft.comeback" : "draft.one_order"), 25, Theme.Muted, false, TextAnchor.MiddleCenter);
+
+            for (int n = 0; n < m.Picks; n++)
+            {
+                float center = 44 + w / 2 + (n - (m.Picks - 1) / 2f) * 52;
+                UiFactory.Panel(host, center - 21, top + 92, 42, 6, n <= m.Picks - m.PicksLeft ? Theme.Mint : Theme.Raised);
+            }
 
             for (int i = 0; i < m.Offers.Length; i++)
             {
@@ -47,39 +45,56 @@ namespace SpaceBattle.Game.UI
                 var offer = m.Offers[i];
                 var def = content.Db.GetById(offer.ShipId);
 
-                string beats = Loc.Tr("ship.beats", ShipText.RoleName(RoleCounters.Prey(def.Role)));
+                var prey = RoleCounters.Prey(def.Role);
+                bool counters = false;
+                foreach (int id in m.Rival.Deck)
+                    if (m.Rival.Count(id) > 0 && content.Catalog.Get(id).Role == prey) counters = true;
+                string beats = Loc.Tr("ship.beats", ShipText.RoleName(prey));
 
                 const float Gap = 24f;
                 int count = m.Offers.Length;
                 float cardW = wide ? (w - Gap * (count - 1)) / count : 992;
-                float cardH = wide ? 298 : (1072 - Gap * (count - 1)) / count;
+                float cardH = wide ? 286 : (1032 - Gap * (count - 1)) / count;
                 float x = wide ? 48 + i * (cardW + Gap) : 44;
-                float y = wide ? 734 : 800 + i * (cardH + Gap);
-                UiFactory.Button(host, x, y, cardW, cardH, MenuSprite.Active, () => pick(slot), out var card);
+                float y = wide ? 746 : 840 + i * (cardH + Gap);
+                UiFactory.Button(host, x, y, cardW, cardH, counters ? MenuSprite.Active : MenuSprite.Panel, () => pick(slot), out var card);
                 float size = Mathf.Min(wide ? 178 : 280, cardH - 36);
                 float text = size + 30, textW = cardW - text - 20;
                 float mid = cardH / 2;
-                UiFactory.ShipIcon(card, 14, mid - size / 2, size, size, def.Look, session.Skins[def.Id].Paint);
+                if (counters) UiFactory.Panel(card, 4, 28, 8, cardH - 56, Theme.Mint);
+                MenuSkin.Glow(card, size / 2 + 14, mid, size, size, new Color(0.1f, 0.75f, 1, 0.36f));
+                UiFactory.ShipIcon(card, 14, mid - size / 2, size, size, content.Looks[def.Id], session.Skins[def.Id].Paint);
                 UiFactory.Label(card, text, mid - 112, textW, 60, ShipText.ShipName(def), wide ? 42 : 50, Color.white, true);
                 UiFactory.Label(card, text, mid - 44, textW, 88, OfferText(offer, session.Config.PerLevelPercent), wide ? 28 : 34, Theme.Mint, true);
-                UiFactory.Label(card, text, mid + 56, textW, 46, beats, wide ? 24 : 30, Theme.Sand);
+                UiFactory.Label(card, text, mid + 56, textW, 46, beats, wide ? 24 : 30, counters ? Theme.Sand : Theme.Muted);
             }
         }
 
-        static string ScoutText(ShipCatalog catalog, Fleet rival)
+        static void Scout(Transform host, Rect box, GameContent content, Fleet rival, int bonus)
         {
-            var byRole = new int[6];
-            for (int id = 0; id < catalog.Capacity; id++)
-                if (catalog.Has(id)) byRole[(int)catalog.Get(id).Role] += rival.Count(id);
-
-            var sb = new StringBuilder();
-            for (int r = 0; r < byRole.Length; r++)
-                if (byRole[r] > 0)
-                {
-                    if (sb.Length > 0) sb.Append("  ");
-                    sb.Append(ShipText.RoleName((ShipRole)r)).Append(" ×").Append(byRole[r]);
-                }
-            return sb.Length > 0 ? sb.ToString() : "—";
+            var row = UiFactory.Art(host, box.x, box.y, box.width, box.height, MenuSprite.Panel).transform;
+            int occupied = 0;
+            foreach (int id in rival.Deck)
+                if (rival.Count(id) > 0) occupied++;
+            string empty = occupied == 0 ? "—" : "";
+            string title = bonus > 0 ? Loc.Tr("draft.enemy_fleet_bonus", bonus, empty) : Loc.Tr("draft.enemy_fleet", empty);
+            UiFactory.Label(row, 12, 8, box.width - 24, 40, title.TrimEnd(), 26, Theme.Sand, true, TextAnchor.MiddleCenter);
+            if (occupied == 0) return;
+            float w = (box.width - 32) / occupied;
+            int slot = 0;
+            foreach (int id in rival.Deck)
+            {
+                int count = rival.Count(id);
+                if (count == 0) continue;
+                float x = 16 + slot++ * w;
+                float size = Mathf.Min(94, w * 0.38f);
+                float left = x + w / 2 - Mathf.Min(w / 2, 155);
+                UiFactory.ShipIcon(row, left, 98 - size / 2, size, size, content.Looks[id]);
+                float textWidth = x + w - left - size - 14;
+                UiFactory.FitText(UiFactory.Label(row, left + size + 8, 54, textWidth, 44,
+                    ShipText.RoleName(content.Catalog.Get(id).Role), 28, Color.white, true), 16);
+                UiFactory.Label(row, left + size + 8, 96, textWidth, 44, "×" + count, 30, Theme.Sand, true);
+            }
         }
 
         static string OfferText(DraftOffer offer, int upgradePercent)

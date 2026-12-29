@@ -4,12 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
     <meta name="theme-color" content="#09111f">
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <title>Star Draft</title>
     <style>
       html, body { margin: 0; height: 100%; background: #09111f; overflow: hidden; overscroll-behavior: none; }
       /* The canvas always fills the window; the game picks the layout by its shape. */
       #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
       #loading { position: fixed; left: 50%; top: 50%; width: min(60vw, 320px); height: 8px; transform: translate(-50%, -50%); background: #233a4e; }
+      #loading img { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); width: min(112px, 30vmin); border-radius: 22%; }
       #progress { width: 0; height: 100%; background: #72eacb; }
       #message { position: fixed; left: 0; right: 0; top: 0; padding: 12px; font: 16px sans-serif; color: #09111f; background: #ffcb85; }
       [hidden] { display: none; }
@@ -17,7 +20,10 @@
   </head>
   <body>
     <canvas id="game" tabindex="-1"></canvas>
-    <div id="loading"><div id="progress"></div></div>
+    <div id="loading">
+      <img src="apple-touch-icon.png" alt="Star Draft">
+      <div id="progress"></div>
+    </div>
     <div id="message" hidden></div>
     <script>
       const canvas = document.getElementById("game");

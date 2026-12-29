@@ -63,12 +63,13 @@ namespace SpaceBattle.PlayTests
             device = new FakeDevice();
             timesLeft = 0;
 
-            // Keys must reach the game also when the editor is in the background.
-            keyboard = InputSystem.AddDevice<Keyboard>();
+            // Without Game view focus, Input System can disable a keyboard as soon as it is added.
+            // Set the focus policy first so queued Escape events reach the game in batch mode too.
             focusBefore = InputSystem.settings.backgroundBehavior;
             editorInputBefore = InputSystem.settings.editorInputBehaviorInPlayMode;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            keyboard = InputSystem.AddDevice<Keyboard>();
 
             new ScreenRouter(ui, content, profiles, reminders: new Reminders(profiles, device), leave: () => timesLeft++).ShowHangar();
             yield return null;
@@ -78,9 +79,9 @@ namespace SpaceBattle.PlayTests
         public IEnumerator TearDown()
         {
             Time.captureDeltaTime = 0f;
+            InputSystem.RemoveDevice(keyboard);
             InputSystem.settings.backgroundBehavior = focusBefore;
             InputSystem.settings.editorInputBehaviorInPlayMode = editorInputBefore;
-            InputSystem.RemoveDevice(keyboard);
             Application.targetFrameRate = -1;
             Loc.SetLanguage(languageBefore);
             Object.Destroy(root);
@@ -145,6 +146,7 @@ namespace SpaceBattle.PlayTests
         /// <summary>The system's "back" as Android sends it: the key goes down and up within one frame.</summary>
         IEnumerator PressBack()
         {
+            Assert.IsTrue(keyboard.enabled, "Input System disabled the test keyboard before Escape could be sent.");
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
@@ -487,6 +489,53 @@ namespace SpaceBattle.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator ShipArtSelectionUpdatesTheHangar()
+        {
+            yield return DismissTip("tut.hangar.title");
+            foreach (var (key, style) in new[] { ("cartoon", ShipArtStyle.Cartoon),
+                ("realistic", ShipArtStyle.Realistic), ("classic", ShipArtStyle.Classic) })
+            {
+                yield return ClickSettings();
+                yield return Click(Loc.Tr("settings." + key));
+                TurnAround(Loc.Tr("settings.ship_art"));
+                Assert.IsTrue(Shows(Loc.Tr("settings." + key + ".theme")));
+                var panel = ui.Host.GetComponentsInChildren<Image>().First(image => image.name == "Panel" && image.hasBorder);
+                Assert.AreEqual(style + ".Panel", panel.sprite.name);
+                Assert.AreEqual(style, profiles.Profile.shipArtStyle);
+                yield return Click(Loc.Tr("common.back"));
+                TurnAround(Loc.Tr("hangar.start_duel"));
+                string backdrop = style == ShipArtStyle.Cartoon ? "Spaceport" : style == ShipArtStyle.Realistic ? "Bridge" : "Horizon";
+                Assert.IsNotNull(ui.Host.Find(backdrop));
+                var displayed = ui.Host.GetComponentsInChildren<Image>().Select(image => image.sprite).ToArray();
+                foreach (var ship in content.Db.Ships)
+                {
+                    var expected = style == ShipArtStyle.Classic ? ship.Look.sprite
+                        : Resources.Load<Sprite>($"ShipArt/{style}/{ship.Look.sprite.name}");
+                    Assert.IsTrue(expected != null && displayed.Contains(expected), $"{style}: {ship.name}");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator BridgeSelectionSurvivesRotationAndOpensTheSelectedShip()
+        {
+            yield return DismissTip("tut.hangar.title");
+            yield return ClickSettings();
+            yield return Click(Loc.Tr("settings.realistic"));
+            yield return Click(Loc.Tr("common.back"));
+            var ship = content.Db.GetById(profiles.Profile.deck[0]);
+            string name = Loc.Tr("ship." + ship.Id + ".name");
+            string slot = $"{name} ×{ship.SquadSize}";
+            yield return Click(slot);
+            TurnAround(name.ToUpperInvariant());
+            yield return Click(slot);
+            Assert.IsTrue(Shows(name));
+            Assert.IsTrue(Shows(Loc.Tr("stats.open")));
+            yield return PressBack();
+            Assert.IsTrue(Shows(name.ToUpperInvariant()));
+        }
+
+        [UnityTest]
         public IEnumerator SettingsWorkAtOnceAndLeadBackToTheHangar()
         {
             yield return DismissTip("tut.hangar.title");
@@ -547,10 +596,15 @@ namespace SpaceBattle.PlayTests
 
             yield return ClickSettings();
             Assert.IsFalse(Shows(Loc.Tr("settings.tips")), "The tips would lead out of the match");
+            yield return Click(Loc.Tr("settings.cartoon"));
             for (int frame = 0; frame < 20; frame++) yield return null; // two seconds of battle
             TurnAround(Loc.Tr("settings.title"));
             yield return Click(Loc.Tr("common.back"));
             Assert.AreSame(battle, root.GetComponentInChildren<BattleView>().Battle, "Back leads to the same battle");
+            var ships = root.GetComponentInChildren<BattleView>().GetComponentsInChildren<Image>().Where(i => i.name == "Ship").ToArray();
+            Assert.IsNotEmpty(ships);
+            foreach (var image in ships)
+                Assert.AreSame(Resources.Load<Sprite>("ShipArt/Cartoon/" + image.sprite.name), image.sprite);
             Assert.LessOrEqual(battle.Ticks, ticks + 10, "The battle went on without the player");
             yield return WaitForBattleToEnd();
         }

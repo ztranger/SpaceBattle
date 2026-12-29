@@ -18,7 +18,8 @@ namespace SpaceBattle.Meta
             p => { }, // v5 added PlayerProfile.career and the ships' statistics: they count from zero
             p => { }, // v6 added PlayerProfile.season: the current one starts with the trophies as they are
             p => { }, // v7 added PlayerProfile.reminders: the player has not been asked yet
-            p => { }  // v8 added PlayerProfile.optionsOff: everything is on
+            p => { }, // v8 added PlayerProfile.optionsOff: everything is on
+            p => p.shipArtStyle = ShipArtStyle.Classic // v9 keeps the original fleet on existing saves
         };
 
         public static int CurrentVersion => Steps.Length + 1;

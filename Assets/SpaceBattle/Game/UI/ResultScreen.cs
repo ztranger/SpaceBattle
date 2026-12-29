@@ -107,7 +107,7 @@ namespace SpaceBattle.Game.UI
             foreach (int id in rewards.NewShips)
             {
                 var ship = content.Db.GetById(id);
-                news.Add((Loc.Tr("result.new_ship", ShipText.ShipName(ship)), Theme.Mint, (parent, x, y, size) => UiFactory.ShipIcon(parent, x, y, size, size, ship.Look)));
+                news.Add((Loc.Tr("result.new_ship", ShipText.ShipName(ship)), Theme.Mint, (parent, x, y, size) => UiFactory.ShipIcon(parent, x, y, size, size, content.Looks[ship.Id])));
             }
             if (rewards.NewLeague) news.Add((Loc.Tr("result.new_league", profiles.LeagueName), Theme.Mint, Sprite(MenuSprite.Trophy)));
             if (rewards.NewCommanderLevel > 0)

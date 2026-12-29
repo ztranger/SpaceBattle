@@ -31,6 +31,7 @@ namespace SpaceBattle.Game.UI
         Action tip;    // draws the open tip, null if there is none
         UnityAction closeTip;
         float scroll = 1f; // where the list was before the last redraw, 1 is the top
+        int featuredShip = 3; // Lance, when present in the deck
 
         public ScreenRouter(UiRoot ui, GameContent content, ProfileService profiles, IAnalyticsService analytics = null, Reminders reminders = null, Action leave = null)
         {
@@ -40,6 +41,7 @@ namespace SpaceBattle.Game.UI
             ui.BackPressed += Back;
             this.content = content;
             this.profiles = profiles;
+            ApplyStyle();
             this.analytics = analytics;
             this.reminders = reminders;
             this.leave = leave;
@@ -51,7 +53,9 @@ namespace SpaceBattle.Game.UI
         {
             RefreshDay();
             arena = Arenas.ForTier(profiles.LeagueTier);
-            Show(() => HangarScreen.Build(host, ui.Layout, content, profiles, StartDuel, ShowShipDetail, ShowCommanderPath, ShowDaily, ShowAchievements, ShowSeason, () => ShowSettings(false)), leave);
+            Show(() => HangarScreen.Build(host, ui.Layout, content, profiles, StartDuel, ShowShipDetail, ShowCommanderPath,
+                ShowDaily, ShowAchievements, ShowSeason, () => ShowSettings(false), featuredShip,
+                id => { featuredShip = id; Redraw(); }), leave);
             if (!ShowTip(Tutorial.Hangar, Loc.Tr("tut.hangar.title"), Loc.Tr("tut.hangar.body", profiles.Profile.deck.Length))) ShowSeasonReport();
         }
 
@@ -131,7 +135,7 @@ namespace SpaceBattle.Game.UI
         {
             var (from, fromBack) = (screen, back);
             Action leaveSettings = inMatch ? () => Show(from, fromBack) : (Action)ShowHangar;
-            Show(() => SettingsScreen.Build(host, ui.Layout, profiles, SetLanguage, ToggleOption,
+            Show(() => SettingsScreen.Build(host, ui.Layout, content, profiles, SetLanguage, SetShipArtStyle, ToggleOption,
                 toggleReminders: reminders == null ? null : (UnityAction)ToggleReminders,
                 replayTips: inMatch ? null : (UnityAction)ReplayTips,
                 back: () => leaveSettings()), leaveSettings);
@@ -142,6 +146,21 @@ namespace SpaceBattle.Game.UI
             profiles.SetLanguage(language);
             analytics?.Track("language", ("language", language));
             Redraw();
+        }
+
+        void SetShipArtStyle(ShipArtStyle style)
+        {
+            if (profiles.Profile.shipArtStyle == style) return;
+            profiles.SetShipArtStyle(style);
+            ApplyStyle();
+            Redraw();
+        }
+
+        void ApplyStyle()
+        {
+            var style = profiles.Profile.shipArtStyle;
+            content.SetShipArtStyle(style);
+            ui.ApplyStyle(style);
         }
 
         void ToggleOption(GameOption option)

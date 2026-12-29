@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using SpaceBattle.Core.Ships;
 using SpaceBattle.Data;
+using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game
 {
-    /// <summary>Read-only game data shared by the whole app: roster, balance and the Core catalog.</summary>
+    /// <summary>Shared game data and the current presentation of the roster.</summary>
     public sealed class GameContent
     {
         public ShipDatabase Db { get; }
@@ -13,7 +14,8 @@ namespace SpaceBattle.Game
         public ShipCatalog Catalog { get; }
 
         /// <summary>Ship visuals, indexed by archetype id.</summary>
-        public IReadOnlyList<ShipLook> Looks { get; }
+        readonly ShipLook[] looks;
+        public IReadOnlyList<ShipLook> Looks => looks;
 
         public GameContent(ShipDatabase db, BalanceConfig balance)
         {
@@ -21,10 +23,26 @@ namespace SpaceBattle.Game
             Balance = balance;
             Catalog = db.BuildCatalog();
 
-            var looks = new ShipLook[Catalog.Capacity];
-            foreach (var ship in db.Ships)
-                if (ship != null) looks[ship.Id] = ship.Look;
-            Looks = looks;
+            looks = new ShipLook[Catalog.Capacity];
+            SetShipArtStyle(ShipArtStyle.Classic);
+        }
+
+        public void SetShipArtStyle(ShipArtStyle style)
+        {
+            foreach (var ship in Db.Ships)
+                if (ship != null) looks[ship.Id] = LookFor(ship, style);
+        }
+
+        // ShipLook is a value type. Leave the shared definition and any equipped cosmetics intact.
+        internal static ShipLook LookFor(ShipDefinition ship, ShipArtStyle style)
+        {
+            var look = ship.Look;
+            if (style != ShipArtStyle.Classic && look.sprite != null)
+            {
+                var sprite = Resources.Load<Sprite>($"ShipArt/{style}/{look.sprite.name}");
+                if (sprite != null) look.sprite = sprite;
+            }
+            return look;
         }
 
         /// <summary>Loads the generated assets; null if they are missing.</summary>

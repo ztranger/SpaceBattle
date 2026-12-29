@@ -127,8 +127,16 @@ namespace SpaceBattle.Meta
             Save();
         }
 
+        public void SetShipArtStyle(ShipArtStyle style)
+        {
+            if (!Enum.IsDefined(typeof(ShipArtStyle), style) || Profile.shipArtStyle == style) return;
+            Profile.shipArtStyle = style;
+            Save();
+        }
+
         void Normalize(PlayerProfile p)
         {
+            if (!Enum.IsDefined(typeof(ShipArtStyle), p.shipArtStyle)) p.shipArtStyle = ShipArtStyle.Classic;
             p.credits = Math.Max(0, p.credits);
             p.trophies = Math.Max(0, p.trophies);
             p.peakTrophies = Math.Max(p.peakTrophies, p.trophies);

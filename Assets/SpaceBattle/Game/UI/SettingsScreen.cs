@@ -9,11 +9,18 @@ namespace SpaceBattle.Game.UI
     internal static class SettingsScreen
     {
         static readonly (string code, string name)[] Languages = { ("ru", "Русский"), ("en", "English") };
+        static readonly (ShipArtStyle style, string key)[] Styles =
+        {
+            (ShipArtStyle.Classic, "settings.classic"),
+            (ShipArtStyle.Cartoon, "settings.cartoon"),
+            (ShipArtStyle.Realistic, "settings.realistic")
+        };
 
         /// <param name="toggleReminders">Null where the device cannot remind.</param>
         /// <param name="replayTips">Null in a match: the tips start from the hangar.</param>
-        public static void Build(RectTransform host, ScreenLayout layout, ProfileService profiles,
-            Action<string> setLanguage, Action<GameOption> toggle, UnityAction toggleReminders, UnityAction replayTips, UnityAction back)
+        public static void Build(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles,
+            Action<string> setLanguage, Action<ShipArtStyle> setStyle, Action<GameOption> toggle,
+            UnityAction toggleReminders, UnityAction replayTips, UnityAction back)
         {
             // Portrait: one column. Landscape: two.
             bool wide = layout == ScreenLayout.Landscape;
@@ -50,6 +57,23 @@ namespace SpaceBattle.Game.UI
                 bool on = profiles.Language == code;
                 UiFactory.TextButton(language, w - 28 - (Languages.Length - i) * 220 + 12, (h - 84) / 2, 208, 84, on ? MenuSprite.Active : MenuSprite.Panel,
                     Languages[i].name, 30, on ? Theme.Mint : Theme.Muted, () => setLanguage(code));
+            }
+
+            var art = Next();
+            var styles = UiFactory.Art(host, art.x, art.y, w, h, MenuSprite.Panel).transform;
+            Texts(styles, w - 650, h, Loc.Tr("settings.ship_art"), Loc.Tr("settings.theme"));
+            var sample = content.Db.GetById(3) ?? content.Db.Ships[0]; // Lance, shown in all three styles
+            for (int i = 0; i < Styles.Length; i++)
+            {
+                var (style, key) = Styles[i];
+                bool selected = profiles.Profile.shipArtStyle == style;
+                UiFactory.Button(styles, w - 28 - (Styles.Length - i) * 196 + 10, (h - 112) / 2, 186, 112,
+                    selected ? MenuSprite.Active : MenuSprite.Panel, () => setStyle(style), out var tile);
+                UiFactory.ShipIcon(tile, 67, 6, 52, 52, GameContent.LookFor(sample, style));
+                UiFactory.FitText(UiFactory.Label(tile, 12, 56, 162, 26, Loc.Tr(key + ".theme"), 24,
+                    selected ? Theme.Mint : Color.white, true, TextAnchor.MiddleCenter), 19);
+                UiFactory.FitText(UiFactory.Label(tile, 12, 81, 162, 22, Loc.Tr(key), 19,
+                    Theme.Muted, false, TextAnchor.MiddleCenter), 16);
             }
 
             Option("settings.sound", GameOption.Sound);

@@ -121,7 +121,7 @@ namespace SpaceBattle.Game.UI
             for (int i = 0; i < fleet.ShipIds.Length; i++)
             {
                 var def = content.Db.GetById(fleet.ShipIds[i]);
-                UiFactory.ShipIcon(panel, x + step * i + (step - size) / 2, y + 42, size, size, def.Look, owner?.Mastery.Equipped(def.Id, CosmeticSlot.Paint));
+                UiFactory.ShipIcon(panel, x + step * i + (step - size) / 2, y + 42, size, size, content.Looks[def.Id], owner?.Mastery.Equipped(def.Id, CosmeticSlot.Paint));
                 var name = UiFactory.Label(panel, x + step * i + 2, y + 44 + size, step - 4, 30, ShipText.ShipName(def), 22, Theme.Muted, false, TextAnchor.MiddleCenter);
                 UiFactory.FitText(name, 14);
             }

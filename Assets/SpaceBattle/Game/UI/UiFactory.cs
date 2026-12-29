@@ -4,6 +4,7 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 using SpaceBattle.Data;
 using SpaceBattle.Game.View;
+using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game.UI
 {
@@ -107,18 +108,27 @@ namespace SpaceBattle.Game.UI
 
         static readonly Dictionary<MenuSprite, Sprite> sprites = new Dictionary<MenuSprite, Sprite>();
 
+        internal static Sprite SpriteFor(MenuSprite art)
+        {
+            if (!sprites.TryGetValue(art, out var sprite) || sprite == null)
+                sprites[art] = sprite = Resources.Load<Sprite>("Menu/" + art);
+            return sprite;
+        }
+
         public static Image Art(Transform parent, float x, float y, float w, float h, MenuSprite art)
         {
             var image = Graphic<Image>(art.ToString(), parent, x, y, w, h);
-            if (!sprites.TryGetValue(art, out var sprite) || sprite == null)
-                sprites[art] = sprite = Resources.Load<Sprite>("Menu/" + art);
+            bool surface = art == MenuSprite.Launch || art == MenuSprite.Confirm ||
+                art == MenuSprite.Panel || art == MenuSprite.Active;
+            var style = surface ? parent.GetComponentInParent<UiRoot>()?.Style ?? ShipArtStyle.Classic : ShipArtStyle.Classic;
+            var sprite = surface ? MenuSkin.Surface(style, art) : SpriteFor(art);
             image.sprite = sprite;
             if (sprite != null && sprite.border != Vector4.zero)
             {
                 image.type = Image.Type.Sliced;
                 // Keep the bevels small on compact controls and the corners square on tall cards.
                 bool primary = art == MenuSprite.Launch || art == MenuSprite.Confirm;
-                image.pixelsPerUnitMultiplier = primary ? 1.8f : 2.8f;
+                image.pixelsPerUnitMultiplier = primary && style == ShipArtStyle.Classic ? 1.8f : 1f;
             }
             else
             {

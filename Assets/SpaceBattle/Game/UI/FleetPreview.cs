@@ -23,7 +23,7 @@ namespace SpaceBattle.Game.UI
                     $"{ShipText.ShipName(def)} ×{count}", 28, count == 0 ? Theme.Muted : Theme.Mint, true, TextAnchor.MiddleCenter);
                 if (count == 0)
                 {
-                    var ghost = UiFactory.ShipIcon(parent, slotX, y + Header, slotW, slotH, def.Look, skins[id].Paint);
+                    var ghost = UiFactory.ShipIcon(parent, slotX, y + Header, slotW, slotH, content.Looks[id], skins[id].Paint);
                     ghost.color = new Color(0.52f, 0.72f, 1, 0.40f);
                     continue;
                 }
@@ -36,7 +36,7 @@ namespace SpaceBattle.Game.UI
                 {
                     int row = n / columns, inRow = Mathf.Min(columns, count - row * columns);
                     float left = x + slot * slotW + (slotW - inRow * size) * 0.5f;
-                    UiFactory.ShipIcon(parent, left + n % columns * size, top + row * size, size, size, def.Look, skins[id].Paint);
+                    UiFactory.ShipIcon(parent, left + n % columns * size, top + row * size, size, size, content.Looks[id], skins[id].Paint);
                 }
             }
         }

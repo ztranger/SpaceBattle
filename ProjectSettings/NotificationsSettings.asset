@@ -50,6 +50,15 @@
                     "guid": "c7aaa27c54e082a43a3c5cc8a34a0c19",
                     "type": 3
                 }
+            },
+            {
+                "Id": "spark",
+                "Type": 1,
+                "Asset": {
+                    "fileID": 2800000,
+                    "guid": "b945b4c7c74c45e1a0f18b16ba865da4",
+                    "type": 3
+                }
             }
         ]
     }

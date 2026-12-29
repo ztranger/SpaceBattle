@@ -22,8 +22,8 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, wide ? 310 : 48, wide ? 34 : 136, 984, 94, ShipText.ShipName(def), wide ? 60 : 72, Color.white, true);
             UiFactory.Label(host, 52, wide ? 136 : 226, 700, 44, Loc.Tr("stats.title"), 34, Theme.Mint, true);
 
-            if (wide) ShipPreview.Create(host, new Vector2(428, 360), 340, ship, def.Look, ShipSkin.Of(profiles, ship));
-            else ShipPreview.Create(host, new Vector2(540, 420), 300, ship, def.Look, ShipSkin.Of(profiles, ship));
+            if (wide) ShipPreview.Create(host, new Vector2(428, 360), 340, ship, content.Looks[ship], ShipSkin.Of(profiles, ship));
+            else ShipPreview.Create(host, new Vector2(540, 420), 300, ship, content.Looks[ship], ShipSkin.Of(profiles, ship));
 
             Numbers(host, 48, wide ? 700 : 736, wide ? 760 : 984, service.Stats(ship));
 

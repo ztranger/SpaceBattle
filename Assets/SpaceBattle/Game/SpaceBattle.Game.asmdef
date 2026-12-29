@@ -6,6 +6,7 @@
         "SpaceBattle.Data",
         "SpaceBattle.Meta",
         "Unity.InputSystem",
+        "Unity.Notifications.Android",
         "Unity.Notifications.Unified"
     ],
     "includePlatforms": [],

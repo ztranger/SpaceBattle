@@ -51,6 +51,25 @@ namespace SpaceBattle.Tests
         ProfileService Open() => new ProfileService(store, db, balance);
 
         [Test]
+        public void ShipArtStyleMigratesAndPersistsIndependentlyOfProgress()
+        {
+            store.SetString(ProfileService.SaveKey, "{\"version\":8,\"credits\":123,\"optionsOff\":2}");
+            var service = Open();
+            Assert.AreEqual(ShipArtStyle.Classic, service.Profile.shipArtStyle);
+            foreach (var style in new[] { ShipArtStyle.Cartoon, ShipArtStyle.Realistic, ShipArtStyle.Classic })
+            {
+                service.SetShipArtStyle(style);
+                service = Open();
+                Assert.AreEqual(style, service.Profile.shipArtStyle);
+                Assert.AreEqual(123, service.Profile.credits);
+                Assert.AreEqual(2, service.Profile.optionsOff);
+            }
+            service.Profile.shipArtStyle = (ShipArtStyle)999;
+            service.Save();
+            Assert.AreEqual(ShipArtStyle.Classic, Open().Profile.shipArtStyle);
+        }
+
+        [Test]
         public void FirstLaunchStartsWithDefaults()
         {
             var p = Open().Profile;

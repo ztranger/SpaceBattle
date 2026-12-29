@@ -21,6 +21,7 @@ namespace SpaceBattle.Game.UI
             bool wide = layout == ScreenLayout.Landscape;
             var mastery = profiles.Mastery;
             var def = content.Db.GetById(ship);
+            var look = content.Looks[ship];
             var item = mastery.Get(tried);
             var worn = ShipSkin.Of(profiles, ship);
             var shown = new ShipSkin(
@@ -31,14 +32,14 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, wide ? 1472 : 632, 46, 400, 70, Loc.Tr("daily.cores", profiles.Profile.cores), 34, Theme.Sand, true, TextAnchor.MiddleRight);
             UiFactory.Label(host, wide ? 310 : 48, wide ? 34 : 144, 984, 94, ShipText.ShipName(def), wide ? 60 : 72, Color.white, true);
 
-            if (wide) ShipPreview.Create(host, new Vector2(428, 390), 390, ship, def.Look, shown);
-            else ShipPreview.Create(host, new Vector2(540, 426), 320, ship, def.Look, shown);
+            if (wide) ShipPreview.Create(host, new Vector2(428, 390), 390, ship, look, shown);
+            else ShipPreview.Create(host, new Vector2(540, 426), 320, ship, look, shown);
 
             Mastery(host, 48, wide ? 836 : 826, wide ? 760 : 984, mastery, ship);
 
             float x = wide ? 888 : 48;
-            Row(host, x, wide ? 136 : 1036, CosmeticSlot.Paint, "style.paint", def, mastery, profiles.Season.Look, tried, worn, choose);
-            Row(host, x, wide ? 434 : 1334, CosmeticSlot.Trail, "style.trail", def, mastery, profiles.Season.Look, tried, worn, choose);
+            Row(host, x, wide ? 136 : 1036, CosmeticSlot.Paint, "style.paint", ship, look, mastery, profiles.Season.Look, tried, worn, choose);
+            Row(host, x, wide ? 434 : 1334, CosmeticSlot.Trail, "style.trail", ship, look, mastery, profiles.Season.Look, tried, worn, choose);
             Offer(host, x, wide ? 736 : 1636, mastery, item, ship, profiles.Profile.cores, content.Balance, buy);
         }
 
@@ -70,7 +71,7 @@ namespace SpaceBattle.Game.UI
             return text == "" ? "—" : text;
         }
 
-        static void Row(RectTransform host, float x, float y, CosmeticSlot slot, string titleKey, ShipDefinition def, MasteryService mastery,
+        static void Row(RectTransform host, float x, float y, CosmeticSlot slot, string titleKey, int ship, ShipLook look, MasteryService mastery,
             Cosmetic season, int tried, ShipSkin worn, Action<CosmeticSlot, int> choose)
         {
             const float Gap = 10f, H = 212f, Pad = 18f;
@@ -81,7 +82,7 @@ namespace SpaceBattle.Game.UI
 
             var ids = new List<int>();
             for (int id = 0; id <= mastery.CosmeticCount; id++)
-                if (id == 0 || mastery.Get(id).slot == slot && (mastery.Get(id).season == 0 || mastery.Get(id) == season || mastery.Owns(def.Id, id))) ids.Add(id);
+                if (id == 0 || mastery.Get(id).slot == slot && (mastery.Get(id).season == 0 || mastery.Get(id) == season || mastery.Owns(ship, id))) ids.Add(id);
 
             // Usually all fit. If not, the row scrolls: a tile cut in half shows that there are more,
             // and the chosen one is brought into view.
@@ -90,18 +91,18 @@ namespace SpaceBattle.Game.UI
             var row = ids.Count <= Columns ? UiFactory.Node("Row", panel, Pad, 56, Inner, H) : UiFactory.ScrollView("Row", panel, Pad, 56, Inner, H, length, true);
 
             int trying = tried > 0 && mastery.Get(tried).slot == slot ? tried : -1;
-            int center = ids.IndexOf(trying >= 0 ? trying : mastery.EquippedId(def.Id, slot));
+            int center = ids.IndexOf(trying >= 0 ? trying : mastery.EquippedId(ship, slot));
             row.anchoredPosition += Vector2.left * Mathf.Clamp(center * (w + Gap) - (Inner - w) / 2, 0, Mathf.Max(0, length - Inner));
             for (int column = 0; column < ids.Count; column++)
             {
                 int id = ids[column], chosen = id;
                 var item = mastery.Get(id);
-                bool equipped = mastery.EquippedId(def.Id, slot) == id, owned = mastery.Owns(def.Id, id);
+                bool equipped = mastery.EquippedId(ship, slot) == id, owned = mastery.Owns(ship, id);
                 bool lit = trying >= 0 ? trying == id : equipped;
                 UiFactory.Button(row, column * (w + Gap), 0, w, H, lit ? MenuSprite.Active : MenuSprite.Panel, () => choose(slot, chosen), out var tile);
 
-                if (slot == CosmeticSlot.Paint) UiFactory.ShipIcon(tile, (w - 104) / 2, 22, 104, 104, def.Look, item);
-                else ShipPreview.Create(tile, new Vector2(w / 2, 48), 62, def.Id, def.Look, new ShipSkin(worn.Paint, item));
+                if (slot == CosmeticSlot.Paint) UiFactory.ShipIcon(tile, (w - 104) / 2, 22, 104, 104, look, item);
+                else ShipPreview.Create(tile, new Vector2(w / 2, 48), 62, ship, look, new ShipSkin(worn.Paint, item));
 
                 UiFactory.FitText(UiFactory.Label(tile, 8, 136, w - 16, 34, CosmeticText.Name(item), 24, Color.white, true, TextAnchor.MiddleCenter), 14);
                 string note = equipped ? Loc.Tr("style.equipped")

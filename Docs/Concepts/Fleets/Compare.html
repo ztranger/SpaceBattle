@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Draft · Сравнение кораблей</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;background:#0d1122;color:#f6f7ff;font:16px/1.4 'Segoe UI',sans-serif;max-width:1600px;padding:0 3vw 32px}
+header{position:sticky;top:0;background:#0d1122f7;border-bottom:1px solid #333a53;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 0;z-index:1}
+h1,h2{margin:0;font-size:clamp(20px,2vw,27px);letter-spacing:-.02em}
+small,b{font-size:14px;letter-spacing:.08em;color:#afa3f6;margin-right:14px}
+fieldset{border:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;margin:0}
+input{position:absolute;opacity:0}
+label{cursor:pointer;color:#d4d8ec;background:#222944;border:1px solid #323a5a;padding:7px 12px;font-weight:600;font-size:14px;border-radius:8px}
+input:checked+label{background:#ccbaff;color:#14132a}
+input:focus-visible+label,a:focus-visible{outline:2px solid white;outline-offset:1px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4vw}
+section{padding:24px 0;border-bottom:1px solid #30354f}
+h2{font-size:21px}
+section div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+a{display:flex;align-items:center;justify-content:space-between;flex-direction:column;text-decoration:none;color:#b9c3e1;font-weight:600;gap:12px;border-radius:12px;padding:12px 0 8px;cursor:zoom-in}
+a:first-child{color:#ffd078}a:last-child{color:#90ddfb}
+a:hover{background:#1c233d}
+img{display:block;width:94%;aspect-ratio:1;object-fit:contain}
+body:has(#small:checked) img{width:48px}
+body:has(#medium:checked) img{width:min(96px,94%)}
+body:has(#large:checked) main{grid-template-columns:1fr}
+@media(max-width:850px){main{grid-template-columns:1fr}header{padding:10px 0}label{padding:6px 9px}a{font-size:14px}section{padding:14px 0}h2{font-size:18px}}
+</style>
+<header>
+  <h1><small>STAR DRAFT</small>Сравнение кораблей</h1>
+  <fieldset aria-label="Размер кораблей">
+    <input id="small" type="radio" name="size"><label for="small">48 px</label>
+    <input id="medium" type="radio" name="size"><label for="medium">96 px</label>
+    <input id="grid" type="radio" name="size" checked><label for="grid">Сетка</label>
+    <input id="large" type="radio" name="size"><label for="large">Крупно</label>
+  </fieldset>
+</header>
+<main>
+  <section>
+    <h2><b>00</b>Искра</h2>
+    <div>
+      <a href="Mosquito/Ship_00_Spark.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_00_Spark.png" alt="Искра · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_00_Spark.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_00_Spark.png" alt="Искра · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_00_Spark.png" target="_blank" rel="noopener"><img src="Needle/Ship_00_Spark.png" alt="Искра · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>01</b>Стриж</h2>
+    <div>
+      <a href="Mosquito/Ship_01_Swift.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_01_Swift.png" alt="Стриж · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_01_Swift.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_01_Swift.png" alt="Стриж · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_01_Swift.png" target="_blank" rel="noopener"><img src="Needle/Ship_01_Swift.png" alt="Стриж · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>02</b>Бастион</h2>
+    <div>
+      <a href="Mosquito/Ship_02_Bastion.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_02_Bastion.png" alt="Бастион · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_02_Bastion.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_02_Bastion.png" alt="Бастион · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_02_Bastion.png" target="_blank" rel="noopener"><img src="Needle/Ship_02_Bastion.png" alt="Бастион · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>03</b>Копьё</h2>
+    <div>
+      <a href="Mosquito/Ship_03_Lance.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_03_Lance.png" alt="Копьё · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_03_Lance.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_03_Lance.png" alt="Копьё · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_03_Lance.png" target="_blank" rel="noopener"><img src="Needle/Ship_03_Lance.png" alt="Копьё · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>04</b>Вектор</h2>
+    <div>
+      <a href="Mosquito/Ship_04_Vector.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_04_Vector.png" alt="Вектор · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_04_Vector.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_04_Vector.png" alt="Вектор · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_04_Vector.png" target="_blank" rel="noopener"><img src="Needle/Ship_04_Vector.png" alt="Вектор · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>05</b>Пульсар</h2>
+    <div>
+      <a href="Mosquito/Ship_05_Pulsar.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_05_Pulsar.png" alt="Пульсар · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_05_Pulsar.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_05_Pulsar.png" alt="Пульсар · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_05_Pulsar.png" target="_blank" rel="noopener"><img src="Needle/Ship_05_Pulsar.png" alt="Пульсар · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>06</b>Оса</h2>
+    <div>
+      <a href="Mosquito/Ship_06_Wasp.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_06_Wasp.png" alt="Оса · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_06_Wasp.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_06_Wasp.png" alt="Оса · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_06_Wasp.png" target="_blank" rel="noopener"><img src="Needle/Ship_06_Wasp.png" alt="Оса · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>07</b>Фантом</h2>
+    <div>
+      <a href="Mosquito/Ship_07_Phantom.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_07_Phantom.png" alt="Фантом · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_07_Phantom.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_07_Phantom.png" alt="Фантом · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_07_Phantom.png" target="_blank" rel="noopener"><img src="Needle/Ship_07_Phantom.png" alt="Фантом · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>08</b>Цитадель</h2>
+    <div>
+      <a href="Mosquito/Ship_08_Citadel.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_08_Citadel.png" alt="Цитадель · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_08_Citadel.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_08_Citadel.png" alt="Цитадель · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_08_Citadel.png" target="_blank" rel="noopener"><img src="Needle/Ship_08_Citadel.png" alt="Цитадель · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>09</b>Разлом</h2>
+    <div>
+      <a href="Mosquito/Ship_09_Rift.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_09_Rift.png" alt="Разлом · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_09_Rift.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_09_Rift.png" alt="Разлом · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_09_Rift.png" target="_blank" rel="noopener"><img src="Needle/Ship_09_Rift.png" alt="Разлом · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>10</b>Эгида</h2>
+    <div>
+      <a href="Mosquito/Ship_10_Aegis.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_10_Aegis.png" alt="Эгида · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_10_Aegis.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_10_Aegis.png" alt="Эгида · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_10_Aegis.png" target="_blank" rel="noopener"><img src="Needle/Ship_10_Aegis.png" alt="Эгида · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+  <section>
+    <h2><b>11</b>Левиафан</h2>
+    <div>
+      <a href="Mosquito/Ship_11_Leviathan.png" target="_blank" rel="noopener"><img src="Mosquito/Ship_11_Leviathan.png" alt="Левиафан · Комар"><span>Комар</span></a>
+      <a href="../../../Assets/SpaceBattle/Art/Ships/Ship_11_Leviathan.png" target="_blank" rel="noopener"><img src="../../../Assets/SpaceBattle/Art/Ships/Ship_11_Leviathan.png" alt="Левиафан · Оригинал"><span>В игре</span></a>
+      <a href="Needle/Ship_11_Leviathan.png" target="_blank" rel="noopener"><img src="Needle/Ship_11_Leviathan.png" alt="Левиафан · Игла"><span>Игла</span></a>
+    </div>
+  </section>
+</main>
+</html>

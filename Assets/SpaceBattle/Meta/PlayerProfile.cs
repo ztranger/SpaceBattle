@@ -19,6 +19,7 @@ namespace SpaceBattle.Meta
         public int commanderPaid = 1; // the Path's level up to which its rewards are paid
         public int tutorialSeen; // bitmask of onboarding tips already shown
         public string lang = ""; // "ru" / "en" / "" = auto-detect from system
+        public ShipArtStyle shipArtStyle;
         public int[] deck = { 0, 1, 2, 3 };
         public int[] levels = { 1, 1, 1, 1, 1, 1 };
         public ShipProgress[] ships = { }; // by ship id
