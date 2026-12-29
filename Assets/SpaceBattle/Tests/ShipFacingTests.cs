@@ -67,6 +67,23 @@ namespace SpaceBattle.Tests
 
         [TestCase(false)]
         [TestCase(true)]
+        public void ShipsKeepAimingWhileMakingRoomToFire(bool wide)
+        {
+            var ally = battle.Ships[0];
+            battle.Ships[1].Y = ally.Y + 12 * Fixed.One;
+            battle.Ships.Add(new ShipInstance(ShipStats.FromArchetype(content.Db.GetById(1), 1, 0, 0, 0),
+                true, 0, ally.X, ally.Y));
+            Show(wide);
+            battle.Step();
+            view.OnTick();
+            view.Advance(0.25f, 1f);
+            Assert.Greater(Vector2.Distance(Position(0), Position(2)), 1f);
+            Assert.Less(Vector2.Angle(Forward(0), Position(1) - Position(0)), 0.1f);
+            Assert.Less(Vector2.Angle(Forward(2), Position(1) - Position(2)), 0.1f);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
         public void StationaryShipAimsAtItsShotThenRetargetsDuringReload(bool wide)
         {
             var ally = battle.Ships[0];

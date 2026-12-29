@@ -24,12 +24,15 @@ namespace SpaceBattle.Game.UI
             var enemy = wide ? new Rect(960, 34, 912, 166) : new Rect(48, 222, 984, 166);
             Scout(host, enemy, content, m.Rival, session.Config.RivalCommanderPercent);
 
-            var fleet = wide ? new Rect(56, 230, 1808, 368) : new Rect(54, 426, 972, 262);
+            // Share the additional height between the formation and the offer cards.
+            float extra = layout.ExtraHeight(host);
+            float fleetExtra = extra * (wide ? 0.6f : 0.35f);
+            var fleet = wide ? new Rect(56, 230, 1808, 368 + fleetExtra) : new Rect(54, 426, 972, 262 + fleetExtra);
             UiFactory.Art(host, fleet.x - 12, fleet.y - 12, fleet.width + 24, fleet.height + 24, MenuSprite.Panel);
             FleetPreview.Build(host, fleet.x, fleet.y, fleet.width, fleet.height, m.Player, content, session.Skins);
             UiFactory.Label(host, fleet.x + 24, fleet.y + 14, 600, 34, Loc.Tr("draft.your_formation"), 24, Theme.Mint, true);
 
-            float top = wide ? 628 : 720;
+            float top = (wide ? 628 : 720) + fleetExtra;
             UiFactory.Label(host, 44, top, w, 48, Loc.Tr("draft.pick_n", m.Picks - m.PicksLeft + 1, m.Picks), 40, Color.white, true, TextAnchor.MiddleCenter);
             UiFactory.Label(host, 44, top + 52, w, 34, Loc.Tr(m.Picks > session.Config.PicksPerRound ? "draft.comeback" : "draft.one_order"), 25, Theme.Muted, false, TextAnchor.MiddleCenter);
 
@@ -39,7 +42,13 @@ namespace SpaceBattle.Game.UI
                 UiFactory.Panel(host, center - 21, top + 92, 42, 6, n <= m.Picks - m.PicksLeft ? Theme.Mint : Theme.Raised);
             }
 
-            for (int i = 0; i < m.Offers.Length; i++)
+            const float Gap = 24f;
+            int count = m.Offers.Length;
+            float cardsTop = top + (wide ? 118 : 120);
+            float available = host.rect.height - cardsTop - 48;
+            float cardW = wide ? (w - Gap * (count - 1)) / count : 992;
+            float cardH = wide ? available : (available - Gap * (count - 1)) / count;
+            for (int i = 0; i < count; i++)
             {
                 int slot = i;
                 var offer = m.Offers[i];
@@ -51,12 +60,8 @@ namespace SpaceBattle.Game.UI
                     if (m.Rival.Count(id) > 0 && content.Catalog.Get(id).Role == prey) counters = true;
                 string beats = Loc.Tr("ship.beats", ShipText.RoleName(prey));
 
-                const float Gap = 24f;
-                int count = m.Offers.Length;
-                float cardW = wide ? (w - Gap * (count - 1)) / count : 992;
-                float cardH = wide ? 286 : (1032 - Gap * (count - 1)) / count;
                 float x = wide ? 48 + i * (cardW + Gap) : 44;
-                float y = wide ? 746 : 840 + i * (cardH + Gap);
+                float y = wide ? cardsTop : cardsTop + i * (cardH + Gap);
                 UiFactory.Button(host, x, y, cardW, cardH, counters ? MenuSprite.Active : MenuSprite.Panel, () => pick(slot), out var card);
                 float size = Mathf.Min(wide ? 178 : 280, cardH - 36);
                 float text = size + 30, textW = cardW - text - 20;

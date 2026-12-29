@@ -25,7 +25,8 @@ namespace SpaceBattle.Game.UI
             // Portrait: the enemy is at the top. Landscape: on the right.
             bool wide = layout == ScreenLayout.Landscape;
             float right = wide ? 1872 : 1020; // right edge of the right-aligned texts
-            var field = wide ? new Rect(36, 84, 1848, 960) : new Rect(36, 150, 1008, 1480);
+            float fieldTop = wide ? 84 : 150;
+            var field = new Rect(36, fieldTop, host.rect.width - 72, host.rect.height - fieldTop - 36);
 
             UiFactory.Label(host, 44, 36, 620, 34, Loc.Tr("battle.tag", m.Round), 28, Theme.Mint, true);
             UiFactory.SettingsButton(host, right - (wide ? 84 : 92), wide ? 4 : 36, wide ? 84 : 92, wide ? 64 : 76, openSettings);

@@ -9,14 +9,18 @@ namespace SpaceBattle.Core.Combat
     /// <summary>
     /// Deterministic fixed-tick auto-battle. Both fleets are deployed into a
     /// formation, then each tick every ship targets the nearest enemy, closes to
-    /// range, and fires on cooldown. Movement and damage are committed in a second
-    /// pass so both sides can trade a final blow on the same tick.
+    /// range, and fires on cooldown. Ships make room for each other before movement
+    /// and damage are committed, so both sides can trade a final blow on the same tick.
     ///
     /// All math is integer or fixed point, so the same fleets give the same battle on
     /// every platform. Keep floats out of this class.
     /// </summary>
     public sealed class BattleSimulator
     {
+        const int FieldSize = 100 * Fixed.One;
+        const int Columns = 7;
+        const int DeploymentPasses = 32;
+
         public readonly List<ShipInstance> Ships = new List<ShipInstance>();
         public int Ticks { get; private set; }
         public int TicksPerSecond { get; }
@@ -37,21 +41,38 @@ namespace SpaceBattle.Core.Combat
             this.counterBonusPercent = counterBonusPercent;
             Deploy(ally, true, catalog, perLevelPercent, allyCommanderPercent);
             Deploy(enemy, false, catalog, perLevelPercent, enemyCommanderPercent);
+
+            // Settle crowded rows before the first frame, without spending battle ticks.
+            for (int pass = 0; pass < DeploymentPasses; pass++)
+                if (!SeparateShips()) break;
+            foreach (var ship in Ships)
+            {
+                ship.X = ship.NextX;
+                ship.Y = ship.NextY;
+            }
         }
 
         void Deploy(Fleet fleet, bool ally, ShipCatalog catalog, int perLevelPercent, int commanderPercent)
         {
+            int rows = (fleet.TotalUnits() + Columns - 1) / Columns;
+            int columnSpacing = rows > 1 ? 12 : 10;
             int slot = 0;
             foreach (int id in fleet.Deck)
             {
                 var stats = ShipStats.FromArchetype(catalog.Get(id), fleet.Level(id), fleet.Upgrades(id), perLevelPercent, commanderPercent);
                 int n = fleet.Count(id);
+                if (n == 0) continue;
+                // Long-range ships start farther back. Fit even the last row on the field.
+                int front = Math.Max(0, 33 * Fixed.One - (int)(stats.Range * 45L / 100));
+                int rowSpacing = Math.Min(5 * Fixed.One, front / rows);
                 for (int k = 0; k < n; k++, slot++)
                 {
-                    // Spread the formation across the field; snipers start further back.
-                    int x = (50 + ((slot * 3 % 7) - 3) * 10) * Fixed.One;
-                    int y = 33 * Fixed.One - (int)(stats.Range * 45L / 100) - slot / 7 * (Fixed.One * 9 / 5);
-                    Ships.Add(new ShipInstance(stats, ally, slot % 7, x, ally ? y : 100 * Fixed.One - y));
+                    // Stagger the rows so the ships behind can fly through the gaps.
+                    int row = slot / Columns;
+                    int column = slot * 3 % Columns - Columns / 2;
+                    int x = (50 + column * columnSpacing + (row % 2) * columnSpacing / 2) * Fixed.One;
+                    int y = front - row * rowSpacing;
+                    Ships.Add(new ShipInstance(stats, ally, slot % Columns, x, ally ? y : FieldSize - y));
                 }
             }
         }
@@ -98,6 +119,7 @@ namespace SpaceBattle.Core.Combat
                 }
 
                 ship.TargetIndex = targetIndex;
+                ship.InRange = nearest <= (long)ship.Range * ship.Range;
                 ship.NextX = ship.X;
                 ship.NextY = ship.Y;
                 if (targetIndex < 0) continue;
@@ -105,7 +127,7 @@ namespace SpaceBattle.Core.Combat
 
                 if (ship.Cooldown > 0) ship.Cooldown--;
 
-                if (nearest > (long)ship.Range * ship.Range)
+                if (!ship.InRange)
                 {
                     long step = ship.Speed / TicksPerSecond;
                     long distance = Fixed.Sqrt(nearest);
@@ -123,12 +145,12 @@ namespace SpaceBattle.Core.Combat
                 }
             }
 
+            SeparateShips();
             for (int i = 0; i < Ships.Count; i++)
             {
                 var ship = Ships[i];
                 if (!ship.Alive) continue;
-                ship.X = ship.NextX;
-                ship.Y = ship.NextY;
+                CommitMove(ship);
                 if (ship.PendingDamage > 0)
                 {
                     ship.Health = Math.Max(0, ship.Health - ship.PendingDamage);
@@ -138,6 +160,75 @@ namespace SpaceBattle.Core.Combat
             }
 
             return Health(true) == 0 || Health(false) == 0 || Ticks >= MaxTicks;
+        }
+
+        void CommitMove(ShipInstance ship)
+        {
+            // A crowd can push from several directions. Keep the whole move within one step.
+            long dx = ship.NextX - ship.X;
+            long dy = ship.NextY - ship.Y;
+            long step = ship.Speed / TicksPerSecond;
+            long squared = dx * dx + dy * dy;
+            if (squared > step * step)
+            {
+                long distance = Fixed.Sqrt(squared);
+                ship.NextX = ship.X + (int)(dx * step / distance);
+                ship.NextY = ship.Y + (int)(dy * step / distance);
+            }
+            ship.X = ship.NextX;
+            ship.Y = ship.NextY;
+        }
+
+        bool SeparateShips()
+        {
+            // Every pair sees the same proposed positions, including ships already firing.
+            for (int i = 0; i < Ships.Count; i++)
+            {
+                var a = Ships[i];
+                if (!a.Alive) continue;
+                for (int j = i + 1; j < Ships.Count; j++)
+                {
+                    var b = Ships[j];
+                    if (!b.Alive) continue;
+                    long spacing = a.Radius + b.Radius;
+                    long dx = b.NextX - a.NextX;
+                    long dy = b.NextY - a.NextY;
+                    long squared = dx * dx + dy * dy;
+                    if (squared >= spacing * spacing) continue;
+
+                    // Short-range opponents must still be able to reach each other.
+                    if (a.Ally != b.Ally) spacing = Math.Min(spacing, Math.Min(a.Range, b.Range));
+                    long distance = Fixed.Sqrt(squared);
+                    if (distance >= spacing) continue;
+                    long push = (spacing - distance) / 2;
+                    if (distance == 0)
+                    {
+                        // Alternate axes to spread a stack without randomness.
+                        distance = 1;
+                        if (a.Ally == b.Ally && (j - i) % 2 == 1) dx = 1;
+                        else dy = a.Ally ? 1 : -1;
+                    }
+                    else if (dx == 0 && a.Ally == b.Ally)
+                        dx = distance / 8; // let a ship slip past the one directly ahead
+                    int x = (int)(dx * push / distance);
+                    int y = (int)(dy * push / distance);
+                    a.PushX -= x;
+                    a.PushY -= y;
+                    b.PushX += x;
+                    b.PushY += y;
+                }
+            }
+
+            bool moved = false;
+            foreach (var ship in Ships)
+            {
+                if (ship.PushX == 0 && ship.PushY == 0) continue;
+                ship.NextX = Math.Clamp(ship.NextX + ship.PushX, 0, FieldSize);
+                ship.NextY = Math.Clamp(ship.NextY + ship.PushY, 0, FieldSize);
+                ship.PushX = ship.PushY = 0;
+                moved = true;
+            }
+            return moved;
         }
 
         public void AddTo(ref StateHash hash)

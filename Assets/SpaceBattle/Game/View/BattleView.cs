@@ -218,7 +218,8 @@ namespace SpaceBattle.Game.View
                 float previous = track.Heading;
                 // Project first: the two axes have different scales, and landscape swaps them.
                 Vector2 direction = OnScreen(track.To) - OnScreen(track.From);
-                if (direction.sqrMagnitude < 0.0001f && ship.TargetIndex >= 0)
+                // In firing range, strafe to make room without turning the guns away.
+                if (ship.TargetIndex >= 0 && (ship.InRange || direction.sqrMagnitude < 0.0001f))
                     direction = ShipAt(ship.TargetIndex) - position;
                 if (direction.sqrMagnitude >= 0.0001f)
                 {

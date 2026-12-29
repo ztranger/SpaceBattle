@@ -29,17 +29,20 @@ namespace SpaceBattle.Game.UI
             }
 
             Progress(Panel(host, 48, top, w, 206), w, season, content.Balance);
-            Track(Panel(host, 48, top + 220, w, 640), w, content, profiles);
-            float y = wide ? top : top + 874;
-            Event(Panel(host, x, y, w, 456), w, profiles.Weekend, startEvent);
-            League(Panel(host, x, y + 470, w, wide ? 390 : 260), w, content.Balance, profiles);
+            float extra = layout.ExtraHeight(host);
+            float trackHeight = 640 + (wide ? extra : extra * 0.7f);
+            Track(Panel(host, 48, top + 220, w, trackHeight), w, content, profiles);
+            float y = wide ? top : top + 234 + trackHeight;
+            float leagueY = host.rect.height - (wide ? 460 : 326);
+            Event(Panel(host, x, y, w, leagueY - y - 14), w, profiles.Weekend, startEvent);
+            League(Panel(host, x, leagueY, w, wide ? 390 : 260), w, content.Balance, profiles);
         }
 
         static string Title(SeasonService season) => season.Look != null
             ? Loc.Tr("season.title", season.State.number, CosmeticText.Name(season.Look))
             : Loc.Tr("season.number", season.State.number);
 
-        static Transform Panel(Transform host, float x, float y, float w, float h) => UiFactory.Art(host, x, y, w, h, MenuSprite.Panel).transform;
+        static RectTransform Panel(Transform host, float x, float y, float w, float h) => UiFactory.Art(host, x, y, w, h, MenuSprite.Panel).rectTransform;
 
         static void Progress(Transform panel, float w, SeasonService season, BalanceConfig b)
         {
@@ -53,7 +56,7 @@ namespace SpaceBattle.Game.UI
             UiFactory.FitText(UiFactory.Label(panel, Pad, 154, inner, 36, Loc.Tr("season.earn", b.seasonPointsPerMatch, b.seasonPointsPerMatch + b.seasonPointsWinBonus, b.seasonPointsPerQuest), 26, Theme.Muted), 18);
         }
 
-        static void Track(Transform panel, float w, GameContent content, ProfileService profiles)
+        static void Track(RectTransform panel, float w, GameContent content, ProfileService profiles)
         {
             const float Side = 18f, Gap = 8f, Top = 66f;
             const int Columns = 5;
@@ -61,7 +64,7 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(panel, Side + 6, 10, w - 60, 50, Loc.Tr("season.rewards"), 32, Theme.Mint, true);
             int count = season.MaxLevel, rows = (count + Columns - 1) / Columns;
             if (count == 0) return;
-            float tileW = (w - 2 * Side - Gap * (Columns - 1)) / Columns, tileH = (640 - Top - Side - Gap * (rows - 1)) / rows;
+            float tileW = (w - 2 * Side - Gap * (Columns - 1)) / Columns, tileH = (panel.rect.height - Top - Side - Gap * (rows - 1)) / rows;
             for (int i = 0; i < count; i++)
             {
                 int level = i + 1;
@@ -71,7 +74,7 @@ namespace SpaceBattle.Game.UI
             }
         }
 
-        static void Event(Transform panel, float w, WeekendService weekend, UnityAction start)
+        static void Event(RectTransform panel, float w, WeekendService weekend, UnityAction start)
         {
             var rule = weekend.Rule;
             if (rule == null) return;
@@ -85,18 +88,20 @@ namespace SpaceBattle.Game.UI
             const float Gap = 12f;
             int count = weekend.Goals.Count;
             float cell = (inner - Gap * (count - 1)) / Mathf.Max(1, count);
+            float actionY = panel.rect.height - 134;
+            float goalsY = (202 + actionY - 120) / 2;
             for (int i = 0; i < count; i++)
             {
                 int wins = weekend.Goals[i];
                 bool paid = weekend.Wins >= wins;
-                var card = UiFactory.Art(panel, Pad + i * (cell + Gap), 202, cell, 104, on && wins == weekend.NextGoal ? MenuSprite.Active : MenuSprite.Panel).transform;
+                var card = UiFactory.Art(panel, Pad + i * (cell + Gap), goalsY, cell, 104, on && wins == weekend.NextGoal ? MenuSprite.Active : MenuSprite.Panel).transform;
                 UiFactory.FitText(UiFactory.Label(card, 8, 12, cell - 16, 36, Loc.Tr("weekend.goal", wins), 26, Color.white, true, TextAnchor.MiddleCenter), 16);
                 string reward = paid ? Loc.Tr("daily.claimed") : DailyText.Reward(weekend.RewardAt(i));
                 UiFactory.FitText(UiFactory.Label(card, 8, 52, cell - 16, 36, reward, 26, paid ? Theme.Muted : Theme.Sand, true, TextAnchor.MiddleCenter), 16);
             }
 
-            if (on) UiFactory.TextButton(panel, Pad, 322, inner, 112, MenuSprite.Launch, Loc.Tr("weekend.start"), 40, Theme.Ink, start);
-            else UiFactory.Label(panel, Pad, 322, inner, 112, Loc.Tr("weekend.closed"), 28, Theme.Sand, false, TextAnchor.MiddleCenter);
+            if (on) UiFactory.TextButton(panel, Pad, actionY, inner, 112, MenuSprite.Launch, Loc.Tr("weekend.start"), 40, Theme.Ink, start);
+            else UiFactory.Label(panel, Pad, actionY, inner, 112, Loc.Tr("weekend.closed"), 28, Theme.Sand, false, TextAnchor.MiddleCenter);
         }
 
         static void League(Transform panel, float w, BalanceConfig b, ProfileService profiles)

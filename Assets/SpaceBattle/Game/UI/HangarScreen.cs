@@ -18,11 +18,13 @@ namespace SpaceBattle.Game.UI
             var p = profiles.Profile;
             var style = p.shipArtStyle;
             bool bridge = style == ShipArtStyle.Realistic, toy = style == ShipArtStyle.Cartoon;
-            HangarBackdrop.Build(host, wide, style);
+            float height = host.rect.height;
+            float fleetOffset = wide ? layout.ExtraHeight(host) / 2 : 0;
+            HangarBackdrop.Build(host, wide, style, fleetOffset);
             // Give the collection a quiet background even over the bright floor of the spaceport.
             var shade = new Color(0.01f, 0.035f, 0.09f, style == ShipArtStyle.Classic ? 0.94f : 0.68f);
-            if (wide) UiFactory.Panel(host, 924, 0, 996, 1080, shade);
-            else UiFactory.Panel(host, 0, 1110, 1080, 810, shade);
+            if (wide) UiFactory.Panel(host, 924, 0, 996, height, shade);
+            else UiFactory.Panel(host, 0, 1110, 1080, height - 1110, shade);
 
             float header = wide ? 114 : 152;
             if (bridge) UiFactory.Panel(host, 0, 0, w + 96, header + 105, new Color(0.03f, 0.06f, 0.09f, 0.89f));
@@ -42,13 +44,15 @@ namespace SpaceBattle.Game.UI
             UiFactory.FitText(title, 40);
             Season(host, w - 424, header, 472, profiles, openSeason);
 
-            if (bridge) Bridge(host, wide, w, content, profiles, focus, select, openShip);
-            else Formation(host, wide, w, content, profiles, toy, openShip);
+            var fleet = UiFactory.Node("Fleet", host, 0, fleetOffset, w + 96, layout.DesignSize().y);
+            if (bridge) Bridge(fleet, wide, w, content, profiles, focus, select, openShip);
+            else Formation(fleet, wide, w, content, profiles, toy, openShip);
 
             var daily = profiles.Daily;
             var achievements = profiles.Achievements;
             float tileW = (w - 24) / 3;
-            float nav = wide ? 686 : 1010;
+            float launchY = height - (wide ? 202 : 208);
+            float nav = wide ? launchY - 192 : 1010;
             Tile(host, 48, nav, tileW, MenuSprite.Panel, MenuSprite.Commander, Loc.Tr("hangar.commander"),
                 Loc.Tr("hangar.commander_note", profiles.CommanderLevel, profiles.CommanderBonusPercent), Theme.Mint, openCommanderPath);
             Tile(host, 60 + tileW, nav, tileW, daily.GiftReady ? MenuSprite.Active : MenuSprite.Panel, MenuSprite.Trophy, Loc.Tr("hangar.daily"),
@@ -56,8 +60,7 @@ namespace SpaceBattle.Game.UI
             Tile(host, 72 + 2 * tileW, nav, tileW, MenuSprite.Panel, MenuSprite.Duel, Loc.Tr("hangar.achievements"),
                 Loc.Tr("daily.progress", achievements.TiersPaid, achievements.TiersTotal), Theme.Mint, openAchievements);
 
-            Collection(host, wide, content, profiles, openShip);
-            float launchY = wide ? 878 : 1712;
+            Collection(host, wide, wide ? height - 48 : launchY - 37, content, profiles, openShip);
             UiFactory.Button(host, 48, launchY, w, 162, MenuSprite.Launch, startDuel, out var launch);
             var label = UiFactory.Label(launch, bridge ? 0 : 110, -4, bridge ? w : w - 110, 162, Loc.Tr("hangar.start_duel"), 60, Theme.Ink, true, TextAnchor.MiddleCenter);
             if (bridge) UiFactory.Label(launch, w - 106, -8, 92, 162, "›", 98, Theme.Ink, true, TextAnchor.MiddleCenter);
@@ -176,7 +179,7 @@ namespace SpaceBattle.Game.UI
             amount.resizeTextMaxSize = 30;
         }
 
-        static void Collection(Transform host, bool wide, GameContent content, ProfileService profiles, Action<int> openShip)
+        static void Collection(Transform host, bool wide, float bottom, GameContent content, ProfileService profiles, Action<int> openShip)
         {
             float x = wide ? 948 : 48, y = wide ? 40 : 1190, w = wide ? 924 : 984;
             int unlockedCount = 0;
@@ -191,7 +194,11 @@ namespace SpaceBattle.Game.UI
             const float Gap = 14f;
             float cardW = (w - (columns - 1) * Gap) / columns, cardH = wide ? 207 : 238;
             int rows = (content.Db.Count + columns - 1) / columns;
-            var list = UiFactory.ScrollView("Collection", host, x, y + 120, w, wide ? 872 : 365, rows * (cardH + Gap) - Gap);
+            float viewport = bottom - (y + 120);
+            // Fit the last row when the cards can still show a full icon and both captions.
+            float fit = (viewport + Gap) / Mathf.Max(1, rows) - Gap;
+            if (fit >= 200) cardH = Mathf.Min(fit, cardW + 24);
+            var list = UiFactory.ScrollView("Collection", host, x, y + 120, w, viewport, rows * (cardH + Gap) - Gap);
             int n = 0;
             var p = profiles.Profile;
             foreach (var def in content.Db.Ships)

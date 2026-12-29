@@ -8,8 +8,9 @@ namespace SpaceBattle.Game.UI
     {
         public static void Build(RectTransform host)
         {
-            UiFactory.Label(host, 60, 180, 960, 160, Loc.Tr("error.title"), 60, Theme.Sand, true, TextAnchor.UpperLeft);
-            UiFactory.Label(host, 60, 360, 960, 600, Loc.Tr("error.body"), 40, Color.white, false, TextAnchor.UpperLeft);
+            var message = UiFactory.Centered("Error", host, 960, 780);
+            UiFactory.Label(message, 0, 0, 960, 160, Loc.Tr("error.title"), 60, Theme.Sand, true, TextAnchor.UpperLeft);
+            UiFactory.Label(message, 0, 180, 960, 600, Loc.Tr("error.body"), 40, Color.white, false, TextAnchor.UpperLeft);
         }
     }
 }

@@ -24,15 +24,18 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, wide ? 310 : 48, wide ? 36 : 140, 800, 90, Loc.Tr("daily.title"), wide ? 60 : 68, Color.white, true);
 
             float top = wide ? 150 : 260;
+            float extra = layout.ExtraHeight(host);
+            float questExtra = wide ? extra : extra / 2;
             Gift(Panel(host, 48, top, w, 330, Loc.Tr("daily.gift")), w, daily, claimGift);
-            Quests(Panel(host, 48, top + 350, w, 550, Loc.Tr("daily.quests")), w, content, daily);
-            if (wide) Duel(Panel(host, 972, top, w, 900, Loc.Tr("daily.duel")), w, true, content, profiles, startDuel);
-            else Duel(Panel(host, 48, top + 920, w, 680, Loc.Tr("daily.duel")), w, false, content, profiles, startDuel);
+            Quests(Panel(host, 48, top + 350, w, 550 + questExtra, Loc.Tr("daily.quests")), w, content, daily);
+            float duelTop = wide ? top : top + 920 + questExtra;
+            float duelHeight = host.rect.height - duelTop - (wide ? 30 : 60);
+            Duel(Panel(host, wide ? 972 : 48, duelTop, w, duelHeight, Loc.Tr("daily.duel")), w, content, profiles, startDuel);
         }
 
-        static Transform Panel(Transform host, float x, float y, float w, float h, string title)
+        static RectTransform Panel(Transform host, float x, float y, float w, float h, string title)
         {
-            var panel = UiFactory.Art(host, x, y, w, h, MenuSprite.Panel).transform;
+            var panel = UiFactory.Art(host, x, y, w, h, MenuSprite.Panel).rectTransform;
             UiFactory.Label(panel, Pad, 20, w - 2 * Pad, 52, title, 38, Color.white, true);
             return panel;
         }
@@ -59,15 +62,16 @@ namespace SpaceBattle.Game.UI
                 UiFactory.Label(panel, Pad, 216, w - 2 * Pad, 90, Loc.Tr("daily.gift_tomorrow"), 28, Theme.Muted, false, TextAnchor.MiddleCenter);
         }
 
-        static void Quests(Transform panel, float w, GameContent content, DailyService daily)
+        static void Quests(RectTransform panel, float w, GameContent content, DailyService daily)
         {
             float inner = w - 2 * Pad;
             UiFactory.Label(panel, w - Pad - 420, 20, 420, 52, Loc.Tr("daily.refresh"), 24, Theme.Muted, false, TextAnchor.MiddleRight);
             var quests = daily.State.quests;
+            float spacing = (panel.rect.height - 550) / Mathf.Max(1, quests.Length);
             for (int i = 0; i < quests.Length; i++)
             {
                 var quest = quests[i];
-                float y = 92 + i * 122;
+                float y = 92 + spacing / 2 + i * (122 + spacing);
                 var color = quest.Done ? Theme.Mint : Color.white;
                 var text = UiFactory.Label(panel, Pad, y, inner - 180, 56, DailyText.Quest(quest), 30, color, true);
                 UiFactory.FitText(text, 20);
@@ -77,10 +81,10 @@ namespace SpaceBattle.Game.UI
             }
 
             bool all = daily.QuestsDone == quests.Length;
-            UiFactory.Label(panel, Pad, 464, inner, 56, Loc.Tr(all ? "daily.chest_open" : "daily.chest", DailyText.Reward(daily.Chest)), 28, all ? Theme.Mint : Theme.Sand, true, TextAnchor.MiddleCenter);
+            UiFactory.Label(panel, Pad, panel.rect.height - 86, inner, 56, Loc.Tr(all ? "daily.chest_open" : "daily.chest", DailyText.Reward(daily.Chest)), 28, all ? Theme.Mint : Theme.Sand, true, TextAnchor.MiddleCenter);
         }
 
-        static void Duel(Transform panel, float w, bool wide, GameContent content, ProfileService profiles, UnityAction start)
+        static void Duel(RectTransform panel, float w, GameContent content, ProfileService profiles, UnityAction start)
         {
             var daily = profiles.Daily;
             float inner = w - 2 * Pad;
@@ -88,19 +92,23 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(panel, Pad, 76, inner, 100, Loc.Tr("daily.duel_desc", b.dailyDuelLifeCredits), 26, Theme.Muted, false, TextAnchor.UpperLeft);
 
             var duel = daily.Duel;
-            float y = 184, status;
-            if (wide)
+            // Stack the fleets when both rows fit between the description and the action.
+            bool stacked = panel.rect.height >= 900;
+            float status = panel.rect.height - (stacked ? 236 : 260);
+            float y = 184;
+            if (stacked)
             {
+                float spacing = (status - y - 480) / 2;
+                y += spacing / 2;
                 Fleet(panel, Pad, y, inner, 150, "hangar.your_fleet", Theme.Mint, duel.Player, content, profiles);
-                Fleet(panel, Pad, y + 240, inner, 150, "battle.enemy", Theme.Enemy, duel.Rival, content);
-                status = y + 480;
+                Fleet(panel, Pad, y + 240 + spacing, inner, 150, "battle.enemy", Theme.Enemy, duel.Rival, content);
             }
             else
             {
                 float half = (inner - 40) / 2;
+                y += (status - y - 236) / 2;
                 Fleet(panel, Pad, y, half, half / 4, "hangar.your_fleet", Theme.Mint, duel.Player, content, profiles);
                 Fleet(panel, Pad + half + 40, y, half, half / 4, "battle.enemy", Theme.Enemy, duel.Rival, content);
-                status = y + 236;
             }
 
             int best = daily.State.duelBest;

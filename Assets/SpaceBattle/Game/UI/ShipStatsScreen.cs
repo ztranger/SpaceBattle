@@ -22,18 +22,22 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, wide ? 310 : 48, wide ? 34 : 136, 984, 94, ShipText.ShipName(def), wide ? 60 : 72, Color.white, true);
             UiFactory.Label(host, 52, wide ? 136 : 226, 700, 44, Loc.Tr("stats.title"), 34, Theme.Mint, true);
 
-            if (wide) ShipPreview.Create(host, new Vector2(428, 360), 340, ship, content.Looks[ship], ShipSkin.Of(profiles, ship));
-            else ShipPreview.Create(host, new Vector2(540, 420), 300, ship, content.Looks[ship], ShipSkin.Of(profiles, ship));
+            float extra = layout.ExtraHeight(host);
+            float previewExtra = wide ? extra : extra * 0.6f;
+            float size = Mathf.Min(640, (wide ? 340 : 300) + previewExtra / 2);
+            var center = new Vector2(wide ? 428 : 540, (wide ? 360 : 420) + previewExtra / 3);
+            ShipPreview.Create(host, center, size, ship, content.Looks[ship], ShipSkin.Of(profiles, ship));
 
-            Numbers(host, 48, wide ? 700 : 736, wide ? 760 : 984, service.Stats(ship));
+            Numbers(host, 48, (wide ? 700 : 736) + previewExtra, wide ? 760 : 984, service.Stats(ship));
 
-            float x = wide ? 888 : 48, y = wide ? 136 : 1050;
+            float x = wide ? 888 : 48, y = wide ? 136 : 1050 + previewExtra;
+            float rowExtra = (wide ? extra : extra - previewExtra) / Mathf.Max(1, service.OfShip.Count);
             UiFactory.Label(host, x + 4, y, 980, 52, Loc.Tr("stats.achievements"), 36, Theme.Mint, true);
             y += 64;
-            for (int i = 0; i < service.OfShip.Count; i++, y += AchievementRow.Height + Gap)
+            for (int i = 0; i < service.OfShip.Count; i++, y += AchievementRow.Height + Gap + rowExtra)
             {
                 var achievement = service.OfShip[i];
-                AchievementRow.Create(host, x, y, 984, achievement, service.Value(achievement.metric, ship), service.Paid(i, ship));
+                AchievementRow.Create(host, x, y, 984, achievement, service.Value(achievement.metric, ship), service.Paid(i, ship), rowExtra);
             }
             var hint = UiFactory.Art(host, x, y, 984, 112, MenuSprite.Panel).transform;
             UiFactory.Label(hint, 30, 0, 924, 112, Loc.Tr("stats.hint"), 26, Theme.Muted, false, TextAnchor.MiddleCenter);

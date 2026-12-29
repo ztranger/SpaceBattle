@@ -17,8 +17,9 @@ namespace SpaceBattle.Game.UI
             // Portrait: the text is under the battlefield. Landscape: to the right of it.
             bool wide = layout == ScreenLayout.Landscape;
             float x = wide ? 1212 : 48, w = wide ? 660 : 984; // the text column
-            float top = wide ? 236 : 1010;
-            float buttons = wide ? 894 : 1720;
+            float extra = layout.ExtraHeight(host);
+            float top = wide ? 236 + extra / 2 : 1010 + extra;
+            float buttons = host.rect.height - (wide ? 186 : 200);
             var m = session.Match;
             bool final = m.Phase == MatchPhase.Finished;
             int shown = final ? m.Outcome : m.LastRoundWinner;
@@ -29,7 +30,7 @@ namespace SpaceBattle.Game.UI
             string title = shown > 0 ? Loc.Tr("result.win") : shown < 0 ? Loc.Tr("result.lose") : Loc.Tr("result.draw");
             UiFactory.Label(host, 224, 80, 800, 120, title, 90, shown < 0 ? Theme.Enemy : Theme.Sand, true);
 
-            var field = wide ? new Rect(36, 236, 1128, 796) : new Rect(36, 236, 1008, 740);
+            var field = wide ? new Rect(36, 236, 1128, 796 + extra) : new Rect(36, 236, 1008, 740 + extra);
             UiFactory.Art(host, field.x - 12, field.y - 12, field.width + 24, field.height + 24, MenuSprite.Active);
             UiFactory.Sky(host, field.x, field.y, field.width, field.height, arena);
             UiFactory.Graphic<BattleView>("Battle", host, field.x, field.y, field.width, field.height).Show(m.Battle, content.Looks, wide, session.Skins);

@@ -26,11 +26,13 @@ namespace SpaceBattle.Game.UI
             const float Gap = 14f;
             int columns = wide ? 2 : 1;
             float top = wide ? 212 : 356, w = (right - 48 - Gap * (columns - 1)) / columns;
+            int rows = (service.All.Count + columns - 1) / columns;
+            float extra = layout.ExtraHeight(host) / Mathf.Max(1, rows);
             for (int i = 0; i < service.All.Count; i++)
             {
                 var achievement = service.All[i];
-                AchievementRow.Create(host, 48 + i % columns * (w + Gap), top + i / columns * (AchievementRow.Height + Gap), w,
-                    achievement, service.Value(achievement.metric), service.Paid(i));
+                AchievementRow.Create(host, 48 + i % columns * (w + Gap), top + i / columns * (AchievementRow.Height + Gap + extra), w,
+                    achievement, service.Value(achievement.metric), service.Paid(i), extra);
             }
         }
     }

@@ -21,7 +21,9 @@ namespace SpaceBattle.Game.UI
 
             const float Gap = 24f;
             int columns = wide ? 2 : 1;
-            float cardW = (w - Gap * (columns - 1)) / columns, cardH = wide ? 310 : 330;
+            int rows = (p.deck.Length + columns - 1) / columns;
+            float cardW = (w - Gap * (columns - 1)) / columns;
+            float cardH = (wide ? 310 : 330) + layout.ExtraHeight(host) / Mathf.Max(1, rows);
             for (int i = 0; i < p.deck.Length; i++)
             {
                 int slot = i;
@@ -29,8 +31,8 @@ namespace SpaceBattle.Game.UI
 
                 UiFactory.Button(host, 48 + i % columns * (cardW + Gap), 360 + i / columns * (cardH + Gap), cardW, cardH, MenuSprite.Active, () => chooseSlot(slot), out var card);
 
-                float icon = cardH - 36, text = icon + 36, middle = cardH / 2;
-                UiFactory.ShipIcon(card, 18, 18, icon, icon, content.Looks[curId], profiles.Mastery.Equipped(curId, CosmeticSlot.Paint));
+                float icon = Mathf.Min(cardH - 36, cardW * 0.44f), text = icon + 36, middle = cardH / 2;
+                UiFactory.ShipIcon(card, 18, middle - icon / 2, icon, icon, content.Looks[curId], profiles.Mastery.Equipped(curId, CosmeticSlot.Paint));
 
                 UiFactory.Label(card, text, middle - 44, cardW - text - 20, 46, ShipText.ShipName(content.Db.GetById(curId)), 38, Color.white, true);
                 UiFactory.Label(card, text + 2, middle + 10, cardW - text - 22, 40, Loc.Tr("replace.slot", slot + 1, p.levels[curId]), 28, Theme.Muted);

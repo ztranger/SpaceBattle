@@ -24,8 +24,12 @@ namespace SpaceBattle.Game.UI
         {
             // Portrait: one column. Landscape: two.
             bool wide = layout == ScreenLayout.Landscape;
-            float w = wide ? 900 : 984, h = wide ? 140 : 136, top = wide ? 170 : 270, gap = 20;
+            float w = wide ? 900 : 984, top = wide ? 170 : 270, gap = 20;
             int columns = wide ? 2 : 1, count = 0;
+            bool vibration = Haptics.Supported, frameRate = Options.FrameRateSupported;
+            int options = 5 + (vibration ? 1 : 0) + (frameRate ? 1 : 0) + (toggleReminders != null ? 1 : 0);
+            int rows = (options + columns - 1) / columns;
+            float h = (wide ? 140 : 136) + layout.ExtraHeight(host) / rows;
 
             UiFactory.TextButton(host, 40, 40, 230, 82, MenuSprite.Panel, Loc.Tr("common.back"), 30, Color.white, back);
             UiFactory.Label(host, wide ? 310 : 48, wide ? 36 : 140, 800, 90, Loc.Tr("settings.title"), wide ? 60 : 68, Color.white, true);
@@ -78,15 +82,15 @@ namespace SpaceBattle.Game.UI
 
             Option("settings.sound", GameOption.Sound);
             Option("settings.music", GameOption.Music);
-            if (Haptics.Supported) Option("settings.vibration", GameOption.Vibration);
+            if (vibration) Option("settings.vibration", GameOption.Vibration);
             Option("settings.shake", GameOption.Shake);
-            if (Options.FrameRateSupported) Switch("settings.saver", !profiles.IsOn(GameOption.Smooth), () => toggle(GameOption.Smooth));
+            if (frameRate) Switch("settings.saver", !profiles.IsOn(GameOption.Smooth), () => toggle(GameOption.Smooth));
             if (toggleReminders != null) Switch("settings.reminders", profiles.Reminders.On, toggleReminders);
 
-            float full = columns * (w + 24) - 24, bottom = top + (count + columns - 1) / columns * (h + gap) + 20;
+            float full = columns * (w + 24) - 24, bottom = top + rows * (h + gap) + 20;
             if (replayTips != null)
                 UiFactory.TextButton(host, 48 + (full - 640) / 2, bottom, 640, 100, MenuSprite.Panel, Loc.Tr("settings.tips"), 32, Color.white, replayTips);
-            UiFactory.Label(host, 48, layout.DesignSize().y - 90, full, 40, Loc.Tr("settings.version", Application.version), 24, Theme.Muted, false, TextAnchor.MiddleCenter);
+            UiFactory.Label(host, 48, host.rect.height - 90, full, 40, Loc.Tr("settings.version", Application.version), 24, Theme.Muted, false, TextAnchor.MiddleCenter);
         }
 
         static void Texts(Transform row, float w, float h, string title, string note)

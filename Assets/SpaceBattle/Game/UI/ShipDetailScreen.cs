@@ -14,7 +14,8 @@ namespace SpaceBattle.Game.UI
         {
             bool wide = layout == ScreenLayout.Landscape;
             float x = wide ? 888 : 48;
-            float top = wide ? 238 : 952;
+            float extra = layout.ExtraHeight(host);
+            float top = wide ? 238 + extra / 2 : 952 + extra;
             var def = content.Db.GetById(id);
             var p = profiles.Profile;
             int level = p.levels[id];
@@ -29,12 +30,16 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, x + 4, wide ? 152 : 252, 980, 48, ShipText.RoleName(def.Role), 36, Theme.Mint, true);
             var paint = profiles.Mastery.Equipped(id, CosmeticSlot.Paint);
             float room = unlocked ? 110 : 0; // for the mastery strip under the ship
-            if (wide) UiFactory.ShipIcon(host, 48, 152, 760, 880 - room, content.Looks[id], paint);
-            else UiFactory.ShipIcon(host, 232, 306, 616, 616 - room, content.Looks[id], paint);
+            if (wide) UiFactory.ShipIcon(host, 48, 152, 760, 880 + extra - room, content.Looks[id], paint);
+            else
+            {
+                float width = Mathf.Min(984, 616 + extra);
+                UiFactory.ShipIcon(host, (host.rect.width - width) / 2, 306, width, 616 + extra - room, content.Looks[id], paint);
+            }
             if (unlocked)
             {
                 const float StatsW = 210f;
-                float stripY = wide ? 940 : 836, stripW = (wide ? 760 : 984) - StatsW - 12;
+                float stripY = (wide ? 940 : 836) + extra, stripW = (wide ? 760 : 984) - StatsW - 12;
                 Mastery(host, 48, stripY, stripW, profiles.Mastery, id, openStyle);
                 UiFactory.Button(host, 60 + stripW, stripY, StatsW, 98, MenuSprite.Active, openStats, out var button);
                 UiFactory.FitText(UiFactory.Label(button, 14, 0, StatsW - 28, 98, Loc.Tr("stats.open"), 32, Theme.Mint, true, TextAnchor.MiddleCenter), 18);
@@ -48,7 +53,7 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, x + 38, top + 264, 908, 80, Loc.Tr("detail.counters", ShipText.RoleName(RoleCounters.Prey(def.Role)), ShipText.RoleName(RoleCounters.Predator(def.Role))), 28, Theme.Mint);
             UiFactory.Label(host, x + 38, top + 354, 908, 108, ShipText.ShipDescription(def), 32, Theme.Muted, false, TextAnchor.UpperLeft);
 
-            float buttons = wide ? 772 : 1540;
+            float buttons = (wide ? 772 : 1540) + extra;
             if (!unlocked)
             {
                 UiFactory.Art(host, x, buttons, 984, 228, MenuSprite.Panel);

@@ -35,7 +35,7 @@ namespace SpaceBattle.Game.UI
             cover.aspectRatio = sky.sprite.rect.width / sky.sprite.rect.height;
         }
 
-        /// <summary>Raised when the screen has turned and Host has its new size: redraw what is in it.</summary>
+        /// <summary>Raised after a change of orientation or usable height in canvas units.</summary>
         public event Action LayoutChanged;
 
         /// <summary>Raised on Android's back button or gesture, and on Escape: Unity passes both on as this key.</summary>
@@ -96,10 +96,8 @@ namespace SpaceBattle.Game.UI
             ApplyShake();
         }
 
-        // Scales the design to fit (contain) inside the safe area, centered — so nothing
-        // is clipped by notches, rounded corners or the home indicator, and nothing
-        // falls off-screen on any aspect ratio. The scale goes through the canvas, not
-        // Host.localScale, so that text is rasterized at its on-screen size.
+        // Fit the minimum layout, then let screens use the full safe height.
+        // Scaling the canvas keeps text rasterized at its on-screen size.
         void FitLayout() => ApplySafeArea(Screen.safeArea, Screen.width, Screen.height);
 
         /// <summary>Fits the design into the safe area of a screen of the given size, in pixels.</summary>
@@ -123,9 +121,10 @@ namespace SpaceBattle.Game.UI
                 foreach (var text in GetComponentsInChildren<Text>(true)) text.SetVerticesDirty();
             }
 
-            if (layout == Layout) return;
+            float height = Mathf.Max(design.y, sa.height / scale);
+            if (layout == Layout && Mathf.Approximately(Host.sizeDelta.y, height)) return;
             Layout = layout;
-            Host.sizeDelta = design;
+            Host.sizeDelta = new Vector2(design.x, height);
             LayoutChanged?.Invoke();
         }
 

@@ -50,5 +50,53 @@ namespace SpaceBattle.PlayTests
                 Assert.AreEqual(1000f * scale, text.cachedTextGenerator.rectExtents.width, 1f, $"scale {scale}");
             }
         }
+
+        [Test]
+        public void SafeHeightChangesWithoutTurningAndScalesOnlyOnce()
+        {
+            parent = new GameObject("Safe height");
+            var ui = UiRoot.Create(parent.transform);
+            ui.enabled = false;
+            ui.ApplySafeArea(new Rect(0, 0, 1080, 1920), 1080, 1920);
+            int redraws = 0;
+            ui.LayoutChanged += () => redraws++;
+
+            ui.ApplySafeArea(new Rect(0, 0, 1080, 2204), 1080, 2340);
+            Assert.AreEqual(new Vector2(1080, 2204), ui.Host.rect.size);
+            Assert.AreEqual(1, redraws);
+
+            // Same usable aspect at another density, with a bottom gesture area and side insets.
+            var safe = new Rect(10, 18, 540, 1102);
+            ui.ApplySafeArea(safe, 570, 1170);
+            var inset = (RectTransform)ui.Host.parent;
+            Assert.AreEqual(new Vector2(10f / 570, 18f / 1170), inset.anchorMin);
+            Assert.AreEqual(new Vector2(550f / 570, 1120f / 1170), inset.anchorMax);
+            Assert.AreEqual(0.5f, ui.GetComponent<CanvasScaler>().scaleFactor);
+            Assert.AreEqual(new Vector2(1080, 2204), ui.Host.rect.size);
+            Assert.AreEqual(1, redraws, "A scale or offset change alone should keep the existing screen");
+
+            ui.ApplySafeArea(new Rect(0, 36, 1080, 2168), 1080, 2340);
+            ui.ApplySafeArea(new Rect(0, 36, 1080, 2168), 1080, 2340);
+            ui.ApplySafeArea(Rect.zero, 0, 0);
+            Assert.AreEqual(new Vector2(1080, 2168), ui.Host.rect.size);
+            Assert.AreEqual(2, redraws);
+        }
+
+        [TestCase(768, 1024)]
+        [TestCase(2400, 1080)]
+        [TestCase(1536, 1152)]
+        [TestCase(720, 1559)]
+        public void FullSafeHeightFitsWithoutCroppingTheDesign(int width, int height)
+        {
+            parent = new GameObject("Safe bounds");
+            var ui = UiRoot.Create(parent.transform);
+            ui.ApplySafeArea(new Rect(0, 0, width, height), width, height);
+            var size = ui.Host.rect.size;
+            float scale = ui.GetComponent<CanvasScaler>().scaleFactor;
+            Assert.AreEqual(ui.Layout.DesignSize().x, size.x);
+            Assert.GreaterOrEqual(size.y, ui.Layout.DesignSize().y);
+            Assert.LessOrEqual(size.x * scale, width + 0.01f);
+            Assert.AreEqual(height, size.y * scale, 0.01f);
+        }
     }
 }

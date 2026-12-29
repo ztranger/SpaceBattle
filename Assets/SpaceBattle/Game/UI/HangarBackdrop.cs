@@ -12,13 +12,13 @@ namespace SpaceBattle.Game.UI
 
         public override Texture mainTexture => scene != null ? scene.texture : base.mainTexture;
 
-        public static void Build(Transform host, bool wide, ShipArtStyle style)
+        public static void Build(Transform host, bool wide, ShipArtStyle style, float offset)
         {
             bool bridge = style == ShipArtStyle.Realistic;
             var art = bridge ? MenuSprite.Bridge : style == ShipArtStyle.Cartoon ? MenuSprite.Spaceport : MenuSprite.Horizon;
             float w = wide ? 944 : 1080;
             float h = wide ? 810 : 1250;
-            var bg = UiFactory.Graphic<HangarBackdrop>(art.ToString(), host, 0, 0, w, h);
+            var bg = UiFactory.Graphic<HangarBackdrop>(art.ToString(), host, 0, offset, w, h);
             bg.scene = UiFactory.SpriteFor(art);
             // The horizon and the floor sit just below the fleet in either layout.
             bg.start = wide ? (bridge ? 0.02f : 0.14f) : 0;

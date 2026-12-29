@@ -32,15 +32,20 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, wide ? 1472 : 632, 46, 400, 70, Loc.Tr("daily.cores", profiles.Profile.cores), 34, Theme.Sand, true, TextAnchor.MiddleRight);
             UiFactory.Label(host, wide ? 310 : 48, wide ? 34 : 144, 984, 94, ShipText.ShipName(def), wide ? 60 : 72, Color.white, true);
 
-            if (wide) ShipPreview.Create(host, new Vector2(428, 390), 390, ship, look, shown);
-            else ShipPreview.Create(host, new Vector2(540, 426), 320, ship, look, shown);
+            float extra = layout.ExtraHeight(host);
+            float previewExtra = wide ? extra : extra * 0.7f;
+            var center = new Vector2(wide ? 428 : 540, (wide ? 390 : 426) + previewExtra / 3);
+            float size = Mathf.Min(640, (wide ? 390 : 320) + previewExtra / 2);
+            ShipPreview.Create(host, center, size, ship, look, shown);
 
-            Mastery(host, 48, wide ? 836 : 826, wide ? 760 : 984, mastery, ship);
+            Mastery(host, 48, (wide ? 836 : 826) + previewExtra, wide ? 760 : 984, mastery, ship);
 
             float x = wide ? 888 : 48;
-            Row(host, x, wide ? 136 : 1036, CosmeticSlot.Paint, "style.paint", ship, look, mastery, profiles.Season.Look, tried, worn, choose);
-            Row(host, x, wide ? 434 : 1334, CosmeticSlot.Trail, "style.trail", ship, look, mastery, profiles.Season.Look, tried, worn, choose);
-            Offer(host, x, wide ? 736 : 1636, mastery, item, ship, profiles.Profile.cores, content.Balance, buy);
+            float spacing = (wide ? extra : extra - previewExtra) / 3;
+            float offerY = (wide ? 736 : 1636) + extra;
+            Row(host, x, offerY - 600 - spacing * 2, CosmeticSlot.Paint, "style.paint", ship, look, mastery, profiles.Season.Look, tried, worn, choose);
+            Row(host, x, offerY - 302 - spacing, CosmeticSlot.Trail, "style.trail", ship, look, mastery, profiles.Season.Look, tried, worn, choose);
+            Offer(host, x, offerY, mastery, item, ship, profiles.Profile.cores, content.Balance, buy);
         }
 
         static void Mastery(RectTransform host, float x, float y, float w, MasteryService mastery, int ship)

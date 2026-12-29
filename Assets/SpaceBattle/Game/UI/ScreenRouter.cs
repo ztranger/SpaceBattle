@@ -345,7 +345,7 @@ namespace SpaceBattle.Game.UI
             go();
         }
 
-        /// <summary>Draws the same screen again, for a new layout.</summary>
+        /// <summary>Draws the same screen again after a resize, rotation or selection change.</summary>
         void Redraw()
         {
             if (screen == null) return;

@@ -88,20 +88,23 @@ namespace SpaceBattle.PlayTests
             yield return null;
         }
 
-        void Turn(ScreenLayout layout)
+        void Turn(ScreenLayout layout, float extraHeight = 0)
         {
             var size = layout.DesignSize();
+            size.y += extraHeight;
             ui.ApplySafeArea(new Rect(Vector2.zero, size), size.x, size.y);
             Assert.AreEqual(layout, ui.Layout);
+            Assert.AreEqual(size, ui.Host.rect.size);
         }
 
         /// <summary>Turns the screen both ways and checks that it still shows the text and fits.</summary>
         void TurnAround(string text)
         {
             var before = ui.Layout;
-            foreach (var layout in new[] { ScreenLayout.Landscape, ScreenLayout.Portrait, before })
+            foreach (var (layout, extra) in new[] { (ScreenLayout.Landscape, 0), (ScreenLayout.Landscape, 360),
+                         (ScreenLayout.Portrait, 0), (ScreenLayout.Portrait, 284), (before, 0) })
             {
-                Turn(layout);
+                Turn(layout, extra);
                 Assert.IsTrue(Shows(text), $"'{text}' is lost in {layout}");
                 EverythingFits();
             }
@@ -112,7 +115,9 @@ namespace SpaceBattle.PlayTests
             var corners = new Vector3[4];
             foreach (var graphic in ui.Host.GetComponentsInChildren<Graphic>())
             {
-                if (graphic.GetComponentInParent<ScrollRect>() != null || graphic.GetComponentInParent<BattleView>() != null) continue;
+                var scroll = graphic.GetComponentInParent<ScrollRect>();
+                if (scroll != null && graphic.rectTransform != scroll.viewport) continue;
+                if (graphic.GetComponentInParent<BattleView>() != null && !(graphic is BattleView)) continue;
                 graphic.rectTransform.GetWorldCorners(corners);
                 foreach (var corner in corners)
                 {
@@ -417,6 +422,11 @@ namespace SpaceBattle.PlayTests
             for (int i = 0; i < 20; i++) yield return null;
             int ticks = battle.Ticks;
             Assert.Greater(ticks, 0);
+            ui.ApplySafeArea(new Rect(0, 0, 1080, 2204), 1080, 2340);
+            var field = root.GetComponentInChildren<BattleView>().rectTransform;
+            Assert.AreEqual(150, -field.anchoredPosition.y);
+            Assert.AreEqual(36, ui.Host.rect.height + field.anchoredPosition.y - field.rect.height);
+            Assert.AreSame(battle, field.GetComponent<BattleView>().Battle);
             TurnAround(Loc.Tr("battle.enemy"));
             Assert.AreSame(battle, root.GetComponentInChildren<BattleView>().Battle);
             Assert.AreEqual(ticks, battle.Ticks);
@@ -436,6 +446,28 @@ namespace SpaceBattle.PlayTests
         }
 
         string[] Offers() => root.GetComponentsInChildren<Button>().Select(b => b.GetComponentInChildren<Text>().text).ToArray();
+
+        [UnityTest]
+        public IEnumerator TallPhoneShowsTheWholeCollectionAboveTheLaunchButton()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var original = root.GetComponentInChildren<ScrollRect>();
+            float height = original.viewport.rect.height;
+            original.verticalNormalizedPosition = 0.4f;
+            ui.ApplySafeArea(new Rect(0, 0, 1080, 2204), 1080, 2340);
+            yield return null;
+            var list = root.GetComponentInChildren<ScrollRect>();
+            Assert.AreEqual(height + 284, list.viewport.rect.height, 0.01f);
+            Assert.AreEqual(list.viewport.rect.height, list.content.rect.height, 0.01f);
+            var launch = (RectTransform)ui.Host.Find(nameof(MenuSprite.Launch));
+            Assert.AreEqual(46, ui.Host.rect.height + launch.anchoredPosition.y - launch.rect.height, 0.01f);
+            Assert.Less(-list.viewport.anchoredPosition.y + list.viewport.rect.height, -launch.anchoredPosition.y);
+            EverythingFits();
+
+            Turn(ScreenLayout.Portrait);
+            yield return null;
+            Assert.AreEqual(0.4f, root.GetComponentInChildren<ScrollRect>().verticalNormalizedPosition, 0.01f);
+        }
 
         [UnityTest]
         public IEnumerator TurningTheScreenKeepsThePlaceInTheCollection()

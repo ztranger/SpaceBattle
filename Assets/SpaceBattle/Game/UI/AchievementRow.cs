@@ -10,11 +10,13 @@ namespace SpaceBattle.Game.UI
     {
         public const float Height = 176f;
 
-        public static void Create(Transform parent, float x, float y, float w, Achievement achievement, long value, int paid)
+        public static void Create(Transform parent, float x, float y, float w, Achievement achievement, long value, int paid, float extra)
         {
             const float Text = 144f, Side = 190f, Star = 36f;
             bool complete = paid >= achievement.Tiers;
-            var row = UiFactory.Art(parent, x, y, w, Height, MenuSprite.Panel).transform;
+            float height = Height + extra;
+            var panel = UiFactory.Art(parent, x, y, w, height, MenuSprite.Panel).transform;
+            var row = UiFactory.Node("Achievement", panel, 0, extra / 2, w, Height);
             UiFactory.Art(row, 22, (Height - 104) / 2, 104, 104, Icon(achievement.metric));
 
             float stars = achievement.Tiers * Star;
