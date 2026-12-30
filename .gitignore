@@ -63,5 +63,12 @@ crashlytics-build.properties
 memory/
 
 # Ship art drop folder; the game uses the copies in Assets/SpaceBattle/Art/Ships
-/ShipArt/
+/ShipArt/*
+# Keep the Veteran skin set outside Unity. Leave drafts and the ZIP local.
+!/ShipArt/Veteran/
+/ShipArt/Veteran/*
+!/ShipArt/Veteran/Ship_*.png
+!/ShipArt/Veteran/Fleet.png
+!/ShipArt/Veteran/Compare.png
+!/ShipArt/Veteran/Prompts.md
 .utmp
