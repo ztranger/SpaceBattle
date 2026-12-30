@@ -51,6 +51,49 @@ namespace SpaceBattle.Tests
         }
 
         [Test]
+        public void SurrenderCostsAndPaysTheSameAsAnyDefeat()
+        {
+            var p = profiles.Profile;
+            var balance = content.Balance;
+            p.trophies = 100;
+            p.career.streak = 2;
+            session.Surrender();
+            Assert.AreEqual(MatchPhase.Draft, session.Match.Phase, "There is no battle to give up yet");
+
+            DraftRound();
+            for (int i = 0; i < 10; i++) session.Tick();
+            session.Surrender();
+            Assert.IsTrue(session.Finished);
+            Assert.AreEqual(-1, session.Match.Outcome);
+            Assert.AreEqual(0, session.LivesKept);
+            Assert.AreEqual(-balance.lossTrophies, session.Rewards.Trophies);
+            Assert.AreEqual(balance.lossCredits, session.Rewards.Credits);
+            Assert.AreEqual(balance.commanderXpPerMatch, p.commanderXp);
+            Assert.AreEqual(0, p.career.streak, "A defeat breaks the winning streak");
+            Assert.AreEqual(1, profiles.Achievements.Stats(p.deck[0]).duels);
+
+            int credits = p.credits;
+            session.Surrender();
+            session.Tick();
+            Assert.AreEqual(credits, p.credits);
+            Assert.AreEqual(100 - balance.lossTrophies, p.trophies, "The defeat is counted once");
+        }
+
+        [Test]
+        public void RunnerEndsASurrenderedBattleLikeAnyOther()
+        {
+            DraftRound();
+            var runner = new BattleRunner(session);
+            Assert.AreEqual(BattleStep.Running, runner.Advance(0.1f));
+            int ticks = session.Match.Battle.Ticks;
+            session.Surrender();
+            Assert.AreEqual(BattleStep.Ended, runner.Advance(0.1f));
+            Assert.AreEqual(ticks, session.Match.Battle.Ticks);
+            Assert.AreEqual(BattleStep.Settling, runner.Advance(0.1f));
+            Assert.AreEqual(BattleStep.Done, runner.Advance(1f));
+        }
+
+        [Test]
         public void ReplaySurvivesJson()
         {
             while (!session.Finished)
@@ -103,9 +146,18 @@ namespace SpaceBattle.Tests
             while (runner.Advance(0.1f) == BattleStep.Running) Assert.Less(guard++, 1000);
 
             Assert.AreNotEqual(MatchPhase.Battle, session.Match.Phase);
+            Assert.AreEqual(0f, runner.SettleProgress);
             Assert.AreEqual(BattleStep.Settling, runner.Advance(0.1f));
+            float progress = runner.SettleProgress;
+            Assert.That(progress, Is.InRange(0.01f, 0.99f));
+            runner.Paused = true;
+            runner.Advance(1f);
+            Assert.AreEqual(progress, runner.SettleProgress);
+            runner.Paused = false;
             Assert.AreEqual(BattleStep.Settling, runner.Advance(0.1f));
+            Assert.Greater(runner.SettleProgress, progress);
             Assert.AreEqual(BattleStep.Done, runner.Advance(1f));
+            Assert.AreEqual(1f, runner.SettleProgress);
         }
     }
 }

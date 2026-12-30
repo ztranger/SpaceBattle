@@ -27,6 +27,7 @@ namespace SpaceBattle.Core.Match
         readonly MatchConfig cfg;
         readonly DraftSolver solver;
         int rivalPicksLeft;
+        int surrenderTick = -1;
 
         public Fleet Player { get; }
         public Fleet Rival { get; }
@@ -129,6 +130,19 @@ namespace SpaceBattle.Core.Match
             roundHashes.Add(ComputeStateHash());
         }
 
+        /// <summary>The player gives up in the middle of a battle: every life is lost and the match is over at once.</summary>
+        public void Surrender()
+        {
+            if (Phase != MatchPhase.Battle) return;
+            surrenderTick = Battle.Ticks;
+            LastRoundWinner = -1;
+            PlayerLives = 0;
+            Phase = MatchPhase.Finished;
+            roundHashes.Add(ComputeStateHash());
+        }
+
+        public bool Surrendered => surrenderTick >= 0;
+
         /// <summary>Runs the current battle to completion.</summary>
         public void ResolveBattle()
         {
@@ -176,7 +190,8 @@ namespace SpaceBattle.Core.Match
                 rivalDeck = rivalLoadout.ShipIds,
                 rivalLevels = rivalLoadout.Levels,
                 picks = picks.ToArray(),
-                roundHashes = roundHashes.ToArray()
+                roundHashes = roundHashes.ToArray(),
+                surrenderTick = surrenderTick
             };
         }
 

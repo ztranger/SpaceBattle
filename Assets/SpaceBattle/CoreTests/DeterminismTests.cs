@@ -76,6 +76,30 @@ namespace SpaceBattle.Tests
         }
 
         [Test]
+        public void ReplayReproducesASurrender([Values(0, 25)] int tick, [Values(1, 2)] int round)
+        {
+            var catalog = TestContent.Catalog();
+            var match = new MatchController(5, TestContent.Loadout(), TestContent.Loadout(), catalog, TestContent.Config());
+            while (match.Phase != MatchPhase.Battle || match.Round < round)
+            {
+                if (match.Phase == MatchPhase.Draft) match.Pick(0);
+                else if (match.Phase == MatchPhase.Battle) match.ResolveBattle();
+                else match.NextRound();
+            }
+            for (int i = 0; i < tick; i++) match.Tick();
+            match.Surrender();
+
+            var replay = match.ToReplay();
+            Assert.AreEqual(ReplayStatus.Ok, replay.Play(catalog, out int outcome));
+            Assert.AreEqual(-1, outcome);
+
+            replay.surrenderTick++;
+            Assert.AreEqual(ReplayStatus.Diverged, replay.Play(catalog, out _));
+            replay.surrenderTick = -1;
+            Assert.AreNotEqual(ReplayStatus.Ok, replay.Play(catalog, out _));
+        }
+
+        [Test]
         public void ReplayRejectsWhatItCannotTrust()
         {
             var catalog = TestContent.Catalog();

@@ -14,21 +14,27 @@ namespace SpaceBattle.Game.UI
         public static void Build(RectTransform host, ScreenLayout layout, GameContent content, MatchSession session, Arena arena, ProfileService profiles,
             UnityAction nextRound, UnityAction toHangar, UnityAction again)
         {
-            // Portrait: the text is under the battlefield. Landscape: to the right of it.
             bool wide = layout == ScreenLayout.Landscape;
-            float x = wide ? 1212 : 48, w = wide ? 660 : 984; // the text column
-            float extra = layout.ExtraHeight(host);
-            float top = wide ? 236 + extra / 2 : 1010 + extra;
-            float buttons = host.rect.height - (wide ? 186 : 200);
             var m = session.Match;
             bool final = m.Phase == MatchPhase.Finished;
             int shown = final ? m.Outcome : m.LastRoundWinner;
+            float w = wide ? (shown == 0 ? 660 : 852) : 984;
+            float x = host.rect.width - 48 - w;
+            if (shown != 0)
+            {
+                float actionsY = ResultPanel.Build(host, wide, x, w, content, session, profiles, shown > 0);
+                Actions(host, x, actionsY, w, session, nextRound, toHangar, again);
+                return;
+            }
 
-            UiFactory.Art(host, 42, 38, 158, 158, shown > 0 ? MenuSprite.Trophy : MenuSprite.Duel);
+            // Draws retain the battlefield and show the fleets' equal strength.
+            float extra = layout.ExtraHeight(host);
+            float top = wide ? 236 + extra / 2 : 1010 + extra;
+            float buttons = host.rect.height - (wide ? 186 : 200);
+            UiFactory.Art(host, 42, 38, 158, 158, MenuSprite.Duel);
             UiFactory.Label(host, 228, 44, 800, 36, Loc.Tr(final ? "result.match_over" : "result.round_over"), 28, Theme.Mint, true);
 
-            string title = shown > 0 ? Loc.Tr("result.win") : shown < 0 ? Loc.Tr("result.lose") : Loc.Tr("result.draw");
-            UiFactory.Label(host, 224, 80, 800, 120, title, 90, shown < 0 ? Theme.Enemy : Theme.Sand, true);
+            UiFactory.Label(host, 224, 80, 800, 120, Loc.Tr("result.draw"), 90, Theme.Sand, true);
 
             var field = wide ? new Rect(36, 236, 1128, 796 + extra) : new Rect(36, 236, 1008, 740 + extra);
             UiFactory.Art(host, field.x - 12, field.y - 12, field.width + 24, field.height + 24, MenuSprite.Active);
@@ -39,15 +45,20 @@ namespace SpaceBattle.Game.UI
             if (!final)
             {
                 Strength(panel, 36, w, m);
-                string note = m.LastRoundWinner == 0 ? Loc.Tr("result.draw_note")
-                    : m.LastRoundWinner > 0 ? Loc.Tr("result.rival_comeback")
-                    : Loc.Tr("result.player_comeback");
-                UiFactory.Label(panel, 34, 330, w - 68, 140, note, 30, Color.white, true, TextAnchor.MiddleCenter);
+                UiFactory.Label(panel, 34, 330, w - 68, 140, Loc.Tr("result.draw_note"), 30, Color.white, true, TextAnchor.MiddleCenter);
+            }
+            else Summary(panel, w, content, session, profiles);
+            Actions(host, x, buttons, w, session, nextRound, toHangar, again);
+        }
+
+        static void Actions(Transform host, float x, float buttons, float w, MatchSession session,
+            UnityAction nextRound, UnityAction toHangar, UnityAction again)
+        {
+            if (!session.Finished)
+            {
                 UiFactory.TextButton(host, x, buttons, w, 138, MenuSprite.Launch, Loc.Tr("result.next_round"), 46, Theme.Ink, nextRound);
                 return;
             }
-
-            Summary(panel, w, content, session, profiles);
             if (again == null)
             {
                 UiFactory.TextButton(host, x, buttons, w, 138, MenuSprite.Launch, Loc.Tr("common.to_hangar"), 46, Theme.Ink, toHangar);
@@ -98,9 +109,9 @@ namespace SpaceBattle.Game.UI
             Goal(panel, 478, inner, content, session, profiles);
         }
 
-        delegate void Icon(Transform parent, float x, float y, float size);
+        internal delegate void Icon(Transform parent, float x, float y, float size);
 
-        static List<(string text, Color color, Icon icon)> News(GameContent content, MatchRewards rewards, ProfileService profiles)
+        internal static List<(string text, Color color, Icon icon)> News(GameContent content, MatchRewards rewards, ProfileService profiles)
         {
             Icon Sprite(MenuSprite art) => (parent, x, y, size) => UiFactory.Art(parent, x, y, size, size, art);
 
@@ -148,7 +159,7 @@ namespace SpaceBattle.Game.UI
         }
 
         /// <summary>What to play on for: the next unlock or, in the Duel of the Day, a better result.</summary>
-        static void Goal(Transform panel, float y, float w, GameContent content, MatchSession session, ProfileService profiles)
+        internal static void Goal(Transform panel, float y, float w, GameContent content, MatchSession session, ProfileService profiles)
         {
             string text;
             float ratio;

@@ -227,6 +227,11 @@ namespace SpaceBattle.PlayTests
                 if (round == 1) yield return DismissTip("tut.result.title");
                 if (Shows(Loc.Tr("result.match_over"))) break;
 
+                if (Shows(Loc.Tr("result.round_won")))
+                {
+                    Assert.IsTrue(Shows(Loc.Tr("result.rival_life_lost", round)));
+                    Assert.IsTrue(Shows(Loc.Tr("result.rival_comeback")));
+                }
                 Assert.AreEqual(0, profiles.Profile.credits, "No rewards before the match is over");
                 yield return Click(Loc.Tr("result.next_round"));
             }
@@ -235,7 +240,16 @@ namespace SpaceBattle.PlayTests
             var p = profiles.Profile;
             int match = p.trophies > 0 ? content.Balance.winCredits : content.Balance.lossCredits;
             Assert.AreEqual(match + profiles.Daily.QuestsDone * content.Balance.questCredits, p.credits);
-            Assert.IsTrue(Shows(Loc.Tr("result.reward", match, p.trophies)), "The result shows what was granted");
+            if (Shows(Loc.Tr("result.win")) || Shows(Loc.Tr("result.lose")))
+            {
+                Assert.IsTrue(Shows(Loc.Tr("result.credits")));
+                Assert.IsTrue(Shows("+" + match), "The result shows the credits granted for the duel");
+                Assert.IsTrue(Shows(Loc.Tr("result.trophies")));
+                Assert.IsTrue(Shows(p.trophies.ToString("+0;-0;0")));
+                Assert.IsTrue(Shows(Loc.Tr("result.points")));
+                if (p.trophies > 0) Assert.IsTrue(Shows(Loc.Tr("result.win")));
+            }
+            else Assert.IsTrue(Shows(Loc.Tr("result.reward", match, p.trophies)), "The result shows what was granted");
             TurnAround(Loc.Tr("result.match_over"));
             Assert.AreEqual(15, p.tutorialSeen);
 
@@ -700,6 +714,48 @@ namespace SpaceBattle.PlayTests
                 Assert.AreSame(Resources.Load<Sprite>("ShipArt/Cartoon/" + image.sprite.name), image.sprite);
             Assert.LessOrEqual(battle.Ticks, ticks + 10, "The battle went on without the player");
             yield return WaitForBattleToEnd();
+        }
+
+        [UnityTest]
+        public IEnumerator ADuelIsSurrenderedOnlyAfterAYes([Values] ScreenLayout layout)
+        {
+            Turn(layout);
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            profiles.Profile.trophies = 100;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+            Assert.IsFalse(Shows(Loc.Tr("battle.surrender")));
+            yield return Draft();
+            var battle = root.GetComponentInChildren<BattleView>().Battle;
+
+            yield return Click(Loc.Tr("battle.surrender"));
+            int ticks = battle.Ticks;
+            TurnAround(Loc.Tr("surrender.ask"));
+            for (int frame = 0; frame < 20; frame++) yield return null;
+            Assert.AreEqual(ticks, battle.Ticks, "The battle waits for the answer");
+            yield return Click(Loc.Tr("surrender.no"));
+            for (int frame = 0; frame < 3; frame++) yield return null;
+            Assert.Greater(battle.Ticks, ticks, "The battle goes on");
+
+            yield return Click(Loc.Tr("battle.surrender"));
+            yield return PressBack();
+            Assert.IsFalse(Shows(Loc.Tr("surrender.ask")));
+            Assert.IsTrue(Shows(Loc.Tr("battle.enemy")), "Back means no");
+
+            yield return Click(Loc.Tr("battle.surrender"));
+            root.transform.GetComponentsInChildren<RectTransform>().First(t => t.name == "Coach")
+                .GetComponentsInChildren<Button>().First(b => b.GetComponentInChildren<Text>().text == Loc.Tr("surrender.yes")).onClick.Invoke();
+            yield return WaitForBattleToEnd();
+            Assert.IsTrue(Shows(Loc.Tr("result.match_over")));
+            Assert.IsTrue(Shows(Loc.Tr("result.lose")));
+            Assert.IsTrue(Shows(Loc.Tr("result.surrendered", 1)));
+            Assert.IsTrue(Shows(Loc.Tr("result.surrender_rewards")));
+            Assert.IsTrue(Shows("+" + content.Balance.lossCredits));
+            Assert.IsTrue(Shows("-" + content.Balance.lossTrophies));
+            Assert.IsTrue(Shows((100 - content.Balance.lossTrophies).ToString()));
+            Assert.IsTrue(Shows(Loc.Tr("result.points")));
+            TurnAround(Loc.Tr("result.surrendered", 1));
+            Assert.AreEqual(100 - content.Balance.lossTrophies, profiles.Profile.trophies);
         }
 
         [UnityTest]

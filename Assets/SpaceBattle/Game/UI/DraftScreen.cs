@@ -28,7 +28,7 @@ namespace SpaceBattle.Game.UI
             Arena arena, string arenaName, UnityAction openSettings, Action<int> pick)
         {
             var m = session.Match;
-            var view = Battlefield.Build(host, layout, Loc.Tr("draft.tag", m.Round), session, content, arrival, arena, arenaName, openSettings);
+            var (view, _) = Battlefield.Build(host, layout, Loc.Tr("draft.tag", m.Round), session, content, arrival, arena, arenaName, openSettings);
 
             // Next to each fleet, what it is made of. Between them, how many picks are left.
             bool wide = layout == ScreenLayout.Landscape;

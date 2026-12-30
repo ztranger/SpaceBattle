@@ -276,7 +276,7 @@ namespace SpaceBattle.Game.UI
         void TrackMatchEnd(MatchSession session)
         {
             var rewards = session.Rewards;
-            analytics?.Track("match_end", ("mode", session.Mode), ("outcome", session.Match.Outcome), ("rounds", session.Match.Round), ("trophies", profiles.Profile.trophies));
+            analytics?.Track("match_end", ("mode", session.Mode), ("outcome", session.Match.Outcome), ("rounds", session.Match.Round), ("surrendered", session.Match.Surrendered), ("trophies", profiles.Profile.trophies));
             foreach (int id in rewards.NewShips) analytics?.Track("ship_unlocked", ("ship", id));
             if (rewards.NewCommanderLevel > 0) analytics?.Track("commander_level", ("level", rewards.NewCommanderLevel));
             foreach (int id in rewards.MasteredShips) analytics?.Track("mastery_level", ("ship", id), ("level", profiles.Mastery.Level(id)));
@@ -313,8 +313,20 @@ namespace SpaceBattle.Game.UI
         void ShowBattle(MatchSession session, FleetArrival arrival)
         {
             var runner = new BattleRunner(session);
-            Show(() => BattleScreen.Build(host, ui.Layout, session, runner, content, arrival, arena, profiles.LeagueName, () => ShowSettings(true), () => ShowResult(session)), () => ShowSettings(true), false);
+            Show(() => BattleScreen.Build(host, ui.Layout, session, runner, content, arrival, arena, profiles.LeagueName, () => ShowSettings(true),
+                () => AskToSurrender(session, runner), () => ShowResult(session)), () => ShowSettings(true), false);
             runner.Paused = ShowTip(Tutorial.Battle, Loc.Tr("tut.battle.title"), Loc.Tr("tut.battle.body"), () => runner.Paused = false);
+        }
+
+        /// <summary>The battle waits for the answer. After a "yes" its runner finds the match finished and ends the battle as usual.</summary>
+        void AskToSurrender(MatchSession session, BattleRunner runner)
+        {
+            if (session.Match.Phase != MatchPhase.Battle) return; // the last explosions are still on
+            runner.Paused = true;
+            ShowNotice(Loc.Tr("surrender.tag"), Loc.Tr("surrender.ask"), Loc.Tr("surrender.ask.body"),
+                () => { session.Surrender(); runner.Paused = false; },
+                Loc.Tr("surrender.yes"), Loc.Tr("surrender.no"),
+                () => runner.Paused = false);
         }
 
         void ShowResult(MatchSession session)

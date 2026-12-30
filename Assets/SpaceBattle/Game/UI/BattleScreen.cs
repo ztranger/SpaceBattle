@@ -15,13 +15,14 @@ namespace SpaceBattle.Game.UI
         BattleRunner runner;
         FleetArrival arrival;
         BattleView view;
+        FleetLives lives;
         Text timer;
         Action onDone;
 
         /// <param name="arrival">The last drafted ships may still be on their way: the battle waits for them.</param>
-        public static void Build(RectTransform host, ScreenLayout layout, MatchSession session, BattleRunner runner, GameContent content, FleetArrival arrival, Arena arena, string arenaName, UnityAction openSettings, Action onDone)
+        public static void Build(RectTransform host, ScreenLayout layout, MatchSession session, BattleRunner runner, GameContent content, FleetArrival arrival, Arena arena, string arenaName, UnityAction openSettings, UnityAction surrender, Action onDone)
         {
-            var view = Battlefield.Build(host, layout, Loc.Tr("battle.tag", session.Match.Round), session, content, arrival, arena, arenaName, openSettings);
+            var (view, lives) = Battlefield.Build(host, layout, Loc.Tr("battle.tag", session.Match.Round), session, content, arrival, arena, arenaName, openSettings);
 
             bool wide = layout == ScreenLayout.Landscape;
             var field = Battlefield.Area(host, layout);
@@ -30,11 +31,19 @@ namespace SpaceBattle.Game.UI
             UiFactory.Label(host, 56, wide ? field.y + 16 : bottom, 500, 36, Loc.Tr("hangar.your_fleet"), 26, Theme.Mint, true);
             var timer = UiFactory.Label(host, wide ? 720 : right - 480, bottom, 480, 40, Loc.Tr("battle.autobattle"), 30, Color.white, true, wide ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight);
 
+            // In the corner that the texts leave free, away from the gear.
+            const float ButtonW = 230, ButtonH = 76;
+            UiFactory.TextButton(host, field.xMax - ButtonW - 16, wide ? field.yMax - ButtonH - 16 : field.y + 16, ButtonW, ButtonH,
+                MenuSprite.Panel, Loc.Tr("battle.surrender"), 26, Theme.Muted, surrender);
+
+            // The lost heart grows out of the header over the battlefield.
+            lives.transform.SetAsLastSibling();
             var screen = view.gameObject.AddComponent<BattleScreen>();
             screen.session = session;
             screen.runner = runner;
             screen.arrival = arrival;
             screen.view = view;
+            screen.lives = lives;
             screen.timer = timer;
             screen.onDone = onDone;
             runner.Ticked += screen.OnTick;
@@ -75,7 +84,11 @@ namespace SpaceBattle.Game.UI
             view.Advance(Time.deltaTime, runner.Alpha);
             timer.text = Loc.Tr("battle.timer", runner.SecondsLeft);
 
-            if (step == BattleStep.Ended && session.Finished) PlayMatchEnd(session.Match.Outcome);
+            if (step == BattleStep.Ended || step == BattleStep.Settling)
+            {
+                lives.ShowLoss(runner.SettleProgress);
+                if (step == BattleStep.Ended && session.Finished) PlayMatchEnd(session.Match.Outcome);
+            }
             else if (step == BattleStep.Done)
             {
                 enabled = false;

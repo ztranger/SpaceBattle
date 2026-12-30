@@ -18,7 +18,7 @@ namespace SpaceBattle.Game
     public sealed class BattleRunner
     {
         const float MaxFrameSeconds = 0.2f; // a long hitch must not fast-forward the battle
-        const float SettleSeconds = 0.8f;
+        const float SettleSeconds = 1.1f; // Let the lost heart shatter and return to the header.
 
         readonly MatchSession session;
         readonly float tickSeconds;
@@ -39,6 +39,9 @@ namespace SpaceBattle.Game
 
         /// <summary>How far the current frame is between two ticks, 0..1.</summary>
         public float Alpha { get; private set; }
+
+        /// <summary>Progress of the pause for end-of-round effects, from the last tick to the result.</summary>
+        public float SettleProgress => ended ? 1f - Math.Max(0f, settleLeft) / SettleSeconds : 0f;
 
         /// <summary>Whole seconds until the battle times out.</summary>
         public int SecondsLeft
