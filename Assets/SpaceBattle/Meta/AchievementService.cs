@@ -122,6 +122,13 @@ namespace SpaceBattle.Meta
             profiles.Save();
         }
 
+        /// <summary>A surrender is a lost duel in the record, but what the ships did in it does not count.</summary>
+        internal void OnSurrender(MatchStats match)
+        {
+            Career.streak = 0;
+            foreach (int id in match.Deck) Stats(id).duels++;
+        }
+
         static int Reach(Achievement achievement, int paid, long value, int ship, List<AchievementUnlock> unlocked)
         {
             while (paid < achievement.Tiers && value >= achievement.targets[paid])

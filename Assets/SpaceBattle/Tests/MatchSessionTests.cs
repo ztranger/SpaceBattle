@@ -51,12 +51,13 @@ namespace SpaceBattle.Tests
         }
 
         [Test]
-        public void SurrenderCostsAndPaysTheSameAsAnyDefeat()
+        public void SurrenderTakesTrophiesAndPaysNothing()
         {
             var p = profiles.Profile;
             var balance = content.Balance;
             p.trophies = 100;
             p.career.streak = 2;
+            int cores = p.cores, ship = p.deck[0];
             session.Surrender();
             Assert.AreEqual(MatchPhase.Draft, session.Match.Phase, "There is no battle to give up yet");
 
@@ -67,16 +68,29 @@ namespace SpaceBattle.Tests
             Assert.AreEqual(-1, session.Match.Outcome);
             Assert.AreEqual(0, session.LivesKept);
             Assert.AreEqual(-balance.lossTrophies, session.Rewards.Trophies);
-            Assert.AreEqual(balance.lossCredits, session.Rewards.Credits);
-            Assert.AreEqual(balance.commanderXpPerMatch, p.commanderXp);
-            Assert.AreEqual(0, p.career.streak, "A defeat breaks the winning streak");
-            Assert.AreEqual(1, profiles.Achievements.Stats(p.deck[0]).duels);
+            Assert.AreEqual(0, p.career.streak, "A surrender breaks the winning streak");
 
-            int credits = p.credits;
             session.Surrender();
             session.Tick();
-            Assert.AreEqual(credits, p.credits);
-            Assert.AreEqual(100 - balance.lossTrophies, p.trophies, "The defeat is counted once");
+            Assert.AreEqual(100 - balance.lossTrophies, p.trophies, "Trophies are taken once");
+            Assert.AreEqual(0, p.credits);
+            Assert.AreEqual(cores, p.cores);
+            Assert.AreEqual(0, p.commanderXp);
+            Assert.AreEqual(0, p.season.points);
+            Assert.AreEqual(0, p.ships[ship].xp);
+            foreach (var quest in p.daily.quests) Assert.AreEqual(0, quest.progress);
+            Assert.AreEqual(1, profiles.Achievements.Stats(ship).duels);
+            Assert.AreEqual(0, profiles.Achievements.Stats(ship).damage);
+        }
+
+        [Test]
+        public void SurrenderingTheWeekendEventTakesNoTrophies()
+        {
+            profiles.Profile.trophies = 100;
+            var rewards = profiles.TakeSurrender(new MatchStats { Mode = MatchMode.Weekend, Deck = profiles.Profile.deck });
+            Assert.AreEqual(100, profiles.Profile.trophies);
+            Assert.AreEqual(0, rewards.Trophies);
+            Assert.AreEqual(0, profiles.Profile.credits);
         }
 
         [Test]

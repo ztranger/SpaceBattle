@@ -273,6 +273,22 @@ namespace SpaceBattle.Meta
             return rewards;
         }
 
+        /// <summary>
+        /// A duel the player gave up: a defeat that pays nothing and moves no quest, level or season forward.
+        /// Otherwise starting duels only to surrender would be the fastest way to earn.
+        /// </summary>
+        public MatchRewards TakeSurrender(MatchStats match)
+        {
+            int trophies = Profile.trophies;
+            if (match.Mode == MatchMode.Ranked)
+            {
+                Economy.TakeLossTrophies(Profile, balance);
+                Achievements.OnSurrender(match);
+            }
+            Save();
+            return new MatchRewards { Trophies = Profile.trophies - trophies };
+        }
+
         /// <summary>Pays for every level of the Commander Path not paid for yet, each once.</summary>
         void PayCommanderPath(MatchRewards rewards)
         {

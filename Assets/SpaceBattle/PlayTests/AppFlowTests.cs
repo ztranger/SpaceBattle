@@ -750,7 +750,8 @@ namespace SpaceBattle.PlayTests
             Assert.IsTrue(Shows(Loc.Tr("result.lose")));
             Assert.IsTrue(Shows(Loc.Tr("result.surrendered", 1)));
             Assert.IsTrue(Shows(Loc.Tr("result.surrender_rewards")));
-            Assert.IsTrue(Shows("+" + content.Balance.lossCredits));
+            Assert.IsFalse(Shows("+" + content.Balance.lossCredits), "A surrender pays nothing");
+            Assert.AreEqual(0, profiles.Profile.credits);
             Assert.IsTrue(Shows("-" + content.Balance.lossTrophies));
             Assert.IsTrue(Shows((100 - content.Balance.lossTrophies).ToString()));
             Assert.IsTrue(Shows(Loc.Tr("result.points")));

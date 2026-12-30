@@ -15,9 +15,11 @@ namespace SpaceBattle.Meta
             bool win = outcome > 0;
             p.credits += (win ? cfg.winCredits : cfg.lossCredits) + tier * cfg.leagueCreditBonus;
             if (!forTrophies) return;
-            int delta = win ? cfg.winTrophies : (outcome < 0 ? -cfg.lossTrophies : 0);
-            p.trophies = Math.Max(0, p.trophies + delta);
+            if (outcome < 0) TakeLossTrophies(p, cfg);
+            else if (win) p.trophies += cfg.winTrophies;
             p.peakTrophies = Math.Max(p.peakTrophies, p.trophies);
         }
+
+        public static void TakeLossTrophies(PlayerProfile p, BalanceConfig cfg) => p.trophies = Math.Max(0, p.trophies - cfg.lossTrophies);
     }
 }
