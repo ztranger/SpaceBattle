@@ -28,10 +28,11 @@ namespace SpaceBattle.Game.UI
 
             float header = wide ? 114 : 152;
             if (bridge) UiFactory.Panel(host, 0, 0, w + 96, header + 105, new Color(0.03f, 0.06f, 0.09f, 0.89f));
-            UiFactory.Art(host, 48, 4, w - 450, header, MenuSprite.Wordmark);
+            UiFactory.Art(host, 48, 4, w - 524, header, MenuSprite.Wordmark);
             float balanceY = header / 2 - 32;
-            Balance(host, w - 384, balanceY, MenuSprite.Trophy, p.trophies);
-            Balance(host, w - 218, balanceY, MenuSprite.Credits, p.credits);
+            Balance(host, w - 464, balanceY, MenuSprite.Trophy, p.trophies);
+            Balance(host, w - 326, balanceY, MenuSprite.Credits, p.credits);
+            Balance(host, w - 188, balanceY, MenuSprite.Cores, p.cores);
             UiFactory.SettingsButton(host, w - 50, balanceY, 98, 70, openSettings);
 
             float nameW = w - 500, textX = toy ? 112 : 48;
@@ -174,9 +175,9 @@ namespace SpaceBattle.Game.UI
 
         static void Balance(Transform host, float x, float y, MenuSprite icon, int value)
         {
-            var chip = UiFactory.Art(host, x, y, 154, 70, MenuSprite.Panel).transform;
-            UiFactory.Art(chip, 2, 4, 62, 62, icon);
-            var amount = UiFactory.Label(chip, 64, 0, 78, 70, value.ToString(), 30, Theme.Sand, true, TextAnchor.MiddleCenter);
+            var chip = UiFactory.Art(host, x, y, 130, 70, MenuSprite.Panel).transform;
+            UiFactory.Art(chip, 4, 8, 54, 54, icon);
+            var amount = UiFactory.Label(chip, 58, 0, 64, 70, value.ToString(), 30, Theme.Sand, true, TextAnchor.MiddleCenter);
             amount.resizeTextForBestFit = true;
             amount.resizeTextMinSize = 14;
             amount.resizeTextMaxSize = 30;

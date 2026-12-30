@@ -764,6 +764,15 @@ namespace SpaceBattle.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator TheHangarShowsEveryBalance()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var p = profiles.Profile;
+            (p.trophies, p.credits, p.cores) = (2417, 31586, 1069);
+            foreach (int balance in new[] { p.trophies, p.credits, p.cores }) TurnAround(balance.ToString());
+        }
+
+        [UnityTest]
         public IEnumerator ThePlayerChangesTheNameFromTheHangar([Values] ScreenLayout layout)
         {
             Turn(layout);

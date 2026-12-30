@@ -22,24 +22,10 @@ namespace SpaceBattle.Game.UI
             {
                 float icon = Mathf.Min(64, h - 80);
                 float top = (h - icon) / 2;
-                if (reward.Cores > 0) CoreIcon(tile, (w - icon) / 2, top, icon);
-                else UiFactory.Art(tile, (w - icon) / 2, top, icon, icon, MenuSprite.Credits);
+                UiFactory.Art(tile, (w - icon) / 2, top, icon, icon, reward.Cores > 0 ? MenuSprite.Cores : MenuSprite.Credits);
             }
             string note = paid ? Loc.Tr("daily.claimed") : look != null ? CosmeticText.Name(look) : DailyText.Reward(reward);
             UiFactory.FitText(UiFactory.Label(tile, 7, h - 42, w - 14, 34, note, 23, paid ? Theme.Muted : Theme.Sand, true, TextAnchor.MiddleCenter), 13);
-        }
-
-        static void CoreIcon(Transform parent, float x, float y, float size)
-        {
-            var orb = UiFactory.Graphic<MeshLayer>("Core", parent, x, y, size, size);
-            orb.material = ShipMaterials.Glow;
-            var center = new Vector2(size / 2, -size / 2);
-            orb.Paint = paint =>
-            {
-                paint.Glow(center, size * 0.85f, new Color32(40, 170, 255, 230));
-                paint.Glow(center, size * 0.55f, new Color32(98, 255, 231, 255));
-                paint.Glow(center, size * 0.3f, Color.white);
-            };
         }
 
         static void Look(RectTransform tile, float w, float h, Cosmetic item, GameContent content, int ship)

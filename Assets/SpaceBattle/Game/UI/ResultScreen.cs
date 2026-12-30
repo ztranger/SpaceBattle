@@ -66,7 +66,7 @@ namespace SpaceBattle.Game.UI
             }
             if (rewards.SeasonLook != null) news.Add((Loc.Tr("result.commander_look", CosmeticText.Full(rewards.SeasonLook)), Theme.Sand, Sprite(MenuSprite.Trophy)));
             var path = rewards.CommanderReward;
-            if (path.Credits > 0 || path.Cores > 0) news.Add((Loc.Tr("result.commander_reward", DailyText.Reward(path)), Theme.Sand, Sprite(MenuSprite.Credits)));
+            if (path.Credits > 0 || path.Cores > 0) news.Add((Loc.Tr("result.commander_reward", DailyText.Reward(path)), Theme.Sand, Sprite(path.Credits > 0 ? MenuSprite.Credits : MenuSprite.Cores)));
             foreach (var look in rewards.CommanderCosmetics)
                 news.Add((Loc.Tr("result.commander_look", CosmeticText.Full(look)), Theme.Sand, Sprite(MenuSprite.Commander)));
             if (rewards.MasteredShips.Count > 0)
@@ -76,7 +76,7 @@ namespace SpaceBattle.Game.UI
                     ships.Add(Loc.Tr("result.mastery_ship", ShipText.ShipName(content.Db.GetById(id)), profiles.Mastery.Level(id)));
                 news.Add((Loc.Tr("result.mastery", string.Join(", ", ships)), Theme.Mint, Sprite(MenuSprite.Commander)));
             }
-            if (rewards.MasteryCores > 0) news.Add((Loc.Tr("result.mastery_cores", rewards.MasteryCores), Theme.Sand, Sprite(MenuSprite.Credits)));
+            if (rewards.MasteryCores > 0) news.Add((Loc.Tr("result.mastery_cores", rewards.MasteryCores), Theme.Sand, Sprite(MenuSprite.Cores)));
             if (rewards.Achievements.Count == 1)
                 news.Add((Loc.Tr("result.achievement", AchievementText.Full(rewards.Achievements[0], content), rewards.AchievementCores), Theme.Mint, Sprite(MenuSprite.Duel)));
             else if (rewards.Achievements.Count > 1)
