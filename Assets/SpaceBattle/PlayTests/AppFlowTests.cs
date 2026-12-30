@@ -178,8 +178,8 @@ namespace SpaceBattle.PlayTests
             }
         }
 
-        /// <summary>Takes the first offer until the battle is on, and waits for the drafted ships to arrive.</summary>
-        IEnumerator Draft()
+        /// <summary>Takes the first offer until the battle is on.</summary>
+        IEnumerator Draft(bool waitForArrival = true)
         {
             for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
             {
@@ -187,7 +187,8 @@ namespace SpaceBattle.PlayTests
                 OfferButtons()[0].onClick.Invoke();
                 yield return null;
             }
-            for (int frame = 0; frame < 20; frame++) yield return null; // two seconds
+            if (waitForArrival)
+                for (int frame = 0; frame < 20; frame++) yield return null; // two seconds
         }
 
         IEnumerator WaitForBattleToEnd()
@@ -240,22 +241,54 @@ namespace SpaceBattle.PlayTests
             var p = profiles.Profile;
             int match = p.trophies > 0 ? content.Balance.winCredits : content.Balance.lossCredits;
             Assert.AreEqual(match + profiles.Daily.QuestsDone * content.Balance.questCredits, p.credits);
-            if (Shows(Loc.Tr("result.win")) || Shows(Loc.Tr("result.lose")))
-            {
-                Assert.IsTrue(Shows(Loc.Tr("result.credits")));
-                Assert.IsTrue(Shows("+" + match), "The result shows the credits granted for the duel");
-                Assert.IsTrue(Shows(Loc.Tr("result.trophies")));
-                Assert.IsTrue(Shows(p.trophies.ToString("+0;-0;0")));
-                Assert.IsTrue(Shows(Loc.Tr("result.points")));
-                if (p.trophies > 0) Assert.IsTrue(Shows(Loc.Tr("result.win")));
-            }
-            else Assert.IsTrue(Shows(Loc.Tr("result.reward", match, p.trophies)), "The result shows what was granted");
+            Assert.IsTrue(Shows(Loc.Tr("result.credits")));
+            Assert.IsTrue(Shows("+" + match), "The result shows the credits granted for the duel");
+            Assert.IsTrue(Shows(Loc.Tr("result.trophies")));
+            Assert.IsTrue(Shows(p.trophies.ToString("+0;-0;0")));
+            Assert.IsTrue(Shows(Loc.Tr("result.points")));
+            if (p.trophies > 0) Assert.IsTrue(Shows(Loc.Tr("result.win")));
             TurnAround(Loc.Tr("result.match_over"));
             Assert.AreEqual(15, p.tutorialSeen);
 
             yield return Click(Loc.Tr("common.to_hangar"));
             Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
             Assert.IsFalse(Shows(Loc.Tr("tut.tag")), "Tips are shown once");
+        }
+
+        [UnityTest]
+        public IEnumerator TiedRoundEndsInADrawOnlyWhenBothFleetsRunOutOfLives([Values] bool equalLives)
+        {
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+            int lives = content.Balance.startingLives;
+            for (int round = 1; round <= lives; round++)
+            {
+                yield return Draft(waitForArrival: false);
+                // Resolve both fleets on the same tick, optionally giving the player a first-round lead.
+                bool tie = equalLives || round > 1;
+                foreach (var ship in root.GetComponentInChildren<BattleView>().Battle.Ships)
+                    if (tie || !ship.Ally) ship.PendingDamage = ship.Health;
+                yield return WaitForBattleToEnd();
+                if (round == lives) break;
+                if (tie)
+                {
+                    Assert.IsTrue(Shows(Loc.Tr("result.round_draw")));
+                    Assert.IsTrue(Shows(Loc.Tr("result.draw_note")));
+                    Assert.IsTrue(Shows(Loc.Tr("result.draw_draft")));
+                    Assert.IsFalse(Shows(Loc.Tr("result.change")));
+                    if (round == 1) TurnAround(Loc.Tr("result.round_draw"));
+                }
+                yield return Click(Loc.Tr("result.next_round"));
+            }
+
+            Assert.IsTrue(Shows(Loc.Tr("result.match_over")));
+            Assert.IsTrue(Shows(Loc.Tr("result.change")));
+            Assert.IsTrue(Shows(equalLives ? "0 : 0" : "1 : 0"));
+            Assert.AreEqual(equalLives, Shows(Loc.Tr("result.draw_final")));
+            TurnAround(Loc.Tr(equalLives ? "result.draw" : "result.win"));
+            yield return Click(Loc.Tr("result.again"));
+            Assert.IsTrue(Shows(Loc.Tr("draft.tag", 1)));
         }
 
         IEnumerator PlayToTheEnd()
@@ -724,7 +757,6 @@ namespace SpaceBattle.PlayTests
             profiles.Profile.tutorialSeen = 15;
             profiles.Profile.trophies = 100;
             yield return Click(Loc.Tr("hangar.start_duel"));
-            Assert.IsFalse(Shows(Loc.Tr("battle.surrender")));
             yield return Draft();
             var battle = root.GetComponentInChildren<BattleView>().Battle;
 
@@ -743,8 +775,7 @@ namespace SpaceBattle.PlayTests
             Assert.IsTrue(Shows(Loc.Tr("battle.enemy")), "Back means no");
 
             yield return Click(Loc.Tr("battle.surrender"));
-            root.transform.GetComponentsInChildren<RectTransform>().First(t => t.name == "Coach")
-                .GetComponentsInChildren<Button>().First(b => b.GetComponentInChildren<Text>().text == Loc.Tr("surrender.yes")).onClick.Invoke();
+            SaysYesToSurrender();
             yield return WaitForBattleToEnd();
             Assert.IsTrue(Shows(Loc.Tr("result.match_over")));
             Assert.IsTrue(Shows(Loc.Tr("result.lose")));
@@ -757,6 +788,52 @@ namespace SpaceBattle.PlayTests
             Assert.IsTrue(Shows(Loc.Tr("result.points")));
             TurnAround(Loc.Tr("result.surrendered", 1));
             Assert.AreEqual(100 - content.Balance.lossTrophies, profiles.Profile.trophies);
+        }
+
+        /// <summary>The button that opened the question has the same text.</summary>
+        void SaysYesToSurrender() => root.GetComponentsInChildren<RectTransform>().First(t => t.name == "Coach")
+            .GetComponentsInChildren<Button>().First(b => b.GetComponentInChildren<Text>().text == Loc.Tr("surrender.yes")).onClick.Invoke();
+
+        [UnityTest]
+        public IEnumerator ADuelIsSurrenderedFromTheDraftToo([Values] ScreenLayout layout)
+        {
+            Turn(layout);
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            profiles.Profile.trophies = 100;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+
+            // The rival's turn waits for the answer too.
+            Assert.IsFalse(MyTurn);
+            yield return Click(Loc.Tr("battle.surrender"));
+            TurnAround(Loc.Tr("surrender.ask"));
+            for (int frame = 0; frame < 40; frame++) yield return null;
+            Assert.IsFalse(MyTurn, "The draft waits for the answer");
+            yield return PressBack();
+            Assert.IsFalse(Shows(Loc.Tr("surrender.ask")));
+            yield return WaitForMyTurn();
+            Assert.AreEqual(100, profiles.Profile.trophies);
+
+            var offers = Offers();
+            yield return Click(Loc.Tr("battle.surrender"));
+            yield return Click(Loc.Tr("surrender.no"));
+            CollectionAssert.AreEqual(offers, Offers(), "The same hand is waiting");
+
+            // In the draft of a later round, after a pick.
+            yield return Draft();
+            yield return WaitForBattleToEnd();
+            yield return Click(Loc.Tr("result.next_round"));
+            yield return WaitForMyTurn();
+            OfferButtons()[0].onClick.Invoke();
+            yield return null;
+            yield return Click(Loc.Tr("battle.surrender"));
+            SaysYesToSurrender();
+            yield return null;
+            Assert.IsTrue(Shows(Loc.Tr("result.match_over")));
+            Assert.IsTrue(Shows(Loc.Tr("result.surrendered", 2)));
+            Assert.AreEqual(100 - content.Balance.lossTrophies, profiles.Profile.trophies);
+            Assert.AreEqual(0, profiles.Profile.credits);
+            TurnAround(Loc.Tr("result.surrendered", 2));
         }
 
         [UnityTest]

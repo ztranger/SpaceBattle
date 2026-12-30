@@ -51,20 +51,22 @@ namespace SpaceBattle.Tests
         }
 
         [Test]
-        public void SurrenderTakesTrophiesAndPaysNothing()
+        public void SurrenderTakesTrophiesAndPaysNothing([Values] bool inBattle)
         {
             var p = profiles.Profile;
             var balance = content.Balance;
             p.trophies = 100;
             p.career.streak = 2;
             int cores = p.cores, ship = p.deck[0];
-            session.Surrender();
-            Assert.AreEqual(MatchPhase.Draft, session.Match.Phase, "There is no battle to give up yet");
-
-            DraftRound();
-            for (int i = 0; i < 10; i++) session.Tick();
+            if (inBattle)
+            {
+                DraftRound();
+                for (int i = 0; i < 10; i++) session.Tick();
+            }
+            else session.Pick(0);
             session.Surrender();
             Assert.IsTrue(session.Finished);
+            Assert.IsEmpty(session.Match.Offers);
             Assert.AreEqual(-1, session.Match.Outcome);
             Assert.AreEqual(0, session.LivesKept);
             Assert.AreEqual(-balance.lossTrophies, session.Rewards.Trophies);
@@ -81,6 +83,15 @@ namespace SpaceBattle.Tests
             foreach (var quest in p.daily.quests) Assert.AreEqual(0, quest.progress);
             Assert.AreEqual(1, profiles.Achievements.Stats(ship).duels);
             Assert.AreEqual(0, profiles.Achievements.Stats(ship).damage);
+        }
+
+        [Test]
+        public void ThereIsNothingToSurrenderBetweenRounds()
+        {
+            DraftRound();
+            while (session.Match.Phase == MatchPhase.Battle) session.Tick();
+            session.Surrender();
+            Assert.AreEqual(MatchPhase.Debrief, session.Match.Phase);
         }
 
         [Test]

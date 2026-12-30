@@ -25,18 +25,19 @@ namespace SpaceBattle.Game.UI
         Action<int> pick;
 
         public static void Build(RectTransform host, ScreenLayout layout, GameContent content, MatchSession session, FleetArrival arrival,
-            Arena arena, string arenaName, UnityAction openSettings, Action<int> pick)
+            Arena arena, string arenaName, UnityAction openSettings, UnityAction surrender, Action<int> pick)
         {
             var m = session.Match;
-            var (view, _) = Battlefield.Build(host, layout, Loc.Tr("draft.tag", m.Round), session, content, arrival, arena, arenaName, openSettings);
+            var (view, _) = Battlefield.Build(host, layout, Loc.Tr("draft.tag", m.Round), session, content, arrival, arena, arenaName, openSettings, surrender);
 
             // Next to each fleet, what it is made of. Between them, how many picks are left.
             bool wide = layout == ScreenLayout.Landscape;
             var field = Battlefield.Area(host, layout);
             float bottom = field.yMax;
+            float beforeButton = Battlefield.SurrenderArea(field, wide).x - 16;
             field.height -= Battlefield.HandRoom(wide); // the part that is not under the cards
             float textW = wide ? 800 : 968;
-            var rivalFleet = UiFactory.Label(host, wide ? field.xMax - 20 - textW : 56, field.y + 14, textW, 68, "", 26, Theme.Sand, true, wide ? TextAnchor.UpperRight : TextAnchor.UpperLeft);
+            var rivalFleet = UiFactory.Label(host, wide ? field.xMax - 20 - textW : 56, field.y + 14, wide ? textW : beforeButton - 56, 68, "", 26, Theme.Sand, true, wide ? TextAnchor.UpperRight : TextAnchor.UpperLeft);
             var ownFleet = UiFactory.Label(host, 56, wide ? field.y + 14 : field.yMax - 82, textW, 68, "", 26, Theme.Mint, true, wide ? TextAnchor.UpperLeft : TextAnchor.LowerLeft);
 
             float middleW = wide ? 420 : 900;

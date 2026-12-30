@@ -299,7 +299,12 @@ namespace SpaceBattle.Game.UI
 
         /// <summary>From here to the end of the battle the field stays on: no fades between the picks.</summary>
         void ShowOffers(MatchSession session, FleetArrival arrival, bool fade = true)
-            => Show(() => DraftScreen.Build(host, ui.Layout, content, session, arrival, arena, profiles.LeagueName, () => ShowSettings(true), slot =>
+            => Show(() => DraftScreen.Build(host, ui.Layout, content, session, arrival, arena, profiles.LeagueName, () => ShowSettings(true),
+                () => AskToSurrender(session, hold => arrival.Paused = hold, () =>
+                {
+                    BattleScreen.PlayMatchEnd(session.Match.Outcome);
+                    ShowResult(session);
+                }), slot =>
             {
                 session.Pick(slot);
                 Haptics.Light();
@@ -314,19 +319,20 @@ namespace SpaceBattle.Game.UI
         {
             var runner = new BattleRunner(session);
             Show(() => BattleScreen.Build(host, ui.Layout, session, runner, content, arrival, arena, profiles.LeagueName, () => ShowSettings(true),
-                () => AskToSurrender(session, runner), () => ShowResult(session)), () => ShowSettings(true), false);
+                () => AskToSurrender(session, hold => runner.Paused = hold), () => ShowResult(session)), () => ShowSettings(true), false);
             runner.Paused = ShowTip(Tutorial.Battle, Loc.Tr("tut.battle.title"), Loc.Tr("tut.battle.body"), () => runner.Paused = false);
         }
 
-        /// <summary>The battle waits for the answer. After a "yes" its runner finds the match finished and ends the battle as usual.</summary>
-        void AskToSurrender(MatchSession session, BattleRunner runner)
+        /// <param name="hold">Makes the duel wait for the answer.</param>
+        /// <param name="then">After a "yes". A battle needs none: its runner finds the match finished and ends as usual.</param>
+        void AskToSurrender(MatchSession session, Action<bool> hold, Action then = null)
         {
-            if (session.Match.Phase != MatchPhase.Battle) return; // the last explosions are still on
-            runner.Paused = true;
+            if (!session.Match.CanSurrender) return; // the last explosions are still on
+            hold(true);
             ShowNotice(Loc.Tr("surrender.tag"), Loc.Tr("surrender.ask"), Loc.Tr("surrender.ask.body"),
-                () => { session.Surrender(); runner.Paused = false; },
+                () => { session.Surrender(); hold(false); then?.Invoke(); },
                 Loc.Tr("surrender.yes"), Loc.Tr("surrender.no"),
-                () => runner.Paused = false);
+                () => hold(false));
         }
 
         void ShowResult(MatchSession session)
@@ -336,7 +342,7 @@ namespace SpaceBattle.Game.UI
             if (session.Mode == MatchMode.DailyDuel) again = profiles.Daily.DuelAttemptsLeft > 0 ? StartDailyDuel : null;
             else if (session.Mode == MatchMode.Weekend) again = profiles.Weekend.Active ? StartWeekendDuel : null;
             Action toHangar = () => { ShowHangar(); AskAboutReminders(); };
-            Show(() => ResultScreen.Build(host, ui.Layout, content, session, arena, profiles,
+            Show(() => ResultScreen.Build(host, ui.Layout, content, session, profiles,
                 nextRound: () =>
                 {
                     var arrival = new FleetArrival(session.Match.Lineup());

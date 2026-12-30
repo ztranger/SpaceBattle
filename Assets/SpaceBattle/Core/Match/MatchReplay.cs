@@ -33,7 +33,7 @@ namespace SpaceBattle.Core.Match
         public int[] playerDeck, playerLevels, rivalDeck, rivalLevels;
         public int[] picks;
         public ulong[] roundHashes;
-        public int surrenderTick = -1; // tick of the last battle at which the player gave up, -1 = never
+        public int surrenderTick = -1; // tick of the last round's battle at which the player gave up, 0 if still in its draft, -1 = never
 
         /// <summary>Re-simulates the match. <paramref name="outcome"/> is 1 player, -1 rival, 0 draw; valid when Ok.</summary>
         public ReplayStatus Play(ShipCatalog catalog, out int outcome)
@@ -55,10 +55,12 @@ namespace SpaceBattle.Core.Match
                     continue;
                 }
 
-                if (nextPick >= picks.Length || !match.Pick(picks[nextPick++])) return ReplayStatus.Malformed;
-                if (match.Phase != MatchPhase.Battle) continue;
+                bool surrenders = surrenderTick >= 0 && match.Round == roundHashes.Length;
+                if (surrenders && surrenderTick == 0 && nextPick == picks.Length) match.Surrender();
+                else if (nextPick >= picks.Length || !match.Pick(picks[nextPick++])) return ReplayStatus.Malformed;
+                if (match.Phase == MatchPhase.Draft) continue;
 
-                if (surrenderTick >= 0 && nextPick == picks.Length)
+                if (surrenders)
                 {
                     while (match.Phase == MatchPhase.Battle && match.Battle.Ticks < surrenderTick) match.Tick();
                     match.Surrender();

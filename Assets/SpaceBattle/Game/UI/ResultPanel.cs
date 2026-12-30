@@ -10,8 +10,10 @@ namespace SpaceBattle.Game.UI
 
         // The score and the action buttons stay visible even when the list of unlocks scrolls.
         public static float Build(RectTransform host, bool wide, float x, float w, GameContent content,
-            MatchSession session, ProfileService profiles, bool won)
+            MatchSession session, ProfileService profiles)
         {
+            // A tied round may cost only one side its last life.
+            int outcome = session.Finished ? session.Match.Outcome : session.Match.LastRoundWinner;
             var news = session.Finished ? ResultScreen.News(content, session.Rewards, profiles) : null;
             int rows = news?.Count ?? 0;
             float newsHeight = Mathf.Min(rows, 3) * 80;
@@ -23,7 +25,7 @@ namespace SpaceBattle.Game.UI
             float cx = wide ? x / 2 : host.rect.width / 2;
             float cy = (wide ? host.rect.height : top) / 2;
             UiFactory.FullScreen("Shade", host, new Color(0.01f, 0.02f, 0.07f, 0.4f));
-            Header(host, cx, cy - 410, session, won);
+            Header(host, cx, cy - 410, session, outcome);
 
             var panel = UiFactory.Art(host, x, top, w, height, MenuSprite.Panel).rectTransform;
             if (session.Finished)
@@ -57,26 +59,31 @@ namespace SpaceBattle.Game.UI
                     ResultScreen.Goal(panel, height - 136, w - 64, content, session, profiles);
                 }
             }
-            else Comeback(panel, w, session, won);
+            else NextDraft(panel, w, session, outcome);
             return top + height + 40;
         }
 
-        static void Header(RectTransform host, float cx, float y, MatchSession session, bool won)
+        static void Header(RectTransform host, float cx, float y, MatchSession session, int outcome)
         {
             var m = session.Match;
-            var accent = won ? Theme.Sand : Theme.Enemy;
-            var header = UiFactory.Node(won ? "Victory" : "Defeat", host, cx - 480, y, 960, 820);
-            MenuSkin.Glow(header, 480, 268, 940, 536, won ? new Color(1f, 0.56f, 0.06f, 0.55f) : new Color(0.82f, 0.08f, 0.21f, 0.52f));
-            if (won) UiFactory.Graphic<VictoryLights>("Sparks", header, 0, 52, 960, 350).material = ShipMaterials.Glow;
+            var (emblem, accent, glow, titleKey) = outcome switch
+            {
+                1 => (MenuSprite.Victory, Theme.Sand, new Color(1f, 0.56f, 0.06f, 0.55f), session.Finished ? "result.win" : "result.round_won"),
+                -1 => (MenuSprite.Defeat, Theme.Enemy, new Color(0.82f, 0.08f, 0.21f, 0.52f), session.Finished ? "result.lose" : "result.round_lost"),
+                _ => (MenuSprite.Draw, Theme.Ice, new Color(0.05f, 0.53f, 1f, 0.65f), session.Finished ? "result.draw" : "result.round_draw")
+            };
+            var header = UiFactory.Node(emblem.ToString(), host, cx - 480, y, 960, 820);
+            MenuSkin.Glow(header, 480, 268, 940, 536, glow);
+            var lights = UiFactory.Graphic<ResultLights>("Sparks", header, 0, 52, 960, 350);
+            lights.material = ShipMaterials.Glow;
+            lights.color = accent;
             var tag = Loc.Tr(session.Finished ? "result.match_over" : "result.round_over");
             UiFactory.Label(header, 230, 0, 500, 48, tag, 34, Theme.Muted, true, Center);
             UiFactory.Panel(header, 78, 23, 164, 3, accent);
             UiFactory.Panel(header, 718, 23, 164, 3, accent);
-            UiFactory.Art(header, 160, 76, 640, 320, won ? MenuSprite.Victory : MenuSprite.Defeat);
-            string title = session.Finished ? Loc.Tr(won ? "result.win" : "result.lose")
-                : Loc.Tr(won ? "result.round_won" : "result.round_lost");
-            UiFactory.FitText(UiFactory.Label(header, 24, 397, 912, 136, title, 112, accent, true, Center), 74);
-            UiFactory.FitText(UiFactory.Label(header, 10, 545, 940, 56, Reason(session, won), 40, Color.white, false, Center), 30);
+            UiFactory.Art(header, 160, 76, 640, 320, emblem);
+            UiFactory.FitText(UiFactory.Label(header, 24, 397, 912, 136, Loc.Tr(titleKey), 112, accent, true, Center), 74);
+            UiFactory.FitText(UiFactory.Label(header, 10, 545, 940, 56, Reason(session, outcome), 40, Color.white, false, Center), 30);
 
             if (session.Finished)
             {
@@ -108,9 +115,11 @@ namespace SpaceBattle.Game.UI
             }
         }
 
-        static string Reason(MatchSession session, bool won)
+        static string Reason(MatchSession session, int outcome)
         {
             int round = session.Match.Round;
+            if (outcome == 0) return Loc.Tr(session.Finished ? "result.draw_final" : "result.draw_note");
+            bool won = outcome > 0;
             if (session.Match.Surrendered) return Loc.Tr("result.surrendered", round);
             if (!session.Finished) return Loc.Tr(won ? "result.rival_life_lost" : "result.life_lost", round);
             if (won && session.Mode == MatchMode.DailyDuel)
@@ -142,16 +151,22 @@ namespace SpaceBattle.Game.UI
             }
         }
 
-        static void Comeback(Transform panel, float w, MatchSession session, bool won)
+        static void NextDraft(Transform panel, float w, MatchSession session, int outcome)
         {
             var m = session.Match;
             UiFactory.Label(panel, 24, 28, w - 48, 58, Loc.Tr("result.hull"), 36, Theme.Muted, true, Center);
             UiFactory.Label(panel, 24, 92, w / 2 - 24, 82, $"{Loc.Tr("lives.player")}  {m.Battle.Health(true)}", 48, Theme.Mint, true, Center);
             UiFactory.Label(panel, w / 2, 92, w / 2 - 24, 82, $"{Loc.Tr("lives.bot")}  {m.Battle.Health(false)}", 48, Theme.Sand, true, Center);
             UiFactory.Panel(panel, 40, 204, w - 80, 2, Theme.Raised);
-            UiFactory.Art(panel, 36, 252, 132, 132, MenuSprite.Upgrade);
-            UiFactory.Label(panel, 196, 232, w - 226, 60, Loc.Tr("result.next_draft", m.Round + 1), 42, won ? Theme.Sand : Theme.Mint, true);
-            UiFactory.Label(panel, 196, 296, w - 226, 106, Loc.Tr(won ? "result.rival_comeback" : "result.player_comeback"), 36, Color.white);
+            var (icon, tint, note) = outcome switch
+            {
+                1 => (MenuSprite.Upgrade, Theme.Sand, "result.rival_comeback"),
+                -1 => (MenuSprite.Upgrade, Theme.Mint, "result.player_comeback"),
+                _ => (MenuSprite.Duel, Theme.Ice, "result.draw_draft")
+            };
+            UiFactory.Art(panel, 36, 252, 132, 132, icon);
+            UiFactory.Label(panel, 196, 232, w - 226, 60, Loc.Tr("result.next_draft", m.Round + 1), 42, tint, true);
+            UiFactory.Label(panel, 196, 296, w - 226, 106, Loc.Tr(note), 36, Color.white);
         }
     }
 }

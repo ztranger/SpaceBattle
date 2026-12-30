@@ -109,10 +109,10 @@ namespace SpaceBattle.Game
             if (Finished) GrantRewards();
         }
 
-        /// <summary>Gives up the whole duel in the middle of a battle. It is a defeat without any rewards.</summary>
+        /// <summary>Gives up the whole duel, in a draft or in a battle. It is a defeat without any rewards.</summary>
         public void Surrender()
         {
-            if (Match.Phase != MatchPhase.Battle) return;
+            if (!Match.CanSurrender) return;
             Match.Surrender();
             Rewards = profiles.TakeSurrender(stats);
         }

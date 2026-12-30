@@ -130,11 +130,14 @@ namespace SpaceBattle.Core.Match
             roundHashes.Add(ComputeStateHash());
         }
 
-        /// <summary>The player gives up in the middle of a battle: every life is lost and the match is over at once.</summary>
+        public bool CanSurrender => Phase == MatchPhase.Draft || Phase == MatchPhase.Battle;
+
+        /// <summary>The player gives up in a draft or a battle: every life is lost and the match is over at once.</summary>
         public void Surrender()
         {
-            if (Phase != MatchPhase.Battle) return;
-            surrenderTick = Battle.Ticks;
+            if (!CanSurrender) return;
+            surrenderTick = Phase == MatchPhase.Battle ? Battle.Ticks : 0;
+            Offers = Array.Empty<DraftOffer>();
             LastRoundWinner = -1;
             PlayerLives = 0;
             Phase = MatchPhase.Finished;
