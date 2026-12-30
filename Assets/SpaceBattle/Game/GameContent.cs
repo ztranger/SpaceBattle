@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using SpaceBattle.Core.Ships;
 using SpaceBattle.Data;
@@ -13,6 +14,9 @@ namespace SpaceBattle.Game
         public BalanceConfig Balance { get; }
         public ShipCatalog Catalog { get; }
 
+        /// <summary>What rivals may be called: the lines of Data/Resources/RivalNames.txt.</summary>
+        public IReadOnlyList<string> RivalNames { get; }
+
         /// <summary>Ship visuals, indexed by archetype id.</summary>
         readonly ShipLook[] looks;
         public IReadOnlyList<ShipLook> Looks => looks;
@@ -22,10 +26,16 @@ namespace SpaceBattle.Game
             Db = db;
             Balance = balance;
             Catalog = db.BuildCatalog();
+            var names = Resources.Load<TextAsset>("RivalNames");
+            RivalNames = ParseNames(names != null ? names.text : "");
 
             looks = new ShipLook[Catalog.Capacity];
             SetShipArtStyle(ShipArtStyle.Classic);
         }
+
+        /// <summary>One name per line. Empty lines and spaces around the names do not count.</summary>
+        public static string[] ParseNames(string text)
+            => text.Split('\n').Select(line => line.Trim(' ', '\t', '\r', '\uFEFF')).Where(name => name.Length > 0).ToArray();
 
         public void SetShipArtStyle(ShipArtStyle style)
         {

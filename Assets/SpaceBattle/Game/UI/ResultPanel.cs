@@ -88,7 +88,7 @@ namespace SpaceBattle.Game.UI
             if (session.Finished)
             {
                 string note = m.Surrendered ? Loc.Tr("result.surrender_rewards")
-                    : Loc.Tr("result.hull_score", m.Battle.Health(true), m.Battle.Health(false));
+                    : Loc.Tr("result.hull_score", m.Battle.Health(true), m.Battle.Health(false), session.RivalName);
                 UiFactory.FitText(UiFactory.Label(header, 20, 600, 920, 46, note, 34, Theme.Muted, false, Center), 26);
             }
             UiFactory.Label(header, 0, 684, 960, 42, Loc.Tr("result.lives"), 28, Theme.Muted, true, Center);
@@ -100,9 +100,10 @@ namespace SpaceBattle.Game.UI
 
             void Side(float start, int lives, bool player)
             {
-                UiFactory.Label(header, player ? start - 118 : start + width + 14, 736, 104, 64,
-                    Loc.Tr(player ? "lives.player" : "lives.bot"), 34, player ? Theme.Mint : Theme.Sand, true,
-                    player ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+                float nameX = player ? start - 118 : start + width + 14;
+                UiFactory.FitText(UiFactory.Label(header, nameX, 736, player ? 104 : 960 - nameX, 64,
+                    player ? Loc.Tr("lives.player") : session.RivalName, 34, player ? Theme.Mint : Theme.Sand, true,
+                    player ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft), 16);
                 var row = UiFactory.Graphic<MeshLayer>("Hearts", header, start, 736, width, 64);
                 row.Paint = painter =>
                 {
@@ -121,10 +122,10 @@ namespace SpaceBattle.Game.UI
             if (outcome == 0) return Loc.Tr(session.Finished ? "result.draw_final" : "result.draw_note");
             bool won = outcome > 0;
             if (session.Match.Surrendered) return Loc.Tr("result.surrendered", round);
-            if (!session.Finished) return Loc.Tr(won ? "result.rival_life_lost" : "result.life_lost", round);
+            if (!session.Finished) return Loc.Tr(won ? "result.rival_life_lost" : "result.life_lost", round, session.RivalName);
             if (won && session.Mode == MatchMode.DailyDuel)
                 return Loc.Tr("result.daily_kept", session.LivesKept, session.Config.StartingLives);
-            return Loc.Tr(won ? "result.rival_out_of_lives" : "result.out_of_lives", round);
+            return Loc.Tr(won ? "result.rival_out_of_lives" : "result.out_of_lives", round, session.RivalName);
         }
 
         static void Balance(Transform panel, float w, MatchSession session, ProfileService profiles)
@@ -156,7 +157,7 @@ namespace SpaceBattle.Game.UI
             var m = session.Match;
             UiFactory.Label(panel, 24, 28, w - 48, 58, Loc.Tr("result.hull"), 36, Theme.Muted, true, Center);
             UiFactory.Label(panel, 24, 92, w / 2 - 24, 82, $"{Loc.Tr("lives.player")}  {m.Battle.Health(true)}", 48, Theme.Mint, true, Center);
-            UiFactory.Label(panel, w / 2, 92, w / 2 - 24, 82, $"{Loc.Tr("lives.bot")}  {m.Battle.Health(false)}", 48, Theme.Sand, true, Center);
+            UiFactory.FitText(UiFactory.Label(panel, w / 2, 92, w / 2 - 24, 82, $"{session.RivalName}  {m.Battle.Health(false)}", 48, Theme.Sand, true, Center), 26);
             UiFactory.Panel(panel, 40, 204, w - 80, 2, Theme.Raised);
             var (icon, tint, note) = outcome switch
             {
@@ -166,7 +167,7 @@ namespace SpaceBattle.Game.UI
             };
             UiFactory.Art(panel, 36, 252, 132, 132, icon);
             UiFactory.Label(panel, 196, 232, w - 226, 60, Loc.Tr("result.next_draft", m.Round + 1), 42, tint, true);
-            UiFactory.Label(panel, 196, 296, w - 226, 106, Loc.Tr(note), 36, Color.white);
+            UiFactory.Label(panel, 196, 296, w - 226, 106, Loc.Tr(note, session.RivalName), 36, Color.white);
         }
     }
 }

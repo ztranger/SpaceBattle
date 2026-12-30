@@ -27,7 +27,7 @@ namespace SpaceBattle.Game.UI
             bool wide = layout == ScreenLayout.Landscape;
             var field = Battlefield.Area(host, layout);
             float right = wide ? 1872 : 1020, bottom = field.yMax - 44;
-            UiFactory.Label(host, wide ? right - 520 : 56, field.y + 16, 500, 36, Loc.Tr("battle.enemy"), 26, Theme.Sand, true, wide ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+            UiFactory.Label(host, wide ? right - 520 : 56, field.y + 16, 500, 36, session.RivalName, 26, Theme.Sand, true, wide ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
             UiFactory.Label(host, 56, wide ? field.y + 16 : bottom, 500, 36, Loc.Tr("hangar.your_fleet"), 26, Theme.Mint, true);
             var timer = UiFactory.Label(host, wide ? 720 : right - 480, bottom, 480, 40, Loc.Tr("battle.autobattle"), 30, Color.white, true, wide ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight);
 

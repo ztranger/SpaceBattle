@@ -132,6 +132,8 @@ namespace SpaceBattle.PlayTests
 
         bool Shows(string text) => root.GetComponentsInChildren<Text>().Any(t => t.text == text);
 
+        bool ShowsWithRivalName(Func<string, string> text) => content.RivalNames.Any(name => Shows(text(name)));
+
         IEnumerator Click(string text)
         {
             var button = root.GetComponentsInChildren<Button>().FirstOrDefault(b => b.interactable && b.GetComponentsInChildren<Text>().Any(t => t.text == text));
@@ -181,7 +183,7 @@ namespace SpaceBattle.PlayTests
         /// <summary>Takes the first offer until the battle is on.</summary>
         IEnumerator Draft(bool waitForArrival = true)
         {
-            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
+            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("hangar.your_fleet")); pick++)
             {
                 yield return WaitForMyTurn();
                 OfferButtons()[0].onClick.Invoke();
@@ -195,7 +197,7 @@ namespace SpaceBattle.PlayTests
         {
             for (int frame = 0; frame < 400; frame++)
             {
-                if (!Shows(Loc.Tr("battle.enemy"))) yield break;
+                if (!Shows(Loc.Tr("hangar.your_fleet"))) yield break;
                 yield return null;
             }
             Assert.Fail("The battle never reached the result screen");
@@ -214,6 +216,7 @@ namespace SpaceBattle.PlayTests
                 Assert.IsTrue(Shows(Loc.Tr("draft.tag", round)), $"Expected the draft of round {round}");
                 yield return Draft();
                 Assert.IsTrue(Shows(Loc.Tr("battle.tag", round)), "Drafting should lead to the battle");
+                Assert.IsTrue(ShowsWithRivalName(name => name), "The rival is called by name");
 
                 if (round == 1)
                 {
@@ -230,8 +233,8 @@ namespace SpaceBattle.PlayTests
 
                 if (Shows(Loc.Tr("result.round_won")))
                 {
-                    Assert.IsTrue(Shows(Loc.Tr("result.rival_life_lost", round)));
-                    Assert.IsTrue(Shows(Loc.Tr("result.rival_comeback")));
+                    Assert.IsTrue(ShowsWithRivalName(name => Loc.Tr("result.rival_life_lost", round, name)));
+                    Assert.IsTrue(ShowsWithRivalName(name => Loc.Tr("result.rival_comeback", name)));
                 }
                 Assert.AreEqual(0, profiles.Profile.credits, "No rewards before the match is over");
                 yield return Click(Loc.Tr("result.next_round"));
@@ -275,7 +278,7 @@ namespace SpaceBattle.PlayTests
                 {
                     Assert.IsTrue(Shows(Loc.Tr("result.round_draw")));
                     Assert.IsTrue(Shows(Loc.Tr("result.draw_note")));
-                    Assert.IsTrue(Shows(Loc.Tr("result.draw_draft")));
+                    Assert.IsTrue(ShowsWithRivalName(name => Loc.Tr("result.draw_draft", name)));
                     Assert.IsFalse(Shows(Loc.Tr("result.change")));
                     if (round == 1) TurnAround(Loc.Tr("result.round_draw"));
                 }
@@ -482,14 +485,14 @@ namespace SpaceBattle.PlayTests
             Assert.AreEqual(150, -field.anchoredPosition.y);
             Assert.AreEqual(36, ui.Host.rect.height + field.anchoredPosition.y - field.rect.height);
             Assert.AreSame(battle, field.GetComponent<BattleView>().Battle);
-            TurnAround(Loc.Tr("battle.enemy"));
+            TurnAround(Loc.Tr("hangar.your_fleet"));
             Assert.AreSame(battle, root.GetComponentInChildren<BattleView>().Battle);
             Assert.AreEqual(ticks, battle.Ticks);
             float perFrame = 0.1f * content.Balance.ticksPerSecond;
             for (int i = 0; i < 5; i++) yield return null;
             Assert.That(battle.Ticks - ticks, Is.InRange((int)(perFrame * 4f), (int)(perFrame * 5f) + 1), "Only one screen drives the battle");
 
-            for (int frame = 0; Shows(Loc.Tr("battle.enemy")); frame++)
+            for (int frame = 0; Shows(Loc.Tr("hangar.your_fleet")); frame++)
             {
                 Assert.Less(frame, 400, "The battle never reached the result screen");
                 Turn(frame % 2 == 0 ? ScreenLayout.Landscape : ScreenLayout.Portrait);
@@ -535,7 +538,7 @@ namespace SpaceBattle.PlayTests
                 if (view.Battle.Ships[i].Ally) Assert.IsFalse(OnScreen(hulls[i]), $"Ship {i} must start beyond the edge");
 
             Time.captureDeltaTime = 0.1f;
-            while (!Shows(Loc.Tr("battle.enemy")))
+            while (!Shows(Loc.Tr("hangar.your_fleet")))
             {
                 yield return WaitForMyTurn();
                 OfferButtons()[0].onClick.Invoke();
@@ -772,7 +775,7 @@ namespace SpaceBattle.PlayTests
             yield return Click(Loc.Tr("battle.surrender"));
             yield return PressBack();
             Assert.IsFalse(Shows(Loc.Tr("surrender.ask")));
-            Assert.IsTrue(Shows(Loc.Tr("battle.enemy")), "Back means no");
+            Assert.IsTrue(Shows(Loc.Tr("hangar.your_fleet")), "Back means no");
 
             yield return Click(Loc.Tr("battle.surrender"));
             SaysYesToSurrender();

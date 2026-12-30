@@ -31,6 +31,19 @@ namespace SpaceBattle.Tests
         }
 
         [Test]
+        public void TheRivalIsCalledByANameFromTheFile()
+        {
+            CollectionAssert.Contains(content.RivalNames, session.RivalName);
+            Assert.AreEqual(session.RivalName, MatchSession.Ranked(content, profiles, 7).RivalName, "The seed decides");
+            foreach (int seed in new[] { int.MinValue, -1, 0, int.MaxValue })
+                CollectionAssert.Contains(content.RivalNames, MatchSession.Ranked(content, profiles, seed).RivalName);
+        }
+
+        [Test]
+        public void EveryLineOfTheFileIsAName()
+            => CollectionAssert.AreEqual(new[] { "Orion", "Dark Comet", "Вега" }, GameContent.ParseNames("\uFEFFOrion\r\n\r\n  Dark Comet \nВега"));
+
+        [Test]
         public void RewardsAreGrantedOnceWhenTheMatchEnds()
         {
             while (!session.Finished)

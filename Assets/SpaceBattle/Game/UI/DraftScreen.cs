@@ -19,7 +19,7 @@ namespace SpaceBattle.Game.UI
         BattleView view;
         CanvasGroup cards;
         Text rivalFleet, ownFleet, title, note;
-        string pickTitle, pickNote;
+        string pickTitle, pickNote, rivalName;
         int rivalBonus;
         int shown = -1; // ships counted in the texts
         Action<int> pick;
@@ -97,6 +97,7 @@ namespace SpaceBattle.Game.UI
             (screen.rivalFleet, screen.ownFleet, screen.title, screen.note) = (rivalFleet, ownFleet, title, note);
             screen.pickTitle = Loc.Tr("draft.pick_n", m.Picks - m.PicksLeft + 1, m.Picks);
             screen.pickNote = Loc.Tr(m.Picks > session.Config.PicksPerRound ? "draft.comeback" : "draft.one_order");
+            screen.rivalName = session.RivalName;
             screen.rivalBonus = session.Config.RivalCommanderPercent;
             screen.Refresh();
         }
@@ -130,7 +131,7 @@ namespace SpaceBattle.Game.UI
             if (count == shown) return;
             shown = count;
             string rival = FleetText(false);
-            rivalFleet.text = rivalBonus > 0 ? Loc.Tr("draft.enemy_fleet_bonus", rivalBonus, rival) : Loc.Tr("draft.enemy_fleet", rival);
+            rivalFleet.text = rivalBonus > 0 ? Loc.Tr("draft.rival_fleet_bonus", rivalBonus, rival, rivalName) : Loc.Tr("draft.rival_fleet", rival, rivalName);
             ownFleet.text = Loc.Tr("draft.your_fleet", FleetText(true));
         }
 

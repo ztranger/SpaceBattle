@@ -22,6 +22,9 @@ namespace SpaceBattle.Game
         public MatchController Match { get; }
         public MatchConfig Config { get; }
 
+        /// <summary>The same seed always gives the same name, so everyone meets the same rival in the Duel of the Day.</summary>
+        public string RivalName { get; }
+
         /// <summary>How the player's ships look, by ship id.</summary>
         public IReadOnlyList<ShipSkin> Skins { get; }
 
@@ -39,6 +42,8 @@ namespace SpaceBattle.Game
             Config = config;
             this.ownFleet = ownFleet;
             Skins = ShipSkin.All(profiles);
+            var names = content.RivalNames;
+            RivalName = names.Count > 0 ? names[(int)((uint)seed % (uint)names.Count)] : Loc.Tr("battle.enemy");
             int capacity = content.Catalog.Capacity;
             stats = new MatchStats { Deck = player.ShipIds, Mode = mode, Drafted = new int[capacity], Fleet = new BattleTally(capacity) };
             Match = new MatchController(seed, player, rival, content.Catalog, config);
