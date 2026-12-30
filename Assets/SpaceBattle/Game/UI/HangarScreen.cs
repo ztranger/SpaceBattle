@@ -11,7 +11,7 @@ namespace SpaceBattle.Game.UI
     {
         public static void Build(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles,
             UnityAction startDuel, Action<int> openShip, UnityAction openCommanderPath, UnityAction openDaily, UnityAction openAchievements,
-            UnityAction openSeason, UnityAction openSettings, int focus, Action<int> select)
+            UnityAction openSeason, UnityAction openSettings, UnityAction openRename, int focus, Action<int> select)
         {
             bool wide = layout == ScreenLayout.Landscape;
             float w = wide ? 852 : 984;
@@ -34,14 +34,17 @@ namespace SpaceBattle.Game.UI
             Balance(host, w - 218, balanceY, MenuSprite.Credits, p.credits);
             UiFactory.SettingsButton(host, w - 50, balanceY, 98, 70, openSettings);
 
-            if (toy) UiFactory.Art(host, 48, header, w - 500, 100, MenuSprite.Panel);
+            float nameW = w - 500, textX = toy ? 112 : 48;
+            UiFactory.Button(host, 48, header, nameW, 100, MenuSprite.Panel, openRename, out var self);
             Color accent = bridge ? (Color)new Color32(255, 142, 25, 255) : Theme.Sand;
             for (int i = 0; i < (toy ? 3 : 1); i++)
-                UiFactory.Panel(host, (toy ? 94 : 70) + 19 * i, header + (toy ? 33 : 18), 12, toy ? 34 : 64, accent)
+                UiFactory.Panel(self, (toy ? 46 : 22) + 19 * i, toy ? 33 : 18, 12, toy ? 34 : 64, accent)
                     .transform.localRotation = Quaternion.Euler(0, 0, -18);
-            var title = UiFactory.Label(host, toy ? 160 : 96, header, w - (toy ? 620 : 560), 96, Loc.Tr("hangar.title"), 68, Color.white, true);
+            var title = UiFactory.Label(self, textX, 6, nameW - textX - 44, 50, Loc.Tr("hangar.title"), 44, Color.white, true);
             if (bridge) title.fontStyle = FontStyle.Italic;
-            UiFactory.FitText(title, 40);
+            UiFactory.FitText(title, 32);
+            UiFactory.FitText(UiFactory.Label(self, textX, 54, nameW - textX - 44, 38, p.name, 28, Theme.Mint, true), 12);
+            UiFactory.Label(self, nameW - 42, 0, 24, 98, "›", 40, Theme.Mint, true, TextAnchor.MiddleCenter);
             Season(host, w - 424, header, 472, profiles, openSeason);
 
             var fleet = UiFactory.Node("Fleet", host, 0, fleetOffset, w + 96, layout.DesignSize().y);

@@ -22,6 +22,8 @@ namespace SpaceBattle.Game
         public MatchController Match { get; }
         public MatchConfig Config { get; }
 
+        public string PlayerName { get; }
+
         /// <summary>The same seed always gives the same name, so everyone meets the same rival in the Duel of the Day.</summary>
         public string RivalName { get; }
 
@@ -42,6 +44,7 @@ namespace SpaceBattle.Game
             Config = config;
             this.ownFleet = ownFleet;
             Skins = ShipSkin.All(profiles);
+            PlayerName = profiles.Profile.name;
             var names = content.RivalNames;
             RivalName = names.Count > 0 ? names[(int)((uint)seed % (uint)names.Count)] : Loc.Tr("battle.enemy");
             int capacity = content.Catalog.Capacity;

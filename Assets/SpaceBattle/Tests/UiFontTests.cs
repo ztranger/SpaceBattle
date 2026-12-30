@@ -26,6 +26,8 @@ namespace SpaceBattle.Tests
                 foreach (string key in Loc.Keys(language)) used.UnionWith(Loc.Tr(key));
             }
             Loc.SetLanguage(before);
+            for (char c = ' '; c < '\u0500'; c++)
+                if (PlayerName.Allows(c)) used.Add(c);
             used.RemoveWhere(char.IsControl);
 
             var font = bold ? UiFactory.Bold : UiFactory.Regular;

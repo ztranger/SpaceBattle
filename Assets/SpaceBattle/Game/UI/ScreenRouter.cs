@@ -54,9 +54,23 @@ namespace SpaceBattle.Game.UI
             RefreshDay();
             arena = Arenas.ForTier(profiles.LeagueTier);
             Show(() => HangarScreen.Build(host, ui.Layout, content, profiles, StartDuel, ShowShipDetail, ShowCommanderPath,
-                ShowDaily, ShowAchievements, ShowSeason, () => ShowSettings(false), featuredShip,
+                ShowDaily, ShowAchievements, ShowSeason, () => ShowSettings(false), ShowRename, featuredShip,
                 id => { featuredShip = id; Redraw(); }), leave);
             if (!ShowTip(Tutorial.Hangar, Loc.Tr("tut.hangar.title"), Loc.Tr("tut.hangar.body", profiles.Profile.deck.Length))) ShowSeasonReport();
+        }
+
+        void ShowRename()
+        {
+            string typed = profiles.Profile.name;
+            Show(() => RenameScreen.Build(host, content.Balance, profiles, typed, text => typed = text, () => Rename(typed), ShowHangar), ShowHangar);
+        }
+
+        void Rename(string name)
+        {
+            int cost = profiles.RenameCost;
+            if (!profiles.TryRename(name)) return;
+            analytics?.Track("renamed", ("times", profiles.Profile.renames), ("cores", cost)); // the name itself is the player's business
+            ShowHangar();
         }
 
         // ---- Season ----

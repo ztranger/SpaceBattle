@@ -11,6 +11,8 @@ namespace SpaceBattle.Meta
     public sealed class PlayerProfile
     {
         public int version = 1;
+        public string name = ""; // empty until ProfileService gives one
+        public int renames;      // how many times the player has changed it
         public int credits;
         public int trophies;
         public int peakTrophies;

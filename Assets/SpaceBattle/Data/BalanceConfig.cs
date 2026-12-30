@@ -53,6 +53,10 @@ namespace SpaceBattle.Data
         [Tooltip("Trophies needed for each league, Bronze to Legend: ascending, one per league.")]
         public int[] leagueTrophies = { 0, 200, 500, 900, 1400, 2000 };
 
+        [Header("Player name")]
+        public int freeRenames = 2;
+        public int renameCores = 50; // for each change after the free ones
+
         [Header("Ship mastery")]
         public int masteryXpPerMatch = 10; // for each ship in the deck
         public int masteryXpWinBonus = 10;

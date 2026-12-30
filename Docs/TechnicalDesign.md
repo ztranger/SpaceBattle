@@ -77,7 +77,7 @@ Assets/
     Art/Ships/                 # спрайты кораблей: вид сверху, нос вверх, прозрачный фон
     Art/Notifications/         # иконка уведомления Android: белая на прозрачном
     Meta/                      # asmdef: SpaceBattle.Meta
-      PlayerProfile.cs, Economy.cs, ISaveStore.cs, PlayerPrefsSaveStore.cs, ProfileService.cs
+      PlayerProfile.cs, PlayerName.cs (правила имени), Economy.cs, ISaveStore.cs, PlayerPrefsSaveStore.cs, ProfileService.cs
     Game/                      # asmdef: SpaceBattle.Game
       AppRoot.cs               # вход: создаёт сервисы и UI, отдаёт управление ScreenRouter
       GameContent.cs           # ростер, баланс, каталог (только чтение)

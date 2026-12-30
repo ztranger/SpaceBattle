@@ -19,7 +19,8 @@ namespace SpaceBattle.Meta
             p => { }, // v6 added PlayerProfile.season: the current one starts with the trophies as they are
             p => { }, // v7 added PlayerProfile.reminders: the player has not been asked yet
             p => { }, // v8 added PlayerProfile.optionsOff: everything is on
-            p => p.shipArtStyle = ShipArtStyle.Classic // v9 keeps the original fleet on existing saves
+            p => p.shipArtStyle = ShipArtStyle.Classic, // v9 keeps the original fleet on existing saves
+            p => { } // v10 added PlayerProfile.name and renames: ProfileService gives a name to those who have none
         };
 
         public static int CurrentVersion => Steps.Length + 1;

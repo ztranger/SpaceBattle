@@ -247,6 +247,69 @@ namespace SpaceBattle.Tests
             Assert.AreEqual(0.25f, goal.Ratio, 0.001f);
         }
 
+        [TestCase(null)] // first launch
+        [TestCase("{\"version\":9,\"credits\":123}")] // a save from before the names
+        [TestCase("{\"version\":10,\"credits\":123,\"name\":\"<b>?</b>\"}")]
+        public void APlayerWithoutANameIsGivenOneForGood(string save)
+        {
+            if (save != null) store.SetString(ProfileService.SaveKey, save);
+            var service = Open();
+            string name = service.Profile.name;
+            Assert.IsTrue(PlayerName.IsValid(name), name);
+            Assert.AreEqual(name, Open().Profile.name, "The next launch keeps it");
+            Assert.AreEqual(balance.freeRenames, service.FreeRenamesLeft, "It is not a change by the player");
+            Assert.AreEqual(save == null ? 0 : 123, service.Profile.credits);
+        }
+
+        [Test]
+        public void TheGivenNameIsValidInEveryLanguage([Values("en", "ru")] string language)
+        {
+            Loc.SetLanguage(language);
+            Assert.IsTrue(PlayerName.IsValid(PlayerName.Default()), PlayerName.Default());
+        }
+
+        [Test]
+        public void TheNameIsChangedTwiceForFreeAndThenForCores()
+        {
+            var service = Open();
+            Assert.AreEqual(2, balance.freeRenames);
+            Assert.IsTrue(service.TryRename("  Nova   Hunter "));
+            Assert.AreEqual("Nova Hunter", service.Profile.name);
+            Assert.IsFalse(service.TryRename("Nova Hunter "), "The same name must not take a change");
+            Assert.IsTrue(service.TryRename("Ёжик_77"));
+            Assert.AreEqual(0, service.FreeRenamesLeft);
+            Assert.AreEqual(balance.renameCores, service.RenameCost);
+
+            service = Open();
+            service.Profile.cores = balance.renameCores - 1;
+            Assert.IsFalse(service.TryRename("Vega"));
+            Assert.AreEqual(balance.renameCores - 1, service.Profile.cores);
+            service.Profile.cores = balance.renameCores + 5;
+            Assert.IsTrue(service.TryRename("Vega"));
+            Assert.AreEqual(5, service.Profile.cores);
+
+            var p = Open().Profile;
+            Assert.AreEqual("Vega", p.name);
+            Assert.AreEqual(5, p.cores);
+            Assert.AreEqual(3, p.renames);
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("  ab  ")]
+        [TestCase("12345678901234567")]
+        [TestCase("<b>Nova</b>")]
+        [TestCase("Nova\nHunter")]
+        [TestCase("Nova★")]
+        public void ABadNameIsRefusedAndTakesNothing(string name)
+        {
+            var service = Open();
+            string before = service.Profile.name;
+            Assert.IsFalse(service.TryRename(name));
+            Assert.AreEqual(before, service.Profile.name);
+            Assert.AreEqual(2, service.FreeRenamesLeft);
+        }
+
         [Test]
         public void OptionsAreOnUntilSwitchedOffAndAreSaved()
         {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
@@ -167,6 +168,27 @@ namespace SpaceBattle.Game.UI
             var btn = Button(parent, x, y, w, h, art, onClick, out var rect);
             Label(rect, 0, 0, w, h, text, size, textColor, true, TextAnchor.MiddleCenter);
             return btn;
+        }
+
+        /// <summary>A field to type one line into.</summary>
+        /// <param name="allows">Which characters it takes.</param>
+        public static InputField TextField(Transform parent, float x, float y, float w, float h, string text, int size, int limit, Predicate<char> allows)
+        {
+            var back = Art(parent, x, y, w, h, MenuSprite.Active);
+            back.raycastTarget = true;
+            var label = Label(back.transform, 36, 0, w - 72, h, "", size, Color.white, true);
+            label.supportRichText = false;
+            var field = back.gameObject.AddComponent<InputField>();
+            field.targetGraphic = back;
+            field.textComponent = label;
+            field.characterLimit = limit;
+            field.onValidateInput = (_, __, c) => allows(c) ? c : '\0';
+            field.customCaretColor = true;
+            field.caretColor = Theme.Mint;
+            field.caretWidth = 4;
+            field.selectionColor = new Color(Theme.Mint.r, Theme.Mint.g, Theme.Mint.b, 0.35f);
+            field.text = text;
+            return field;
         }
 
         /// <summary>The way to the settings: a gear on a small plate.</summary>

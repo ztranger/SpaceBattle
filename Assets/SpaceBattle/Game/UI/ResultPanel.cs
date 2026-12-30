@@ -100,10 +100,10 @@ namespace SpaceBattle.Game.UI
 
             void Side(float start, int lives, bool player)
             {
-                float nameX = player ? start - 118 : start + width + 14;
-                UiFactory.FitText(UiFactory.Label(header, nameX, 736, player ? 104 : 960 - nameX, 64,
-                    player ? Loc.Tr("lives.player") : session.RivalName, 34, player ? Theme.Mint : Theme.Sand, true,
-                    player ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft), 16);
+                // The name goes under its hearts and stops short of the middle.
+                float centre = start + width / 2, nameW = 2 * (Mathf.Abs(480 - centre) - 16);
+                UiFactory.FitText(UiFactory.Label(header, centre - nameW / 2, 792, nameW, 40,
+                    player ? session.PlayerName : session.RivalName, 34, player ? Theme.Mint : Theme.Sand, true, Center), 16);
                 var row = UiFactory.Graphic<MeshLayer>("Hearts", header, start, 736, width, 64);
                 row.Paint = painter =>
                 {
@@ -156,7 +156,7 @@ namespace SpaceBattle.Game.UI
         {
             var m = session.Match;
             UiFactory.Label(panel, 24, 28, w - 48, 58, Loc.Tr("result.hull"), 36, Theme.Muted, true, Center);
-            UiFactory.Label(panel, 24, 92, w / 2 - 24, 82, $"{Loc.Tr("lives.player")}  {m.Battle.Health(true)}", 48, Theme.Mint, true, Center);
+            UiFactory.FitText(UiFactory.Label(panel, 24, 92, w / 2 - 24, 82, $"{session.PlayerName}  {m.Battle.Health(true)}", 48, Theme.Mint, true, Center), 26);
             UiFactory.FitText(UiFactory.Label(panel, w / 2, 92, w / 2 - 24, 82, $"{session.RivalName}  {m.Battle.Health(false)}", 48, Theme.Sand, true, Center), 26);
             UiFactory.Panel(panel, 40, 204, w - 80, 2, Theme.Raised);
             var (icon, tint, note) = outcome switch

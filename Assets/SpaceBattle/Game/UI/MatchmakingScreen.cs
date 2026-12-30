@@ -41,7 +41,9 @@ namespace SpaceBattle.Game.UI
 
             const float Middle = 150, Height = 150;
             float side = (w - Middle) / 2;
-            Name(host, x, versusY, side, Height, MenuSprite.Active, Theme.Mint).text = Loc.Tr("lives.player");
+            var own = Name(host, x, versusY, side, Height, MenuSprite.Active, Theme.Mint);
+            own.text = profiles.Profile.name;
+            UiFactory.FitText(own, 24);
             UiFactory.Art(host, x + side + 20, versusY + 20, Middle - 40, Height - 40, MenuSprite.Duel);
             screen.rival = Name(host, x + side + Middle, versusY, side, Height, MenuSprite.Panel, Theme.Sand);
 

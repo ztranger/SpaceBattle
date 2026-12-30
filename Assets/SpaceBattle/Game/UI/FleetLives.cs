@@ -27,8 +27,9 @@ namespace SpaceBattle.Game.UI
             UiFactory.Panel(host, host.rect.width / 2 - 1, y + 9, 2, Height - 18, Empty);
             var hearts = UiFactory.Graphic<FleetLives>("Lives", host, x, y, width, Height);
             hearts.session = session;
-            UiFactory.Label(host, x - 116, y, 104, Height, Loc.Tr("lives.player"), 28, Theme.Mint, true, TextAnchor.MiddleRight);
-            // In portrait the name ends before the gear, in landscape before the arena's name.
+            float ownW = Mathf.Min(240, x - 56);
+            UiFactory.FitText(UiFactory.Label(host, x - 12 - ownW, y, ownW, Height, session.PlayerName, 28, Theme.Mint, true, TextAnchor.MiddleRight), 16);
+            // In portrait the rival's name ends before the gear, in landscape before the arena's name.
             float nameX = x + width + 12, nameW = Mathf.Min(240, host.rect.width - 164 - nameX);
             UiFactory.FitText(UiFactory.Label(host, nameX, y, nameW, Height, session.RivalName, 28, Theme.Sand, true), 16);
             return hearts;

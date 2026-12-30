@@ -53,12 +53,19 @@ namespace SpaceBattle.Meta
             { "cmd.desc", "Путь Командора растёт за каждый матч: +{0} опыта за бой и ещё +{1} за победу. Каждый уровень даёт +{2}% к прочности и урону всех ваших кораблей в бою." },
             { "cmd.total_xp", "Всего опыта: {0}" },
 
+            { "name.default", "Командор {0}" },
+            { "rename.title", "Ваше имя" },
+            { "rename.rules", "От {0} до {1} символов: буквы, цифры, пробел, «_» и «-»" },
+            { "rename.free", "Бесплатных смен осталось: {0}. Потом — ядра: {1}" },
+            { "rename.paid", "Бесплатные смены закончились" },
+            { "rename.save", "СОХРАНИТЬ" },
+            { "rename.buy", "СМЕНИТЬ ИМЯ · ядра: {0}   (есть {1})" },
+
             { "search.title", "Ищем соперника…" },
             { "search.found", "Соперник найден!" },
             { "search.cancel", "ОТМЕНА" },
 
             { "draft.tag", "ОРБИТАЛЬНАЯ ДУЭЛЬ · РАУНД {0}" },
-            { "lives.player", "ВЫ" },
             { "draft.rival_fleet", "{1}:  {0}" },
             { "draft.rival_fleet_bonus", "{2} (+{0}%):  {1}" },
             { "draft.your_fleet", "Ваш флот:  {0}" },
@@ -415,12 +422,19 @@ namespace SpaceBattle.Meta
             { "cmd.desc", "The Commander Path grows every match: +{0} XP per battle and +{1} more for a win. Each level grants +{2}% hull and damage to all your ships in battle." },
             { "cmd.total_xp", "Total XP: {0}" },
 
+            { "name.default", "Commander {0}" },
+            { "rename.title", "Your name" },
+            { "rename.rules", "{0} to {1} characters: letters, digits, spaces, _ and -" },
+            { "rename.free", "Free changes left: {0}. After that: {1} cores" },
+            { "rename.paid", "No free changes left" },
+            { "rename.save", "SAVE" },
+            { "rename.buy", "CHANGE NAME · {0} cores   (you have {1})" },
+
             { "search.title", "Finding an opponent…" },
             { "search.found", "Opponent found!" },
             { "search.cancel", "CANCEL" },
 
             { "draft.tag", "ORBITAL DUEL · ROUND {0}" },
-            { "lives.player", "YOU" },
             { "draft.rival_fleet", "{1}:  {0}" },
             { "draft.rival_fleet_bonus", "{2} (+{0}%):  {1}" },
             { "draft.your_fleet", "Your fleet:  {0}" },

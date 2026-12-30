@@ -229,6 +229,7 @@ namespace SpaceBattle.PlayTests
                 yield return Draft();
                 Assert.IsTrue(Shows(Loc.Tr("battle.tag", round)), "Drafting should lead to the battle");
                 Assert.IsTrue(ShowsWithRivalName(name => name), "The rival is called by name");
+                Assert.IsTrue(Shows(profiles.Profile.name), "And so is the player");
 
                 if (round == 1)
                 {
@@ -760,6 +761,54 @@ namespace SpaceBattle.PlayTests
             Assert.IsTrue(Shows(Loc.Tr("stats.open")));
             yield return PressBack();
             Assert.IsTrue(Shows(name.ToUpperInvariant()));
+        }
+
+        [UnityTest]
+        public IEnumerator ThePlayerChangesTheNameFromTheHangar([Values] ScreenLayout layout)
+        {
+            Turn(layout);
+            yield return DismissTip("tut.hangar.title");
+            string given = profiles.Profile.name;
+            TurnAround(given);
+
+            yield return Click(given);
+            TurnAround(Loc.Tr("rename.free", 2, content.Balance.renameCores));
+            NothingToSave(Loc.Tr("rename.save"));
+            Type("ab");
+            NothingToSave(Loc.Tr("rename.save"));
+            Type("Первое Имя");
+            TurnAround("Первое Имя");
+            yield return PressBack();
+            Assert.IsTrue(Shows(given), "Back changes nothing");
+
+            foreach (string name in new[] { "Первое Имя", "WWWWWWWWWWWWWWWW" })
+            {
+                yield return Click(Loc.Tr("hangar.title"));
+                Type(name);
+                yield return Click(Loc.Tr("rename.save"));
+                TurnAround(name);
+            }
+
+            int cost = content.Balance.renameCores;
+            yield return Click(Loc.Tr("hangar.title"));
+            Type("Third");
+            NothingToSave(Loc.Tr("rename.buy", cost, 0));
+            TurnAround(Loc.Tr("style.earn"));
+            yield return Click(Loc.Tr("common.back"));
+            profiles.Profile.cores = cost;
+            yield return Click(Loc.Tr("hangar.title"));
+            Type("Third");
+            yield return Click(Loc.Tr("rename.buy", cost, cost));
+            Assert.IsTrue(Shows("Third"));
+            Assert.AreEqual(0, profiles.Profile.cores);
+
+            void Type(string text) => root.GetComponentInChildren<InputField>().text = text;
+
+            void NothingToSave(string caption)
+            {
+                Assert.IsTrue(Shows(caption));
+                Assert.IsFalse(root.GetComponentsInChildren<Button>().Any(b => b.interactable && b.GetComponentsInChildren<Text>().Any(t => t.text == caption)));
+            }
         }
 
         [UnityTest]

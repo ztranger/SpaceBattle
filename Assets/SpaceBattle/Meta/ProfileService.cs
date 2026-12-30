@@ -63,6 +63,9 @@ namespace SpaceBattle.Meta
             Mastery.Normalize(db.Count);
             Achievements.Normalize();
             ResolveLanguage();
+            if (PlayerName.IsValid(profile.name)) return;
+            profile.name = PlayerName.Default();
+            Save(); // or the next launch would give another one
         }
 
         /// <summary>Reads and migrates one stored save; null if it is missing or unreadable.</summary>
@@ -137,6 +140,7 @@ namespace SpaceBattle.Meta
         void Normalize(PlayerProfile p)
         {
             if (!Enum.IsDefined(typeof(ShipArtStyle), p.shipArtStyle)) p.shipArtStyle = ShipArtStyle.Classic;
+            p.renames = Math.Max(0, p.renames);
             p.credits = Math.Max(0, p.credits);
             p.trophies = Math.Max(0, p.trophies);
             p.peakTrophies = Math.Max(p.peakTrophies, p.trophies);
@@ -217,6 +221,28 @@ namespace SpaceBattle.Meta
         {
             Profile.optionsOff ^= 1 << (int)option;
             Save();
+        }
+
+        public int FreeRenamesLeft => Math.Max(0, balance.freeRenames - Profile.renames);
+
+        /// <summary>Cores for the next change of the name, 0 while it is free.</summary>
+        public int RenameCost => FreeRenamesLeft > 0 ? 0 : balance.renameCores;
+
+        /// <summary>Whether the text makes a new name the player can afford.</summary>
+        public bool CanRename(string text)
+        {
+            string name = PlayerName.Clean(text);
+            return PlayerName.IsValid(name) && name != Profile.name && Profile.cores >= RenameCost;
+        }
+
+        public bool TryRename(string text)
+        {
+            if (!CanRename(text)) return false;
+            Profile.cores -= RenameCost;
+            Profile.renames++;
+            Profile.name = PlayerName.Clean(text);
+            Save();
+            return true;
         }
 
         public bool TryUpgrade(int id)
