@@ -142,6 +142,18 @@ namespace SpaceBattle.PlayTests
             yield return null;
         }
 
+        /// <summary>Presses the button and waits until a rival is found and the draft begins.</summary>
+        IEnumerator StartDuel(string button = "hangar.start_duel")
+        {
+            yield return Click(Loc.Tr(button));
+            for (int frame = 0; ui.Host.Find("Radar") != null; frame++)
+            {
+                Assert.Less(frame, 60, "No rival was found");
+                yield return null;
+            }
+            yield return null;
+        }
+
         IEnumerator ClickSettings()
         {
             var button = root.GetComponentsInChildren<Button>().FirstOrDefault(b => b.transform.Find(nameof(MenuSprite.Settings)) != null);
@@ -208,7 +220,7 @@ namespace SpaceBattle.PlayTests
         {
             Turn(layout);
             yield return DismissTip("tut.hangar.title");
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
             yield return DismissTip("tut.draft.title");
 
             for (int round = 1; round <= 8; round++)
@@ -263,7 +275,7 @@ namespace SpaceBattle.PlayTests
         {
             yield return DismissTip("tut.hangar.title");
             profiles.Profile.tutorialSeen = 15;
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
             int lives = content.Balance.startingLives;
             for (int round = 1; round <= lives; round++)
             {
@@ -290,8 +302,76 @@ namespace SpaceBattle.PlayTests
             Assert.IsTrue(Shows(equalLives ? "0 : 0" : "1 : 0"));
             Assert.AreEqual(equalLives, Shows(Loc.Tr("result.draw_final")));
             TurnAround(Loc.Tr(equalLives ? "result.draw" : "result.win"));
-            yield return Click(Loc.Tr("result.again"));
+            yield return StartDuel("result.again");
             Assert.IsTrue(Shows(Loc.Tr("draft.tag", 1)));
+        }
+
+        IEnumerator WaitForRival()
+        {
+            for (int frame = 0; !Shows(Loc.Tr("search.found")); frame++)
+            {
+                Assert.Less(frame, 40, "No rival was found");
+                yield return null;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ARivalIsSoughtForAFewSecondsBeforeTheDuel([Values] ScreenLayout layout)
+        {
+            Turn(layout);
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            float start = Time.time;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+            TurnAround(Loc.Tr("search.title"));
+            Assert.IsFalse(ShowsWithRivalName(name => name));
+
+            yield return WaitForRival();
+            Assert.IsTrue(ShowsWithRivalName(name => name));
+            Assert.IsFalse(Shows(Loc.Tr("search.cancel")), "The duel is on");
+            string rival = content.RivalNames.First(Shows);
+            TurnAround(rival);
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("settings.title")), "Back does not drop the duel");
+            float opened = Time.time;
+            for (int frame = 0; frame < 30; frame++) yield return null;
+            yield return PressBack();
+            start += Time.time - opened;
+            Assert.IsTrue(Shows(Loc.Tr("search.found")), "The screen waits while the settings are open");
+
+            for (int frame = 0; !Shows(Loc.Tr("draft.tag", 1)); frame++)
+            {
+                Assert.Less(frame, 40, "The duel never began");
+                yield return null;
+            }
+            Assert.That(Time.time - start, Is.InRange(3f, 5.5f));
+            Assert.IsTrue(Shows(rival), "The duel is with the rival that was found");
+        }
+
+        [UnityTest]
+        public IEnumerator TheSearchForARivalIsCancelledAtNoCost()
+        {
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            profiles.Profile.trophies = 100;
+            foreach (bool system in new[] { false, true })
+            {
+                yield return Click(Loc.Tr("hangar.start_duel"));
+                if (system) yield return PressBack();
+                else yield return Click(Loc.Tr("search.cancel"));
+                for (int frame = 0; frame < 60; frame++) yield return null; // longer than any search
+                Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
+                Assert.AreEqual(100, profiles.Profile.trophies);
+            }
+
+            now = new DateTime(2027, 1, 2); // Saturday
+            yield return Click(Loc.Tr("hangar.daily"));
+            yield return Click(Loc.Tr("common.back"));
+            if (Shows(Loc.Tr("season.report_tag"))) yield return Click(Loc.Tr("common.ok"));
+            yield return Click(Loc.Tr("hangar.league", profiles.LeagueName));
+            yield return Click(Loc.Tr("weekend.start"));
+            yield return Click(Loc.Tr("search.cancel"));
+            Assert.IsTrue(Shows(Loc.Tr("weekend.title")), "Cancel returns to where the search was started");
         }
 
         IEnumerator PlayToTheEnd()
@@ -311,9 +391,9 @@ namespace SpaceBattle.PlayTests
         {
             yield return DismissTip("tut.hangar.title");
             profiles.Profile.tutorialSeen = 15;
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
             yield return PlayToTheEnd();
-            yield return Click(Loc.Tr("result.again"));
+            yield return StartDuel("result.again");
             Assert.IsTrue(Shows(Loc.Tr("draft.tag", 1)));
         }
 
@@ -363,12 +443,12 @@ namespace SpaceBattle.PlayTests
             TurnAround(Loc.Tr("hangar.title"));
             yield return Click(Loc.Tr("hangar.league", profiles.LeagueName));
             TurnAround(Loc.Tr("weekend.title"));
-            yield return Click(Loc.Tr("weekend.start"));
+            yield return StartDuel("weekend.start");
             yield return PlayToTheEnd();
             Assert.AreEqual(0, profiles.Profile.trophies);
             Assert.AreEqual(Shows(Loc.Tr("result.win")) ? 1 : 0, profiles.Weekend.Wins);
             TurnAround(Loc.Tr("result.match_over"));
-            yield return Click(Loc.Tr("result.again"));
+            yield return StartDuel("result.again");
             yield return PlayToTheEnd();
 
             profiles.Profile.trophies = 1500;
@@ -389,13 +469,13 @@ namespace SpaceBattle.PlayTests
         {
             yield return DismissTip("tut.hangar.title");
             profiles.Profile.tutorialSeen = 15;
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
             yield return PlayToTheEnd();
             yield return Click(Loc.Tr("common.to_hangar"));
             Assert.IsFalse(Shows(Loc.Tr("reminder.ask")), "Too early to ask a new player");
 
             profiles.Profile.daily.activeDays = content.Balance.reminderActiveDays;
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
             yield return PlayToTheEnd();
             yield return Click(Loc.Tr("common.to_hangar"));
             TurnAround(Loc.Tr("reminder.ask"));
@@ -445,7 +525,7 @@ namespace SpaceBattle.PlayTests
             yield return Click(Loc.Tr("common.back"));
             foreach (int id in profiles.Profile.deck) profiles.Profile.ships[id].paint = 1;
             foreach (int id in profiles.Profile.deck) profiles.Profile.ships[id].bought = 1;
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
             yield return Draft();
             var view = root.GetComponentInChildren<BattleView>();
             var hulls = view.GetComponentsInChildren<Image>(true);
@@ -468,7 +548,7 @@ namespace SpaceBattle.PlayTests
         {
             profiles.Profile.tutorialSeen = 15;
             yield return DismissTip("tut.hangar.title");
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
 
             // The first button is the first offer: turning must not deal a new hand.
             var offers = Offers();
@@ -511,7 +591,7 @@ namespace SpaceBattle.PlayTests
             Turn(layout);
             yield return DismissTip("tut.hangar.title");
             profiles.Profile.tutorialSeen = 15;
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
 
             var view = root.GetComponentInChildren<BattleView>();
             var first = view.Battle;
@@ -730,7 +810,7 @@ namespace SpaceBattle.PlayTests
             Turn(layout);
             yield return DismissTip("tut.hangar.title");
             profiles.Profile.tutorialSeen = 15;
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
             yield return Draft();
             yield return null;
             var battle = root.GetComponentInChildren<BattleView>().Battle;
@@ -759,7 +839,7 @@ namespace SpaceBattle.PlayTests
             yield return DismissTip("tut.hangar.title");
             profiles.Profile.tutorialSeen = 15;
             profiles.Profile.trophies = 100;
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
             yield return Draft();
             var battle = root.GetComponentInChildren<BattleView>().Battle;
 
@@ -804,7 +884,7 @@ namespace SpaceBattle.PlayTests
             yield return DismissTip("tut.hangar.title");
             profiles.Profile.tutorialSeen = 15;
             profiles.Profile.trophies = 100;
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
 
             // The rival's turn waits for the answer too.
             Assert.IsFalse(MyTurn);
@@ -882,7 +962,7 @@ namespace SpaceBattle.PlayTests
             yield return PressBack();
             profiles.Profile.tutorialSeen = 15;
             profiles.Profile.daily.activeDays = content.Balance.reminderActiveDays;
-            yield return Click(Loc.Tr("hangar.start_duel"));
+            yield return StartDuel();
 
             var offers = Offers();
             yield return PressBack();

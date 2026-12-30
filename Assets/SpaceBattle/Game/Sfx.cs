@@ -12,7 +12,7 @@ namespace SpaceBattle.Game
 
         static AudioSource src;
         static AudioSource music;
-        static AudioClip click, shot, boom, win, lose;
+        static AudioClip click, shot, boom, win, lose, found;
         static float lastBoom, lastShot;
         static bool musicOn = true;
 
@@ -41,6 +41,7 @@ namespace SpaceBattle.Game
             boom = Rumble(0.32f, 0.5f);
             win = Arpeggio(new[] { 523f, 659f, 784f, 1047f }, 0.5f);
             lose = Slide(440f, 150f, 0.5f, 0.4f);
+            found = Arpeggio(new[] { 659f, 988f }, 0.4f);
 
             music = host.AddComponent<AudioSource>();
             music.loop = true;
@@ -53,6 +54,7 @@ namespace SpaceBattle.Game
         public static void Click() => Play(click, 0.5f);
         public static void Win() => Play(win, 0.6f);
         public static void Lose() => Play(lose, 0.6f);
+        public static void Found() => Play(found, 0.6f);
 
         public static void Shot()
         {

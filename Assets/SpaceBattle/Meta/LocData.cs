@@ -53,6 +53,10 @@ namespace SpaceBattle.Meta
             { "cmd.desc", "Путь Командора растёт за каждый матч: +{0} опыта за бой и ещё +{1} за победу. Каждый уровень даёт +{2}% к прочности и урону всех ваших кораблей в бою." },
             { "cmd.total_xp", "Всего опыта: {0}" },
 
+            { "search.title", "Ищем соперника…" },
+            { "search.found", "Соперник найден!" },
+            { "search.cancel", "ОТМЕНА" },
+
             { "draft.tag", "ОРБИТАЛЬНАЯ ДУЭЛЬ · РАУНД {0}" },
             { "lives.player", "ВЫ" },
             { "draft.rival_fleet", "{1}:  {0}" },
@@ -410,6 +414,10 @@ namespace SpaceBattle.Meta
             { "cmd.xp_to_next", "XP {0} / {1} to next level" },
             { "cmd.desc", "The Commander Path grows every match: +{0} XP per battle and +{1} more for a win. Each level grants +{2}% hull and damage to all your ships in battle." },
             { "cmd.total_xp", "Total XP: {0}" },
+
+            { "search.title", "Finding an opponent…" },
+            { "search.found", "Opponent found!" },
+            { "search.cancel", "CANCEL" },
 
             { "draft.tag", "ORBITAL DUEL · ROUND {0}" },
             { "lives.player", "YOU" },

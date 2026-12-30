@@ -246,11 +246,10 @@ namespace SpaceBattle.Game.UI
         // "Back" never drops a duel: until it is over, it opens the settings, and "back" again returns.
 
         void StartDuel()
-        {
-            RefreshDay();
-            StartMatch(MatchSession.Ranked(content, profiles, Guid.NewGuid().GetHashCode()));
-        }
+            => FindRival(() => MatchSession.Ranked(content, profiles, Guid.NewGuid().GetHashCode()),
+                () => Loc.Tr("hangar.league", profiles.LeagueName), ShowHangar);
 
+        /// <summary>Starts without a search: the rival of the day is the same for everyone.</summary>
         void StartDailyDuel()
         {
             RefreshDay();
@@ -262,9 +261,30 @@ namespace SpaceBattle.Game.UI
         void StartWeekendDuel()
         {
             RefreshDay();
-            var session = MatchSession.Weekend(content, profiles, Guid.NewGuid().GetHashCode());
-            if (session == null) ShowSeason(); // the weekend ended on the open screen
-            else StartMatch(session);
+            if (!profiles.Weekend.Active) ShowSeason(); // the weekend ended on the open screen
+            else FindRival(() => MatchSession.Weekend(content, profiles, Guid.NewGuid().GetHashCode()),
+                () => WeekendText.Name(profiles.Weekend.Rule), ShowSeason);
+        }
+
+        /// <summary>Until the rival is found there is no duel yet, so "back" simply cancels the search.</summary>
+        /// <param name="find">Makes the duel; null if it is no longer available.</param>
+        /// <param name="where">Names the league or the event.</param>
+        void FindRival(Func<MatchSession> find, Func<string> where, Action cancel)
+        {
+            var search = new Matchmaking(() =>
+            {
+                RefreshDay(); // midnight may have passed meanwhile
+                return find();
+            });
+            Show(() => MatchmakingScreen.Build(host, ui.Layout, content, profiles, search, where(), cancel, () =>
+            {
+                if (search.Session == null) cancel();
+                else StartMatch(search.Session);
+            }), () =>
+            {
+                if (search.Session == null) cancel();
+                else ShowSettings(true);
+            });
         }
 
         void StartMatch(MatchSession session)

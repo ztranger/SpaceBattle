@@ -82,6 +82,7 @@ Assets/
       AppRoot.cs               # вход: создаёт сервисы и UI, отдаёт управление ScreenRouter
       GameContent.cs           # ростер, баланс, каталог (только чтение)
       MatchSession.cs          # один матч: соперник, правила, награды (один раз)
+      Matchmaking.cs           # поиск соперника: время ожидания, затем создаёт MatchSession; без визуала
       BattleRunner.cs          # время кадра → тики симуляции, пауза, финал; без визуала
       GameBootstrap.cs         # смоук-тест
       Services/  (уведомления; ads/iap/analytics — заглушки, позже)
