@@ -86,7 +86,7 @@ Assets/
       GameBootstrap.cs         # смоук-тест
       Services/  (уведомления; ads/iap/analytics — заглушки, позже)
       UI/        UiRoot.cs (канвас, safe-area, тряска), ScreenRouter.cs (навигация), экраны
-      View/      BattleView (бой), SkyView, Arena; MeshPainter и MeshLayer — рисование фигур
+      View/      BattleView (бой), FleetArrival (вылет кораблей в драфте), SkyView, Arena; MeshPainter и MeshLayer — рисование фигур
       Resources/ ShipSprite.shader (красная окраска врага, вспышка попадания), Fonts/ (Roboto: в WebGL нет системных шрифтов)
     Editor/                    # asmdef: SpaceBattle.Editor
       ContentGenerator.cs
@@ -155,6 +155,8 @@ AppRoot → ScreenRouter → MatchSession / BattleRunner (Game)
 
 `MatchController` — чистый конечный автомат: отдаёт наружу текущую фазу, предложения,
 состояние боя; наружу вызываются `Pick(slot)` и `Tick()`. Никакого UnityEngine.
+Стороны драфтят по очереди: `Pick` применяет выбор игрока и сразу же ответный выбор бота. Паузу между
+ними показывает только `FleetArrival` (`PlayerTurn` меньше нуля — идёт ход противника).
 
 ---
 
@@ -286,6 +288,10 @@ AppRoot → ScreenRouter → MatchSession / BattleRunner (Game)
   `CanvasScaler.scaleFactor`. Ширина макета фиксирована, а высота `Host` равна высоте
   безопасной зоны в единицах интерфейса. Дополнительное место занимают коллекция,
   карточки и арена. Фон заполняет весь экран.
+- **Драфт на поле боя.** Драфт и бой рисуют одно поле (`Battlefield.Build`). Драфт показывает `MatchController.Lineup()`: оба флота
+  такими, какими они вышли бы в бой сейчас. `FleetArrival` хранит, кто ещё летит на место, и живёт от начала
+  драфта до боя, поэтому поворот экрана не обрывает вылет. Пока открыты карточки, флоты стоят выше них, а перед боем
+  плавно занимают всё поле (`HandRoom`). На симуляцию это не влияет: бой просто ждёт `Done`.
 - **Две ориентации.** Базовые размеры макетов составляют 1080×1920 и 1920×1080.
   `UiRoot` выбирает раскладку по форме безопасной зоны. При смене раскладки или
   доступной высоты `ScreenRouter` заново строит текущий экран. Метод `Build(...)`

@@ -270,7 +270,7 @@ namespace SpaceBattle.Game.UI
         void StartMatch(MatchSession session)
         {
             analytics?.Track("match_start", ("mode", session.Mode), ("trophies", profiles.Profile.trophies));
-            ShowDraft(session);
+            ShowDraft(session, new FleetArrival());
         }
 
         void TrackMatchEnd(MatchSession session)
@@ -288,23 +288,32 @@ namespace SpaceBattle.Game.UI
                 analytics?.Track("achievement_unlocked", ("achievement", unlock.Achievement.key), ("tier", unlock.Tier), ("ship", unlock.Ship));
         }
 
-        void ShowDraft(MatchSession session)
+        /// <param name="arrival">The fleets as they were before this round; the rival may have made its first pick since.</param>
+        void ShowDraft(MatchSession session, FleetArrival arrival)
         {
-            Show(() => DraftScreen.Build(host, ui.Layout, content, session, slot =>
+            arrival.Deploy(session.Match.Lineup());
+            ShowOffers(session, arrival);
+            string counterDamage = WeekendText.Factor(session.Config.CounterBonusPercent);
+            arrival.Paused = ShowTip(Tutorial.Draft, Loc.Tr("tut.draft.title"), Loc.Tr("tut.draft.body", session.Config.PicksPerRound, counterDamage), () => arrival.Paused = false);
+        }
+
+        /// <summary>From here to the end of the battle the field stays on: no fades between the picks.</summary>
+        void ShowOffers(MatchSession session, FleetArrival arrival, bool fade = true)
+            => Show(() => DraftScreen.Build(host, ui.Layout, content, session, arrival, arena, profiles.LeagueName, () => ShowSettings(true), slot =>
             {
                 session.Pick(slot);
                 Haptics.Light();
-                if (session.Match.Phase == MatchPhase.Battle) ShowBattle(session);
-                else ShowDraft(session);
-            }), () => ShowSettings(true));
-            string counterDamage = WeekendText.Factor(session.Config.CounterBonusPercent);
-            ShowTip(Tutorial.Draft, Loc.Tr("tut.draft.title"), Loc.Tr("tut.draft.body", session.Config.PicksPerRound, counterDamage));
-        }
+                bool ready = session.Match.Phase == MatchPhase.Battle;
+                arrival.Drafting = !ready;
+                arrival.Deploy(ready ? session.Match.Battle : session.Match.Lineup());
+                if (ready) ShowBattle(session, arrival);
+                else ShowOffers(session, arrival, false);
+            }), () => ShowSettings(true), fade);
 
-        void ShowBattle(MatchSession session)
+        void ShowBattle(MatchSession session, FleetArrival arrival)
         {
             var runner = new BattleRunner(session);
-            Show(() => BattleScreen.Build(host, ui.Layout, session, runner, content, arena, profiles.LeagueName, () => ShowSettings(true), () => ShowResult(session)), () => ShowSettings(true));
+            Show(() => BattleScreen.Build(host, ui.Layout, session, runner, content, arrival, arena, profiles.LeagueName, () => ShowSettings(true), () => ShowResult(session)), () => ShowSettings(true), false);
             runner.Paused = ShowTip(Tutorial.Battle, Loc.Tr("tut.battle.title"), Loc.Tr("tut.battle.body"), () => runner.Paused = false);
         }
 
@@ -316,7 +325,12 @@ namespace SpaceBattle.Game.UI
             else if (session.Mode == MatchMode.Weekend) again = profiles.Weekend.Active ? StartWeekendDuel : null;
             Action toHangar = () => { ShowHangar(); AskAboutReminders(); };
             Show(() => ResultScreen.Build(host, ui.Layout, content, session, arena, profiles,
-                nextRound: () => { session.NextRound(); ShowDraft(session); },
+                nextRound: () =>
+                {
+                    var arrival = new FleetArrival(session.Match.Lineup());
+                    session.NextRound();
+                    ShowDraft(session, arrival);
+                },
                 toHangar: () => toHangar(),
                 again: again), session.Finished ? toHangar : () => ShowSettings(true));
             ShowTip(Tutorial.Result, Loc.Tr("tut.result.title"), Loc.Tr("tut.result.body", session.Config.StartingLives));
@@ -325,7 +339,7 @@ namespace SpaceBattle.Game.UI
         // ---- Mechanics ----
 
         /// <param name="back">Where the system's "back" leads: as a rule, the same as the screen's own button.</param>
-        void Show(Action build, Action back)
+        void Show(Action build, Action back, bool fade = true)
         {
             screen = build;
             this.back = back;
@@ -333,7 +347,7 @@ namespace SpaceBattle.Game.UI
             scroll = 1f;
             Clear();
             screen();
-            Fade.Play(host);
+            if (fade) Fade.Play(host);
         }
 
         /// <summary>Android's back button or gesture: closes the open tip, else leaves the screen.</summary>

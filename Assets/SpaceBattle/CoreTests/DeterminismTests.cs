@@ -14,7 +14,7 @@ namespace SpaceBattle.Tests
         // Fingerprint of 20 full matches. The same value must come out on every runtime
         // and platform. If a deliberate rule change moves it, bump MatchReplay.CurrentRules
         // and put the new value here; if nothing was meant to change, it is a bug.
-        const ulong GoldenHash = 9174212158117687202UL;
+        const ulong GoldenHash = 9124437249215554379UL;
 
         static MatchController PlayMatch(ShipCatalog catalog, int seed)
         {

@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using SpaceBattle.Core.Draft;
+using SpaceBattle.Core.Match;
 using SpaceBattle.Core.Model;
 using SpaceBattle.Core.Rng;
 
@@ -64,6 +65,51 @@ namespace SpaceBattle.Tests
             DraftSolver.Apply(fleet, new DraftOffer(1, DraftOption.Upgrade, 1));
             Assert.AreEqual(1, fleet.Upgrades(1));
             Assert.AreEqual(level, fleet.Level(1));
+        }
+
+        static int Picks(Fleet fleet)
+        {
+            int upgrades = 0;
+            for (int id = 0; id < fleet.Capacity; id++) upgrades += fleet.Upgrades(id);
+            return fleet.TotalUnits() * 1000 + upgrades; // changes with every pick
+        }
+
+        [Test]
+        public void SidesPickInTurnsAndTheLoserOfTheRoundGoesFirst()
+        {
+            var cfg = TestContent.Config();
+            int playerFirst = 0, rivalFirst = 0;
+            for (int seed = 0; seed < 20; seed++)
+            {
+                var match = new MatchController(seed, TestContent.Loadout(), TestContent.Loadout(), TestContent.Catalog(), cfg);
+                int before = 0, last = 0;
+                while (match.Phase != MatchPhase.Finished)
+                {
+                    int rivalPicks = Picks(match.Rival) != before ? 1 : 0;
+                    Assert.AreEqual(last < 0 ? 0 : 1, rivalPicks, $"Seed {seed}, round {match.Round}: who goes first");
+                    if (last < 0) playerFirst++;
+                    if (last > 0) rivalFirst++;
+
+                    int playerPicks = 0;
+                    while (match.Phase == MatchPhase.Draft)
+                    {
+                        before = Picks(match.Rival);
+                        Assert.IsTrue(match.Pick(0));
+                        playerPicks++;
+                        if (Picks(match.Rival) != before) rivalPicks++;
+                        if (match.Phase == MatchPhase.Draft) Assert.AreEqual(playerPicks + (last < 0 ? 0 : 1), rivalPicks, "One pick each, in turns");
+                    }
+                    Assert.AreEqual(last < 0 ? cfg.ComebackPicks : cfg.PicksPerRound, playerPicks);
+                    Assert.AreEqual(last > 0 ? cfg.ComebackPicks : cfg.PicksPerRound, rivalPicks);
+
+                    before = Picks(match.Rival);
+                    match.ResolveBattle();
+                    last = match.LastRoundWinner;
+                    match.NextRound();
+                }
+            }
+            Assert.Greater(playerFirst, 0);
+            Assert.Greater(rivalFirst, 0);
         }
 
         [Test]

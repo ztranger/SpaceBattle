@@ -165,6 +165,31 @@ namespace SpaceBattle.PlayTests
             Assert.IsFalse(Shows(Loc.Tr("tut.tag")), "The tip should close");
         }
 
+        Button[] OfferButtons() => ui.Host.Find("Offers").GetComponentsInChildren<Button>();
+
+        bool MyTurn => ui.Host.Find("Offers").GetComponent<CanvasGroup>().blocksRaycasts;
+
+        IEnumerator WaitForMyTurn()
+        {
+            for (int frame = 0; !MyTurn; frame++)
+            {
+                Assert.Less(frame, 40, "The enemy never ended its turn");
+                yield return null;
+            }
+        }
+
+        /// <summary>Takes the first offer until the battle is on, and waits for the drafted ships to arrive.</summary>
+        IEnumerator Draft()
+        {
+            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
+            {
+                yield return WaitForMyTurn();
+                OfferButtons()[0].onClick.Invoke();
+                yield return null;
+            }
+            for (int frame = 0; frame < 20; frame++) yield return null; // two seconds
+        }
+
         IEnumerator WaitForBattleToEnd()
         {
             for (int frame = 0; frame < 400; frame++)
@@ -186,17 +211,12 @@ namespace SpaceBattle.PlayTests
             for (int round = 1; round <= 8; round++)
             {
                 Assert.IsTrue(Shows(Loc.Tr("draft.tag", round)), $"Expected the draft of round {round}");
-                for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
-                {
-                    root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
-                    yield return null;
-                }
+                yield return Draft();
                 Assert.IsTrue(Shows(Loc.Tr("battle.tag", round)), "Drafting should lead to the battle");
 
                 if (round == 1)
                 {
                     var battle = root.GetComponentInChildren<BattleView>().Battle;
-                    for (int i = 0; i < 10; i++) yield return null;
                     Assert.AreEqual(0, battle.Ticks, "The battle must wait for the tip");
                     yield return DismissTip("tut.battle.title");
                     yield return null;
@@ -228,11 +248,7 @@ namespace SpaceBattle.PlayTests
         {
             for (int round = 1; round <= 8; round++)
             {
-                for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
-                {
-                    root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
-                    yield return null;
-                }
+                yield return Draft();
                 yield return WaitForBattleToEnd();
                 if (Shows(Loc.Tr("result.match_over"))) yield break;
                 yield return Click(Loc.Tr("result.next_round"));
@@ -380,11 +396,7 @@ namespace SpaceBattle.PlayTests
             foreach (int id in profiles.Profile.deck) profiles.Profile.ships[id].paint = 1;
             foreach (int id in profiles.Profile.deck) profiles.Profile.ships[id].bought = 1;
             yield return Click(Loc.Tr("hangar.start_duel"));
-            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
-            {
-                root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
-                yield return null;
-            }
+            yield return Draft();
             var view = root.GetComponentInChildren<BattleView>();
             var hulls = view.GetComponentsInChildren<Image>(true);
             for (int i = 0; i < hulls.Length; i++)
@@ -412,11 +424,7 @@ namespace SpaceBattle.PlayTests
             var offers = Offers();
             TurnAround(Loc.Tr("draft.tag", 1));
             CollectionAssert.AreEqual(offers, Offers());
-            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
-            {
-                root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
-                yield return null;
-            }
+            yield return Draft();
 
             var battle = root.GetComponentInChildren<BattleView>().Battle;
             for (int i = 0; i < 20; i++) yield return null;
@@ -445,7 +453,64 @@ namespace SpaceBattle.PlayTests
             Assert.IsTrue(Shows(Loc.Tr("draft.tag", 2)));
         }
 
-        string[] Offers() => root.GetComponentsInChildren<Button>().Select(b => b.GetComponentInChildren<Text>().text).ToArray();
+        string[] Offers() => OfferButtons().Select(b => b.GetComponentInChildren<Text>().text).ToArray();
+
+        [UnityTest]
+        public IEnumerator TheSidesPickInTurnsAndTheirShipsFlyInFromBeyondTheScreen([Values] ScreenLayout layout)
+        {
+            Turn(layout);
+            yield return DismissTip("tut.hangar.title");
+            profiles.Profile.tutorialSeen = 15;
+            yield return Click(Loc.Tr("hangar.start_duel"));
+
+            var view = root.GetComponentInChildren<BattleView>();
+            var first = view.Battle;
+            Assert.AreEqual(0, first.AliveCount(true));
+            Assert.Greater(first.AliveCount(false), 0, "The enemy goes first");
+            Assert.IsTrue(Shows(Loc.Tr("draft.rival_turn")));
+            foreach (var hull in view.GetComponentsInChildren<Image>()) Assert.IsFalse(OnScreen(hull));
+            OfferButtons()[0].onClick.Invoke();
+            Assert.AreSame(first, root.GetComponentInChildren<BattleView>().Battle, "It is not the player's turn yet");
+
+            yield return WaitForMyTurn();
+            Assert.IsTrue(Shows(Loc.Tr("draft.pick_n", 1, content.Balance.picksPerRound)));
+            for (int frame = 0; frame < 10; frame++) yield return null;
+            foreach (var hull in view.GetComponentsInChildren<Image>()) Assert.IsTrue(OnField(hull));
+
+            Time.captureDeltaTime = 0.001f; // see the first moment of the flight
+            OfferButtons()[0].onClick.Invoke();
+            yield return null;
+            Assert.IsFalse(MyTurn, "The enemy answers");
+            view = root.GetComponentInChildren<BattleView>();
+            Assert.Greater(view.Battle.AliveCount(true), 0);
+            var hulls = view.GetComponentsInChildren<Image>();
+            for (int i = 0; i < hulls.Length; i++)
+                if (view.Battle.Ships[i].Ally) Assert.IsFalse(OnScreen(hulls[i]), $"Ship {i} must start beyond the edge");
+
+            Time.captureDeltaTime = 0.1f;
+            while (!Shows(Loc.Tr("battle.enemy")))
+            {
+                yield return WaitForMyTurn();
+                OfferButtons()[0].onClick.Invoke();
+                yield return null;
+            }
+            var battle = root.GetComponentInChildren<BattleView>().Battle;
+            for (int frame = 0; frame < 5; frame++) yield return null;
+            Assert.AreEqual(0, battle.Ticks, "The battle must wait for the ships");
+            Turn(layout == ScreenLayout.Portrait ? ScreenLayout.Landscape : ScreenLayout.Portrait);
+            for (int frame = 0; frame < 20; frame++) yield return null;
+            Assert.Greater(battle.Ticks, 0);
+            foreach (var hull in root.GetComponentInChildren<BattleView>().GetComponentsInChildren<Image>()) Assert.IsTrue(OnField(hull));
+        }
+
+        // The game view of the editor may be smaller than the design, so the field is not all on screen here.
+        static bool OnField(Image hull) => ((RectTransform)hull.transform.parent).rect.Contains(hull.transform.localPosition);
+
+        bool OnScreen(Image hull)
+        {
+            var canvas = (RectTransform)ui.transform;
+            return canvas.rect.Contains(canvas.InverseTransformPoint(hull.transform.position));
+        }
 
         [UnityTest]
         public IEnumerator TallPhoneShowsTheWholeCollectionAboveTheLaunchButton()
@@ -616,11 +681,7 @@ namespace SpaceBattle.PlayTests
             yield return DismissTip("tut.hangar.title");
             profiles.Profile.tutorialSeen = 15;
             yield return Click(Loc.Tr("hangar.start_duel"));
-            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
-            {
-                root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
-                yield return null;
-            }
+            yield return Draft();
             yield return null;
             var battle = root.GetComponentInChildren<BattleView>().Battle;
             int ticks = battle.Ticks;
@@ -692,11 +753,7 @@ namespace SpaceBattle.PlayTests
             yield return PressBack();
             CollectionAssert.AreEqual(offers, Offers(), "The same hand is waiting");
 
-            for (int pick = 0; pick < 4 && !Shows(Loc.Tr("battle.enemy")); pick++)
-            {
-                root.GetComponentsInChildren<Button>()[0].onClick.Invoke();
-                yield return null;
-            }
+            yield return Draft();
             var battle = root.GetComponentInChildren<BattleView>().Battle;
             yield return PressBack();
             Assert.IsTrue(Shows(Loc.Tr("settings.title")));

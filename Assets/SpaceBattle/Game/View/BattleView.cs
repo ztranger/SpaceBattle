@@ -46,6 +46,7 @@ namespace SpaceBattle.Game.View
         readonly List<Blast> blasts = new List<Blast>();
         float alpha = 1f;
         bool sideways;
+        FleetArrival arrival;
 
         public BattleSimulator Battle => battle;
 
@@ -54,8 +55,10 @@ namespace SpaceBattle.Game.View
         /// the bottom, or on the left if <paramref name="drawSideways"/>; the battle itself is the same.
         /// </summary>
         /// <param name="playerSkins">The player's looks by ship id; stock ones if omitted.</param>
-        public void Show(BattleSimulator shownBattle, IReadOnlyList<ShipLook> looksById, bool drawSideways, IReadOnlyList<ShipSkin> playerSkins = null)
+        /// <param name="fleetArrival">The way of these fleets to the field; without it they are in place.</param>
+        public void Show(BattleSimulator shownBattle, IReadOnlyList<ShipLook> looksById, bool drawSideways, IReadOnlyList<ShipSkin> playerSkins = null, FleetArrival fleetArrival = null)
         {
+            arrival = fleetArrival;
             sideways = drawSideways;
             battle = shownBattle;
             looks = looksById;
@@ -244,7 +247,8 @@ namespace SpaceBattle.Game.View
                     track.NextLeak = clock + .065f + .06f * ship.Health / ship.MaxHealth;
                 }
                 // Effect channels, not a tint: see ShipSprite.shader.
-                sprites[i].color = new Color(ship.Ally ? 0f : 1f, (float)tracks[i].Flash / FlashTicks * FlashStrength, 0f, 1f);
+                float flash = Mathf.Max((float)tracks[i].Flash / FlashTicks, arrival != null ? arrival.Glow(i) : 0f);
+                sprites[i].color = new Color(ship.Ally ? 0f : 1f, flash * FlashStrength, 0f, 1f);
             }
             SetVerticesDirty();
             exhaust.SetVerticesDirty();
@@ -274,19 +278,36 @@ namespace SpaceBattle.Game.View
             return graphic;
         }
 
-        static Vector2 FieldPosition(ShipInstance s) => new Vector2(Fixed.ToFloat(s.X), Fixed.ToFloat(s.Y));
+        internal static Vector2 FieldPosition(ShipInstance s) => new Vector2(Fixed.ToFloat(s.X), Fixed.ToFloat(s.Y));
 
         // The 100x100 battlefield with a small margin on every side.
         Vector2 OnScreen(Vector2 field)
         {
             var area = rectTransform.rect;
+            if (arrival != null) area.yMin += arrival.HandRoom * Battlefield.HandRoom(sideways);
             float across = 0.05f + field.x * 0.009f, along = 0.06f + field.y * 0.0088f;
             return sideways // the same field turned clockwise by 90 degrees
                 ? new Vector2(area.xMin + along * area.width, area.yMax - across * area.height)
                 : new Vector2(area.xMin + across * area.width, area.yMin + along * area.height);
         }
 
-        Vector2 ShipAt(int i) => OnScreen(Vector2.Lerp(tracks[i].From, tracks[i].To, alpha));
+        Vector2 ShipAt(int i)
+        {
+            var place = Vector2.Lerp(tracks[i].From, tracks[i].To, alpha);
+            if (arrival == null || arrival.Done) return OnScreen(place);
+            var spot = OnScreen(place + arrival.Shift(i));
+            return Vector2.Lerp(spot, BeyondTheEdge(spot, battle.Ships[i]), arrival.Distance(i));
+        }
+
+        // Straight behind the ship's place, out of the whole screen and not just of the field.
+        Vector2 BeyondTheEdge(Vector2 spot, ShipInstance ship)
+        {
+            var screen = (RectTransform)canvas.rootCanvas.transform;
+            var corner = ship.Ally ? screen.rect.min : screen.rect.max;
+            Vector2 edge = rectTransform.InverseTransformPoint(screen.TransformPoint(corner));
+            float margin = ShipSize(ship) * (ship.Ally ? -1f : 1f);
+            return sideways ? new Vector2(edge.x + margin, spot.y) : new Vector2(spot.x, edge.y + margin);
+        }
 
         float ShipSize(ShipInstance s)
         {

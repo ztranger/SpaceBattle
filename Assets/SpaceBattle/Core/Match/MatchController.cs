@@ -12,9 +12,9 @@ namespace SpaceBattle.Core.Match
 {
     /// <summary>
     /// The match finite-state machine: Draft -> Battle -> Debrief -> (repeat) ->
-    /// Finished. Pure C#, no UnityEngine, fully driven by a single seed. The rival
-    /// drafts automatically; the player drafts via Pick(). The battle is advanced
-    /// via Tick() (or ResolveBattle()). Lives drive the end condition.
+    /// Finished. Pure C#, no UnityEngine, fully driven by a single seed. The sides
+    /// draft in turns: the player via Pick(), the rival right after it on its own.
+    /// The battle is advanced via Tick() (or ResolveBattle()). Lives drive the end condition.
     /// </summary>
     public sealed class MatchController
     {
@@ -26,6 +26,7 @@ namespace SpaceBattle.Core.Match
         readonly ShipCatalog catalog;
         readonly MatchConfig cfg;
         readonly DraftSolver solver;
+        int rivalPicksLeft;
 
         public Fleet Player { get; }
         public Fleet Rival { get; }
@@ -68,23 +69,26 @@ namespace SpaceBattle.Core.Match
         {
             Round++;
 
-            // Rival drafts its whole round up front, so it only sees the fleet the
-            // player finished the previous round with.
-            int rivalPicks = RivalBehind ? cfg.ComebackPicks : cfg.PicksPerRound;
-            for (int i = 0; i < rivalPicks; i++)
-            {
-                var rivalOffers = solver.Draw(Rival, rng);
-                DraftSolver.Apply(Rival, rivalOffers[DraftAi.ChooseOffer(rivalOffers, Rival, Player, catalog, cfg, rng, cfg.RivalMistakePercent)]);
-            }
+            // Comeback bonus: an extra pick for the side that is behind.
+            PicksLeft = Picks = PlayerBehind ? cfg.ComebackPicks : cfg.PicksPerRound;
+            rivalPicksLeft = RivalBehind ? cfg.ComebackPicks : cfg.PicksPerRound;
 
-            // Player drafts interactively (comeback bonus = an extra pick when behind).
-            Picks = PlayerBehind ? cfg.ComebackPicks : cfg.PicksPerRound;
-            PicksLeft = Picks;
+            // The loser of the last round goes first. When there is none, the rival does:
+            // the player then always answers a fleet they can see.
+            if (!PlayerBehind) PickForRival();
             Offers = solver.Draw(Player, rng);
             Phase = MatchPhase.Draft;
         }
 
-        /// <summary>Takes one of the current offers; false if there is no such offer now.</summary>
+        void PickForRival()
+        {
+            if (rivalPicksLeft == 0) return;
+            rivalPicksLeft--;
+            var offers = solver.Draw(Rival, rng);
+            DraftSolver.Apply(Rival, offers[DraftAi.ChooseOffer(offers, Rival, Player, catalog, cfg, rng, cfg.RivalMistakePercent)]);
+        }
+
+        /// <summary>Takes one of the current offers, and the rival answers; false if there is no such offer now.</summary>
         public bool Pick(int slot)
         {
             if (Phase != MatchPhase.Draft || (uint)slot >= (uint)Offers.Length) return false;
@@ -92,6 +96,7 @@ namespace SpaceBattle.Core.Match
             picks.Add(slot);
             DraftSolver.Apply(Player, Offers[slot]);
 
+            PickForRival();
             if (--PicksLeft > 0)
             {
                 Offers = solver.Draw(Player, rng);
@@ -99,12 +104,16 @@ namespace SpaceBattle.Core.Match
             }
 
             Offers = Array.Empty<DraftOffer>();
-            Battle = new BattleSimulator(Player, Rival, catalog,
-                cfg.TicksPerSecond, cfg.BattleTimeoutSeconds, cfg.PerLevelPercent,
-                cfg.CommanderPercent, cfg.RivalCommanderPercent, cfg.CounterBonusPercent);
+            while (rivalPicksLeft > 0) PickForRival();
+            Battle = Lineup();
             Phase = MatchPhase.Battle;
             return true;
         }
+
+        /// <summary>Both fleets as they would enter a battle now. A copy to look at: it does not touch the match.</summary>
+        public BattleSimulator Lineup() => new BattleSimulator(Player, Rival, catalog,
+            cfg.TicksPerSecond, cfg.BattleTimeoutSeconds, cfg.PerLevelPercent,
+            cfg.CommanderPercent, cfg.RivalCommanderPercent, cfg.CounterBonusPercent);
 
         /// <summary>Advances the battle by one tick; resolves the round when it ends.</summary>
         public void Tick()
