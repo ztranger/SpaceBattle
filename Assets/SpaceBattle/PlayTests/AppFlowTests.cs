@@ -413,7 +413,7 @@ namespace SpaceBattle.PlayTests
             TurnAround(Loc.Tr("daily.title"));
 
             int gift = content.Balance.giftCredits[0];
-            yield return Click(Loc.Tr("daily.claim", Loc.Tr("reward.credits", gift)));
+            yield return Click(Loc.Tr("daily.take"));
             Assert.AreEqual(gift, profiles.Profile.credits);
             TurnAround(Loc.Tr("daily.gift_tomorrow"));
 
@@ -432,6 +432,61 @@ namespace SpaceBattle.PlayTests
             yield return Click(Loc.Tr("common.to_hangar"));
             yield return Click(Loc.Tr("hangar.daily"));
             TurnAround(Loc.Tr("daily.duel_over"));
+        }
+
+        [UnityTest]
+        public IEnumerator DailyDetailsKeepGiftsAndAttemptsSeparate()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var daily = profiles.Daily;
+            var p = profiles.Profile;
+            p.daily.giftCount = daily.GiftDays - 1;
+            int credits = p.credits, cores = p.cores, attempts = daily.DuelAttemptsLeft;
+            var gift = daily.Gift(daily.GiftDay);
+            yield return Click(Loc.Tr("hangar.daily"));
+            yield return Click(Loc.Tr("daily.duel"));
+            TurnAround(Loc.Tr("hangar.your_fleet"));
+            Assert.IsTrue(Shows(Loc.Tr("battle.enemy")));
+            yield return PressBack();
+            Assert.AreEqual(attempts, daily.DuelAttemptsLeft);
+
+            yield return Click(Loc.Tr("daily.gift"));
+            TurnAround(Loc.Tr("daily.day", daily.GiftDays));
+            Assert.AreEqual(credits, p.credits);
+            Assert.AreEqual(cores, p.cores);
+            yield return Click(Loc.Tr("daily.claim", Loc.Tr("reward.credits_cores", gift.Credits, gift.Cores)));
+            TurnAround(Loc.Tr("daily.gift_tomorrow"));
+            Assert.AreEqual(credits + gift.Credits, p.credits);
+            Assert.AreEqual(cores + gift.Cores, p.cores);
+            Assert.IsFalse(Shows(Loc.Tr("daily.take")));
+            yield return Click(Loc.Tr("daily.gift"));
+            TurnAround(Loc.Tr("daily.gift_tomorrow"));
+            now = now.AddDays(1);
+            yield return Click(Loc.Tr("common.back"));
+            Assert.AreEqual(0, daily.GiftDay);
+            Assert.IsTrue(Shows(Loc.Tr("daily.take")));
+        }
+
+        [UnityTest]
+        public IEnumerator DailyQuestsShowTheChestAndRefreshAtMidnight()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var daily = profiles.Daily;
+            foreach (var quest in daily.State.quests) quest.progress = quest.target;
+            daily.State.duelAttempts = content.Balance.dailyDuelAttempts;
+            int credits = profiles.Profile.credits, cores = profiles.Profile.cores;
+            yield return Click(Loc.Tr("hangar.daily"));
+            TurnAround(Loc.Tr("daily.chest_open"));
+            Assert.IsFalse(Shows(Loc.Tr("daily.duel_start")));
+            yield return Click(Loc.Tr("daily.duel"));
+            TurnAround(Loc.Tr("daily.duel_over"));
+            Assert.AreEqual(credits, profiles.Profile.credits);
+            Assert.AreEqual(cores, profiles.Profile.cores);
+            now = now.AddDays(1);
+            yield return PressBack();
+            TurnAround(Loc.Tr("daily.chest"));
+            Assert.AreEqual(0, daily.QuestsDone);
+            Assert.IsTrue(Shows(Loc.Tr("daily.duel_start")));
         }
 
         [UnityTest]

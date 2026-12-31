@@ -219,7 +219,20 @@ namespace SpaceBattle.Game.UI
         void ShowDaily()
         {
             RefreshDay();
-            Show(() => DailyScreen.Build(host, ui.Layout, content, profiles, ClaimGift, StartDailyDuel, ShowHangar), ShowHangar);
+            Show(() => DailyScreen.Build(host, ui.Layout, content, profiles, ShowGiftCalendar, ShowDailyChallenge,
+                ClaimGift, StartDailyDuel, ShowHangar), ShowHangar);
+        }
+
+        void ShowGiftCalendar()
+        {
+            RefreshDay();
+            Show(() => DailyScreen.Calendar(host, ui.Layout, profiles, ClaimGift, ShowDaily), ShowDaily);
+        }
+
+        void ShowDailyChallenge()
+        {
+            RefreshDay();
+            Show(() => DailyScreen.Challenge(host, ui.Layout, content, profiles, StartDailyDuel, ShowDaily), ShowDaily);
         }
 
         void ClaimGift()

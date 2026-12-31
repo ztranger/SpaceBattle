@@ -1,137 +1,232 @@
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 using SpaceBattle.Core.Model;
 using SpaceBattle.Data;
+using SpaceBattle.Game.View;
 using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game.UI
 {
-    /// <summary>What is on today: the login gift, three quests and the Duel of the Day.</summary>
+    /// <summary>Today's quests and the chest they unlock, with direct actions for the gift and duel.</summary>
     internal static class DailyScreen
     {
-        const float Pad = 32f;
+        const TextAnchor Center = TextAnchor.MiddleCenter;
 
         public static void Build(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles,
-            UnityAction claimGift, UnityAction startDuel, UnityAction back)
+            UnityAction calendar, UnityAction challenge, UnityAction claimGift, UnityAction startDuel, UnityAction back)
         {
-            // Portrait: one column. Landscape: gift and quests on the left, the duel on the right.
-            bool wide = layout == ScreenLayout.Landscape;
+            Header(host, "daily.title", profiles, back);
             var daily = profiles.Daily;
-            float w = wide ? 900 : 984;
+            bool wide = layout == ScreenLayout.Landscape;
+            float top = (wide ? 130 : 156) + layout.ExtraHeight(host) * (wide ? .5f : .32f);
+            var hero = UiFactory.Node("Daily", host, wide ? 20 : 60, top, 960, 820);
+            Chest(hero, daily);
 
-            UiFactory.TextButton(host, 40, 40, 230, 82, MenuSprite.Panel, Loc.Tr("common.back"), 30, Color.white, back);
-            UiFactory.Label(host, (wide ? 1872 : 1032) - 400, 40, 400, 82, Loc.Tr("daily.cores", profiles.Profile.cores), 32, Theme.Sand, true, TextAnchor.MiddleRight);
-            UiFactory.Label(host, wide ? 310 : 48, wide ? 36 : 140, 800, 90, Loc.Tr("daily.title"), wide ? 60 : 68, Color.white, true);
+            const float height = 844;
+            float w = wide ? 858 : 964;
+            float y = (host.rect.height + (wide ? 112 : top + 804) - height) / 2;
+            var menu = UiFactory.Node("Today", host, wide ? 994 : 58, y, w, height);
+            Quests(menu, content, profiles);
 
-            float top = wide ? 150 : 260;
-            float extra = layout.ExtraHeight(host);
-            float questExtra = wide ? extra : extra / 2;
-            Gift(Panel(host, 48, top, w, 330, Loc.Tr("daily.gift")), w, daily, claimGift);
-            Quests(Panel(host, 48, top + 350, w, 550 + questExtra, Loc.Tr("daily.quests")), w, content, daily);
-            float duelTop = wide ? top : top + 920 + questExtra;
-            float duelHeight = host.rect.height - duelTop - (wide ? 30 : 60);
-            Duel(Panel(host, wide ? 972 : 48, duelTop, w, duelHeight, Loc.Tr("daily.duel")), w, content, profiles, startDuel);
-        }
-
-        static RectTransform Panel(Transform host, float x, float y, float w, float h, string title)
-        {
-            var panel = UiFactory.Art(host, x, y, w, h, MenuSprite.Panel).rectTransform;
-            UiFactory.Label(panel, Pad, 20, w - 2 * Pad, 52, title, 38, Color.white, true);
-            return panel;
-        }
-
-        static void Gift(Transform panel, float w, DailyService daily, UnityAction claim)
-        {
-            const float Gap = 8f;
-            int days = daily.GiftDays;
-            float cell = (w - 2 * Pad + Gap) / Mathf.Max(1, days) - Gap;
-            for (int day = 0; day < days; day++)
+            if (daily.GiftDays > 0)
             {
-                bool today = day == daily.GiftDay;
-                bool claimed = day < daily.GiftDay || today && !daily.GiftReady;
-                var card = UiFactory.Art(panel, Pad + day * (cell + Gap), 84, cell, 120, today ? MenuSprite.Active : MenuSprite.Panel).transform;
-                var gift = daily.Gift(day);
-                UiFactory.Label(card, 4, 10, cell - 8, 34, Loc.Tr("daily.day", day + 1), 22, Theme.Muted, false, TextAnchor.MiddleCenter);
-                string text = claimed ? Loc.Tr("daily.claimed") : gift.Cores > 0 ? Loc.Tr("daily.gift_cores", gift.Credits, gift.Cores) : Loc.Tr("reward.credits", gift.Credits);
-                UiFactory.Label(card, 4, 44, cell - 8, 66, text, claimed || gift.Cores > 0 ? 20 : 26, claimed ? Theme.Muted : Theme.Sand, true, TextAnchor.MiddleCenter);
+                var gift = daily.Gift(daily.GiftDay);
+                string note = gift.Cores > 0 ? DailyText.Reward(gift) : Loc.Tr("daily.day", daily.GiftDay + 1) + "  ·  " + DailyText.Reward(gift);
+                Activity(menu, 482, MenuSprite.Credits, "daily.gift", daily.GiftReady ? note : Loc.Tr("daily.gift_tomorrow"), calendar, daily.GiftReady);
+                if (daily.GiftReady)
+                    UiFactory.TextButton(menu, w - 340, 515, 314, 106, MenuSprite.Confirm, Loc.Tr("daily.take"), 34, Theme.Ink, claimGift);
             }
 
-            if (daily.GiftReady)
-                UiFactory.TextButton(panel, Pad, 216, w - 2 * Pad, 90, MenuSprite.Confirm, Loc.Tr("daily.claim", DailyText.Reward(daily.Gift(daily.GiftDay))), 34, Theme.Ink, claim);
-            else
-                UiFactory.Label(panel, Pad, 216, w - 2 * Pad, 90, Loc.Tr("daily.gift_tomorrow"), 28, Theme.Muted, false, TextAnchor.MiddleCenter);
+            bool canPlay = daily.DuelAttemptsLeft > 0;
+            string attempts = canPlay ? Loc.Tr("daily.duel_attempts", daily.DuelAttemptsLeft, content.Balance.dailyDuelAttempts)
+                : Loc.Tr("daily.duel_over");
+            Activity(menu, 672, MenuSprite.Duel, "daily.duel", attempts, challenge, canPlay);
+            if (canPlay)
+                UiFactory.TextButton(menu, w - 340, 705, 314, 106, MenuSprite.Launch, Loc.Tr("daily.duel_start"), 34, Theme.Ink, startDuel);
         }
 
-        static void Quests(RectTransform panel, float w, GameContent content, DailyService daily)
+        static void Header(RectTransform host, string key, ProfileService profiles, UnityAction back)
         {
-            float inner = w - 2 * Pad;
-            UiFactory.Label(panel, w - Pad - 420, 20, 420, 52, Loc.Tr("daily.refresh"), 24, Theme.Muted, false, TextAnchor.MiddleRight);
-            var quests = daily.State.quests;
-            float spacing = (panel.rect.height - 550) / Mathf.Max(1, quests.Length);
+            float w = host.rect.width;
+            UiFactory.TextButton(host, 40, 40, 230, 82, MenuSprite.Panel, Loc.Tr("common.back"), 30, Color.white, back);
+            UiFactory.FitText(UiFactory.Label(host, 288, 34, w - 576, 94, Loc.Tr(key), 54, Color.white, true, Center), 32);
+            UiFactory.Art(host, w - 116, 46, 70, 70, MenuSprite.Cores);
+            UiFactory.FitText(UiFactory.Label(host, w - 274, 40, 150, 82, AchievementText.Number(profiles.Profile.cores),
+                38, Theme.Sand, true, TextAnchor.MiddleRight), 21);
+        }
+
+        static void Chest(RectTransform hero, DailyService daily)
+        {
+            int done = daily.QuestsDone, count = daily.State.quests.Length;
+            bool open = done == count;
+            MenuSkin.Glow(hero, 480, 242, 960, 580, open ? new Color(1f, .52f, .04f, .65f) : new Color(.06f, .48f, 1f, .64f));
+            var lights = UiFactory.Graphic<ResultLights>("Sparks", hero, 0, 76, 960, 350);
+            lights.material = ShipMaterials.Glow;
+            lights.color = Theme.Sand;
+            var chest = UiFactory.Graphic<RawImage>("Chest", hero, 236, open ? 0 : -40, 488, 488);
+            chest.texture = Resources.Load<Texture2D>("Menu/DailyChests");
+            chest.uvRect = new Rect(open ? .5f : 0f, 0, .5f, 1);
+
+            UiFactory.Label(hero, 68, 476, 620, 104, Loc.Tr("daily.quests"), 72, Theme.Sand, true);
+            UiFactory.Label(hero, 682, 476, 210, 104, Loc.Tr("daily.progress", done, count), 58, Color.white, true, TextAnchor.MiddleRight);
+            float segment = 840f / Mathf.Max(count, 1);
+            for (int i = 0; i < count; i++)
+                UiFactory.Panel(hero, 68 + i * segment, 596, segment - 16, 22, i < done ? Theme.Mint : Theme.Raised);
+
+            UiFactory.FitText(UiFactory.Label(hero, 68, 650, 478, 78, Loc.Tr(open ? "daily.chest_open" : "daily.chest"),
+                38, open ? Theme.Mint : Color.white, true), 26);
+            Currency(hero, 556, 652, MenuSprite.Credits, daily.Chest.Credits);
+            Currency(hero, 756, 652, MenuSprite.Cores, daily.Chest.Cores);
+            UiFactory.Label(hero, 68, 750, 824, 54, Loc.Tr("daily.refresh"), 31, Theme.Muted, false, Center);
+        }
+
+        static void Currency(Transform host, float x, float y, MenuSprite icon, int amount)
+        {
+            UiFactory.Art(host, x, y, 72, 72, icon);
+            UiFactory.Label(host, x + 76, y, 114, 72, $"+{amount}", 42, Theme.Sand, true);
+        }
+
+        static void Quests(RectTransform menu, GameContent content, ProfileService profiles)
+        {
+            var quests = profiles.Daily.State.quests;
+            float w = menu.rect.width;
+            var card = UiFactory.Art(menu, 0, 0, w, 458, MenuSprite.Panel).rectTransform;
+            float step = 438f / Mathf.Max(1, quests.Length);
             for (int i = 0; i < quests.Length; i++)
             {
-                var quest = quests[i];
-                float y = 92 + spacing / 2 + i * (122 + spacing);
-                var color = quest.Done ? Theme.Mint : Color.white;
-                var text = UiFactory.Label(panel, Pad, y, inner - 180, 56, DailyText.Quest(quest), 30, color, true);
-                UiFactory.FitText(text, 20);
-                UiFactory.Label(panel, w - Pad - 170, y, 170, 56, Loc.Tr("reward.credits", content.Balance.questCredits), 30, Theme.Sand, true, TextAnchor.MiddleRight);
-                UiFactory.Bar(panel, Pad, y + 62, inner - 180, 24, (float)quest.progress / quest.target);
-                UiFactory.Label(panel, w - Pad - 170, y + 54, 170, 40, Loc.Tr(quest.Done ? "daily.done" : "daily.progress", quest.progress, quest.target), 26, color, false, TextAnchor.MiddleRight);
+                var q = quests[i];
+                float y = 10 + (i + .5f) * step;
+                if (i > 0) UiFactory.Panel(card, 30, y - step / 2, w - 60, 2, Theme.Raised);
+                QuestIcon(card, y, q, content, profiles);
+                var color = q.Done ? Theme.Mint : Color.white;
+                UiFactory.FitText(UiFactory.Label(card, 146, y - 58, w - 318, 64, DailyText.Quest(q), 34, color, true), 21);
+                UiFactory.Bar(card, 146, y + 26, w - 318, 14, (float)q.progress / q.target);
+                UiFactory.Label(card, w - 172, y - 58, 84, 64, $"+{content.Balance.questCredits}", 31, Theme.Sand, true, TextAnchor.MiddleRight);
+                UiFactory.Art(card, w - 84, y - 56, 58, 58, MenuSprite.Credits);
+                string progress = q.Done ? Loc.Tr("daily.done") : Loc.Tr("daily.progress", q.progress, q.target);
+                UiFactory.Label(card, w - 174, y + 6, 140, 50, progress, 28, color, true, TextAnchor.MiddleRight);
             }
-
-            bool all = daily.QuestsDone == quests.Length;
-            UiFactory.Label(panel, Pad, panel.rect.height - 86, inner, 56, Loc.Tr(all ? "daily.chest_open" : "daily.chest", DailyText.Reward(daily.Chest)), 28, all ? Theme.Mint : Theme.Sand, true, TextAnchor.MiddleCenter);
         }
 
-        static void Duel(RectTransform panel, float w, GameContent content, ProfileService profiles, UnityAction start)
+        static void QuestIcon(RectTransform card, float y, DailyQuest quest, GameContent content, ProfileService profiles)
         {
+            if (quest.kind == DailyQuestKind.WinWithRole)
+            {
+                foreach (var ship in content.Db.Ships)
+                {
+                    if ((int)ship.Role != quest.role || !profiles.IsUnlocked(ship.Id)) continue;
+                    UiFactory.ShipIcon(card, 26, y - 50, 100, 100, content.Looks[ship.Id], profiles.Mastery.Equipped(ship.Id, CosmeticSlot.Paint));
+                    return;
+                }
+            }
+            var icon = quest.kind switch
+            {
+                DailyQuestKind.WinMatches => MenuSprite.Trophy,
+                DailyQuestKind.WinRounds => MenuSprite.Range,
+                DailyQuestKind.ComebackRounds => MenuSprite.Hull,
+                DailyQuestKind.TakeUpgrades => MenuSprite.Upgrade,
+                _ => MenuSprite.Duel
+            };
+            UiFactory.Art(card, 26, y - 50, 100, 100, icon);
+        }
+
+        // Details and the quick action are sibling buttons, so inspecting the fleets never spends an attempt.
+        static void Activity(RectTransform menu, float y, MenuSprite icon, string key, string note, UnityAction details, bool hasAction)
+        {
+            float w = menu.rect.width, end = w - (hasAction ? 354 : 18);
+            UiFactory.Button(menu, 0, y, w, 172, MenuSprite.Panel, details, out var row);
+            UiFactory.Art(row, 26, 32, 108, 108, icon);
+            UiFactory.FitText(UiFactory.Label(row, 152, 24, end - 222, 66, Loc.Tr(key), 40, Color.white, true), 28);
+            UiFactory.FitText(UiFactory.Label(row, 152, 90, end - 210, 56, note, 31, Theme.Muted), 22);
+            UiFactory.Label(row, end - 68, 0, 64, 162, "›", 66, Theme.Ice, false, Center);
+        }
+
+        public static void Calendar(RectTransform host, ScreenLayout layout, ProfileService profiles, UnityAction claim, UnityAction back)
+        {
+            Header(host, "daily.gift", profiles, back);
             var daily = profiles.Daily;
-            float inner = w - 2 * Pad;
-            var b = content.Balance;
-            UiFactory.Label(panel, Pad, 76, inner, 100, Loc.Tr("daily.duel_desc", b.dailyDuelLifeCredits), 26, Theme.Muted, false, TextAnchor.UpperLeft);
+            if (daily.GiftDays == 0) return;
+            bool wide = layout == ScreenLayout.Landscape;
+            int columns = wide ? daily.GiftDays : 4;
+            int rows = (daily.GiftDays + columns - 1) / columns;
+            float w = host.rect.width - 96, step = (w + 16) / columns;
+            float cardH = wide ? 300 : 320;
+            float top = (host.rect.height - (rows * (cardH + 16) + (wide ? 450 : 616))) / 2 + 70;
+            UiFactory.Label(host, 48, top, w, 94, Loc.Tr("daily.calendar_day", daily.GiftDay + 1, daily.GiftDays), 66, Theme.Sand, true, Center);
+            UiFactory.Label(host, 48, top + 110, w, 62, Loc.Tr("daily.calendar_hint"), 32, Theme.Muted, false, Center);
 
+            float grid = top + (wide ? 214 : 278);
+            for (int day = 0; day < daily.GiftDays; day++)
+            {
+                bool today = day == daily.GiftDay;
+                bool paid = day < daily.GiftDay || today && !daily.GiftReady;
+                int col = day % columns;
+                float width = step * (day == daily.GiftDays - 1 ? columns - col : 1) - 16;
+                var card = UiFactory.Art(host, 48 + col * step, grid + day / columns * (cardH + 16), width, cardH,
+                    today ? MenuSprite.Active : MenuSprite.Panel).rectTransform;
+                var gift = daily.Gift(day);
+                UiFactory.Label(card, 4, 20, width - 8, 52, Loc.Tr("daily.day", day + 1), 34, today ? Theme.Mint : Color.white, true, Center);
+                if (gift.Cores > 0)
+                {
+                    Currency(card, width / 2 - 88, 88, MenuSprite.Credits, gift.Credits);
+                    Currency(card, width / 2 - 88, 166, MenuSprite.Cores, gift.Cores);
+                }
+                else
+                {
+                    UiFactory.Art(card, width / 2 - 60, 74, 120, 120, MenuSprite.Credits);
+                    UiFactory.Label(card, 0, 190, width, 54, $"+{gift.Credits}", 40, Theme.Sand, true, Center);
+                }
+                if (paid || today)
+                    UiFactory.Label(card, 4, cardH - 58, width - 8, 50, Loc.Tr(paid ? "daily.claimed" : "daily.title"),
+                        28, paid ? Theme.Muted : Theme.Mint, true, Center);
+            }
+            float action = grid + rows * (cardH + 16) + (wide ? 54 : 86);
+            if (daily.GiftReady)
+                UiFactory.TextButton(host, host.rect.width / 2 - 400, action, 800, 132, MenuSprite.Confirm,
+                    Loc.Tr("daily.claim", DailyText.Reward(daily.Gift(daily.GiftDay))), 40, Theme.Ink, claim);
+            else UiFactory.Label(host, 48, action, w, 132, Loc.Tr("daily.gift_tomorrow"), 40, Theme.Mint, true, Center);
+        }
+
+        public static void Challenge(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles,
+            UnityAction start, UnityAction back)
+        {
+            Header(host, "daily.duel", profiles, back);
+            var daily = profiles.Daily;
             var duel = daily.Duel;
-            // Stack the fleets when both rows fit between the description and the action.
-            bool stacked = panel.rect.height >= 900;
-            float status = panel.rect.height - (stacked ? 236 : 260);
-            float y = 184;
-            if (stacked)
-            {
-                float spacing = (status - y - 480) / 2;
-                y += spacing / 2;
-                Fleet(panel, Pad, y, inner, 150, "hangar.your_fleet", Theme.Mint, duel.Player, content, profiles);
-                Fleet(panel, Pad, y + 240 + spacing, inner, 150, "battle.enemy", Theme.Enemy, duel.Rival, content);
-            }
-            else
-            {
-                float half = (inner - 40) / 2;
-                y += (status - y - 236) / 2;
-                Fleet(panel, Pad, y, half, half / 4, "hangar.your_fleet", Theme.Mint, duel.Player, content, profiles);
-                Fleet(panel, Pad + half + 40, y, half, half / 4, "battle.enemy", Theme.Enemy, duel.Rival, content);
-            }
+            var b = content.Balance;
+            bool wide = layout == ScreenLayout.Landscape;
+            float w = wide ? 898 : 984;
+            float top = (wide ? 154 : 230) + layout.ExtraHeight(host) / 2;
+            UiFactory.Label(host, 62, top, host.rect.width - 124, 138, Loc.Tr("daily.duel_desc", b.dailyDuelLifeCredits),
+                34, Theme.Muted, false, Center);
+            float y = top + (wide ? 168 : 216);
+            Fleet(host, 48, y, w, "hangar.your_fleet", Theme.Mint, duel.Player, content, profiles);
+            Fleet(host, wide ? 974 : 48, wide ? y : y + 394, w, "battle.enemy", Theme.Enemy, duel.Rival, content);
 
+            float status = y + (wide ? 390 : 822);
             int best = daily.State.duelBest;
             string result = best > 0 ? Loc.Tr("daily.duel_best", best, b.startingLives) : Loc.Tr("daily.duel_not_won");
-            UiFactory.Label(panel, Pad, status, inner, 44, result, 30, best > 0 ? Theme.Mint : Color.white, true, TextAnchor.MiddleCenter);
-            UiFactory.Label(panel, Pad, status + 46, inner, 40, Loc.Tr("daily.duel_attempts", daily.DuelAttemptsLeft, b.dailyDuelAttempts), 26, Theme.Muted, false, TextAnchor.MiddleCenter);
-
+            float center = host.rect.width / 2;
+            UiFactory.Label(host, center - 482, status, 964, 64, result, 38, best > 0 ? Theme.Mint : Color.white, true, Center);
+            UiFactory.Label(host, center - 482, status + 68, 964, 54, Loc.Tr("daily.duel_attempts", daily.DuelAttemptsLeft, b.dailyDuelAttempts), 34, Theme.Muted, false, Center);
             if (daily.DuelAttemptsLeft > 0)
-                UiFactory.TextButton(panel, Pad, status + 100, inner, 120, MenuSprite.Launch, Loc.Tr("daily.duel_start"), 42, Theme.Ink, start);
-            else
-                UiFactory.Label(panel, Pad, status + 100, inner, 120, Loc.Tr("daily.duel_over"), 30, Theme.Sand, true, TextAnchor.MiddleCenter);
+                UiFactory.TextButton(host, center - 400, status + 160, 800, 136, MenuSprite.Launch, Loc.Tr("daily.duel_start"), 44, Theme.Ink, start);
+            else UiFactory.Label(host, center - 482, status + 160, 964, 136, Loc.Tr("daily.duel_over"), 42, Theme.Sand, true, Center);
         }
 
-        static void Fleet(Transform panel, float x, float y, float w, float size, string titleKey, Color color, Loadout fleet, GameContent content, ProfileService owner = null)
+        static void Fleet(Transform host, float x, float y, float w, string titleKey, Color color, Loadout fleet, GameContent content, ProfileService owner = null)
         {
-            UiFactory.Label(panel, x, y, w, 36, Loc.Tr(titleKey), 26, color, true, TextAnchor.MiddleCenter);
-            float step = w / fleet.ShipIds.Length;
+            var panel = UiFactory.Art(host, x, y, w, 354, MenuSprite.Panel).rectTransform;
+            UiFactory.Label(panel, 0, 24, w, 54, Loc.Tr(titleKey), 36, color, true, Center);
+            float step = (w - 40) / fleet.ShipIds.Length;
+            const float size = 172;
             for (int i = 0; i < fleet.ShipIds.Length; i++)
             {
                 var def = content.Db.GetById(fleet.ShipIds[i]);
-                UiFactory.ShipIcon(panel, x + step * i + (step - size) / 2, y + 42, size, size, content.Looks[def.Id], owner?.Mastery.Equipped(def.Id, CosmeticSlot.Paint));
-                var name = UiFactory.Label(panel, x + step * i + 2, y + 44 + size, step - 4, 30, ShipText.ShipName(def), 22, Theme.Muted, false, TextAnchor.MiddleCenter);
-                UiFactory.FitText(name, 14);
+                float left = 20 + i * step;
+                UiFactory.ShipIcon(panel, left + (step - size) / 2, 88, size, size, content.Looks[def.Id], owner?.Mastery.Equipped(def.Id, CosmeticSlot.Paint));
+                UiFactory.FitText(UiFactory.Label(panel, left + 6, 274, step - 12, 48, ShipText.ShipName(def), 30, Color.white, true, Center), 18);
             }
         }
     }
