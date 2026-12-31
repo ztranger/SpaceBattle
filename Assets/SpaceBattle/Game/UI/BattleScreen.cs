@@ -17,6 +17,7 @@ namespace SpaceBattle.Game.UI
         BattleView view;
         FleetLives lives;
         Text timer;
+        Battlefield.OrderText order;
         Action onDone;
 
         /// <param name="arrival">The last drafted ships may still be on their way: the battle waits for them.</param>
@@ -34,6 +35,11 @@ namespace SpaceBattle.Game.UI
             // The lost heart grows out of the header over the battlefield.
             lives.transform.SetAsLastSibling();
             var screen = view.gameObject.AddComponent<BattleScreen>();
+            if (!arrival.Done)
+            {
+                screen.order = new Battlefield.OrderText(host, field, wide, content, session.Config.PerLevelPercent);
+                screen.order.Show(arrival);
+            }
             screen.session = session;
             screen.runner = runner;
             screen.arrival = arrival;
@@ -67,13 +73,14 @@ namespace SpaceBattle.Game.UI
 
         void Update()
         {
+            if (runner.Paused) return;
             if (!arrival.Done)
             {
                 arrival.Advance(Time.deltaTime);
                 view.Advance(Time.deltaTime, 1f);
+                order.Show(arrival);
                 return;
             }
-            if (runner.Paused) return;
 
             var step = runner.Advance(Time.deltaTime);
             view.Advance(Time.deltaTime, runner.Alpha);

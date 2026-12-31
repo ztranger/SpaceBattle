@@ -1,0 +1,84 @@
+#loading {
+  --unit: min(1vw, .57vh);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: white;
+  background: linear-gradient(transparent 62%, #000722d9), #020a20 url(Orbit.webp) center / cover;
+  transition: opacity .24s .08s;
+  user-select: none;
+}
+#loading.ready { opacity: 0; pointer-events: none; }
+.wordmark, .fleet, .status {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.wordmark { width: calc(86 * var(--unit)); margin-top: calc(-59 * var(--unit)); }
+.fleet { width: calc(92 * var(--unit)); aspect-ratio: 1; }
+.projector, .card, .beam { position: absolute; }
+.projector { width: 58%; left: 21%; top: 78%; }
+.beam {
+  inset: 38% 9% 15%;
+  background: radial-gradient(ellipse at bottom, #e0ffff 0%, #05dfffaa 13%, #008cff55 45%, transparent 72%),
+    repeating-conic-gradient(from -40deg at 50% 123%, #66efff33, transparent 4deg 12deg);
+  clip-path: polygon(0 0, 100% 0, 65% 98%, 50% 100%, 35% 98%);
+  mask: linear-gradient(transparent, black 80%);
+  animation: pulse 1.65s ease-in-out infinite alternate;
+}
+.card {
+  width: 35%;
+  top: 22%;
+  animation: deal .52s cubic-bezier(.2,.8,.25,1.15) var(--delay) both;
+  transform-origin: 50% 85%;
+}
+.card img {
+  display: block;
+  width: 100%;
+  animation: hoverCard 2.4s ease-in-out var(--delay) infinite alternate;
+  filter: drop-shadow(0 4px 6px #00092788);
+}
+.swift { left: 6%; --tilt: -13deg; --delay: .04s; --from: 75%; }
+.bastion { right: 6%; --tilt: 13deg; --delay: .17s; --from: -75%; }
+.spark { left: 28%; top: 10%; width: 44%; --tilt: 3deg; --delay: .32s; --from: 0%; }
+.spark img { animation-duration: 1.8s; }
+.status {
+  width: calc(72 * var(--unit));
+  margin-top: calc(68 * var(--unit));
+  text-align: center;
+  font: bold max(14px, calc(5 * var(--unit))) Arial, sans-serif;
+  text-shadow: 0 2px 5px #00051b;
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  height: calc(4.4 * var(--unit));
+  transform: skewX(-26deg);
+  margin-bottom: calc(3 * var(--unit));
+  background: linear-gradient(#5091ce, #123f7b 16%, #102b57 85%, #4175a8);
+  mask: repeating-linear-gradient(90deg, black 0 7.65%, transparent 7.65% 8.33333%);
+}
+#progress {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(#fffbd2, #ffed62 15%, #ffc20c 65%, #ff8a00 95%);
+  transition: width .1s linear;
+}
+@keyframes deal {
+  from { opacity: 0; transform: translate(var(--from), calc(46 * var(--unit))) scale(.12); }
+  to { opacity: 1; transform: rotate(var(--tilt)); }
+}
+@keyframes hoverCard { from { transform: translateY(0); } to { transform: translateY(-4%); } }
+@keyframes pulse { from { opacity: .62; } to { opacity: 1; } }
+@media (min-aspect-ratio: 11/10) {
+  #loading { --unit: min(.48vw, .92vh); }
+  .fleet { left: 74%; width: calc(96 * var(--unit)); }
+  .wordmark, .status { left: 26%; }
+  .wordmark { width: calc(86 * var(--unit)); margin-top: calc(-12 * var(--unit)); }
+  .status { margin-top: calc(14 * var(--unit)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; transform: rotate(var(--tilt)); }
+  .card img, .beam { animation: none; }
+  #loading, #progress { transition: none; }
+}

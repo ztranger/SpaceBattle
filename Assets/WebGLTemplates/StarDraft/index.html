@@ -11,24 +11,52 @@
       html, body { margin: 0; height: 100%; background: #09111f; overflow: hidden; overscroll-behavior: none; }
       /* The canvas always fills the window; the game picks the layout by its shape. */
       #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
-      #loading { position: fixed; left: 50%; top: 50%; width: min(60vw, 320px); height: 8px; transform: translate(-50%, -50%); background: #233a4e; }
-      #loading img { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); width: min(112px, 30vmin); border-radius: 22%; }
-      #progress { width: 0; height: 100%; background: #72eacb; }
       #message { position: fixed; left: 0; right: 0; top: 0; padding: 12px; font: 16px sans-serif; color: #09111f; background: #ffcb85; }
       [hidden] { display: none; }
     </style>
+    <link rel="stylesheet" href="fleet.css">
   </head>
   <body>
     <canvas id="game" tabindex="-1"></canvas>
     <div id="loading">
-      <img src="apple-touch-icon.png" alt="Star Draft">
-      <div id="progress"></div>
+      <img class="wordmark" src="Wordmark.webp" alt="Star Draft">
+      <div class="fleet" aria-hidden="true">
+        <img class="projector" src="Projector.webp" alt="">
+        <div class="beam"></div>
+        <div class="card swift"><img src="Swift.webp" alt=""></div>
+        <div class="card bastion"><img src="Bastion.webp" alt=""></div>
+        <div class="card spark"><img src="Spark.webp" alt=""></div>
+      </div>
+      <div class="status">
+        <div class="track"><div id="progress"></div></div>
+        <span id="caption"></span> <span id="percent">0%</span>
+      </div>
     </div>
     <div id="message" hidden></div>
     <script>
       const canvas = document.getElementById("game");
       const loading = document.getElementById("loading");
       const message = document.getElementById("message");
+      const bar = document.getElementById("progress");
+      const percent = document.getElementById("percent");
+      const ru = /^ru\b/i.test(navigator.language);
+      document.documentElement.lang = ru ? "ru" : "en";
+      document.getElementById("caption").textContent = ru ? "Сбор флота" : "Assembling fleet";
+      let loaded = 0;
+      function updateProgress(value) {
+        loaded = Math.max(loaded, Math.min(100, Math.floor(value * 100)));
+        bar.style.width = loaded + "%";
+        percent.textContent = loaded + "%";
+      }
+
+      function ready() {
+        updateProgress(1);
+        // Let the player draw its first frame before revealing the canvas.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          loading.classList.add("ready");
+          setTimeout(() => loading.remove(), 350);
+        }));
+      }
 
       function show(text, type) {
         if (type !== "error") { console.warn(text); return; }
@@ -63,9 +91,8 @@
       script.src = build + "{{{ LOADER_FILENAME }}}";
       script.onerror = () => show("Could not load the game. Please reload the page.", "error");
       script.onload = () => {
-        createUnityInstance(canvas, config, progress => {
-          document.getElementById("progress").style.width = 100 * progress + "%";
-        }).then(() => { loading.hidden = true; }).catch(error => show(String(error), "error"));
+        createUnityInstance(canvas, config, updateProgress)
+          .then(ready).catch(error => show(String(error), "error"));
       };
       document.body.appendChild(script);
     </script>

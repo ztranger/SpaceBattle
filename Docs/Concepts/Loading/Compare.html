@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Star Draft · Экраны загрузки</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050d20;color:#fff;font:16px system-ui,sans-serif}
+main{width:min(96%,144vh);margin:4vh auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2vw}
+a{color:inherit;text-decoration:none;font-weight:650}
+span{color:#62eedc;margin-right:.65em}
+img{display:block;width:100%;margin-top:14px;border:1px solid #264060;border-radius:10px}
+a:hover img,a:focus-visible img{border-color:#62eedc}
+@media(max-width:680px){main{grid-template-columns:1fr;width:min(92%,420px);gap:36px}}
+</style>
+<main>
+  <a href="01-Fleet.png"><span>01</span>Вылет флота<img src="01-Fleet.png" alt="Эскиз «Вылет флота»"></a>
+  <a href="02-Core.png"><span>02</span>Зарядка ядра<img src="02-Core.png" alt="Эскиз «Зарядка ядра»"></a>
+  <a href="03-Draft.png"><span>03</span>Сбор флота<img src="03-Draft.png" alt="Эскиз «Сбор флота»"></a>
+</main>
+</html>

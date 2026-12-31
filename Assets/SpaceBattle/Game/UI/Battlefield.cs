@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using SpaceBattle.Core.Combat;
 using SpaceBattle.Game.View;
 using SpaceBattle.Meta;
 
@@ -18,6 +19,46 @@ namespace SpaceBattle.Game.UI
 
         /// <summary>How much of the field's bottom the fleets leave to the offer cards. In landscape only the last row could get under them.</summary>
         public static float HandRoom(bool wide) => wide ? 96f : 278f;
+
+        /// <summary>The last order plays on the battle screen while the fleets get into position.</summary>
+        public sealed class OrderText
+        {
+            readonly Text title, note;
+            readonly GameContent content;
+            readonly int percent;
+            ShipInstance shown;
+
+            public OrderText(RectTransform host, Rect field, bool wide, GameContent content, int percent)
+            {
+                this.content = content;
+                this.percent = percent;
+                float width = wide ? 420 : 900;
+                float x = field.center.x - width / 2;
+                title = UiFactory.Label(host, x, field.center.y - 62, width, 60, "", 46, Color.white, true, TextAnchor.MiddleCenter);
+                note = UiFactory.Label(host, x, field.center.y + 4, width, 68, "", 26, Theme.Muted, false, TextAnchor.UpperCenter);
+            }
+
+            public void Show(FleetArrival arrival, string pickTitle = "", string pickNote = "")
+            {
+                var upgrade = arrival.Upgrading;
+                if (upgrade != null)
+                {
+                    if (upgrade == shown) return;
+                    string name = ShipText.ShipName(content.Db.GetById(upgrade.ArchetypeId));
+                    title.text = $"{name}  +{percent}%";
+                    title.color = upgrade.Ally ? Theme.Mint : Theme.Enemy;
+                    note.text = Loc.Tr(upgrade.Ally ? "draft.your_upgrade" : "draft.rival_upgrade");
+                }
+                else
+                {
+                    bool rivalTurn = arrival.Drafting && arrival.PlayerTurn < 0f;
+                    title.text = rivalTurn ? Loc.Tr("draft.rival_turn") : pickTitle;
+                    title.color = rivalTurn ? Theme.Enemy : Color.white;
+                    note.text = rivalTurn ? "" : pickNote;
+                }
+                shown = upgrade;
+            }
+        }
 
         /// <summary>The corner that the texts and the offer cards leave free, away from the gear.</summary>
         public static Rect SurrenderArea(Rect field, bool wide)

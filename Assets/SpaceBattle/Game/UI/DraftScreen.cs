@@ -18,7 +18,8 @@ namespace SpaceBattle.Game.UI
         FleetArrival arrival;
         BattleView view;
         CanvasGroup cards;
-        Text rivalFleet, ownFleet, title, note;
+        Text rivalFleet, ownFleet;
+        Battlefield.OrderText order;
         string pickTitle, pickNote, rivalName;
         int rivalBonus;
         int shown = -1; // ships counted in the texts
@@ -40,11 +41,8 @@ namespace SpaceBattle.Game.UI
             var rivalFleet = UiFactory.Label(host, wide ? field.xMax - 20 - textW : 56, field.y + 14, wide ? textW : beforeButton - 56, 68, "", 26, Theme.Sand, true, wide ? TextAnchor.UpperRight : TextAnchor.UpperLeft);
             var ownFleet = UiFactory.Label(host, 56, wide ? field.y + 14 : field.yMax - 82, textW, 68, "", 26, Theme.Mint, true, wide ? TextAnchor.UpperLeft : TextAnchor.LowerLeft);
 
-            float middleW = wide ? 420 : 900;
-            var title = UiFactory.Label(host, field.center.x - middleW / 2, field.center.y - 62, middleW, 60, "", 46, Color.white, true, TextAnchor.MiddleCenter);
-            var note = UiFactory.Label(host, field.center.x - middleW / 2, field.center.y + 4, middleW, 68, "", 26, Theme.Muted, false, TextAnchor.UpperCenter);
-
             var screen = view.gameObject.AddComponent<DraftScreen>();
+            screen.order = new Battlefield.OrderText(host, field, wide, content, session.Config.PerLevelPercent);
             var hand = UiFactory.Stretch("Offers", host);
             const float Gap = 16f;
             int count = m.Offers.Length;
@@ -94,7 +92,7 @@ namespace SpaceBattle.Game.UI
             screen.view = view;
             screen.pick = pick;
             screen.cards = hand.gameObject.AddComponent<CanvasGroup>();
-            (screen.rivalFleet, screen.ownFleet, screen.title, screen.note) = (rivalFleet, ownFleet, title, note);
+            (screen.rivalFleet, screen.ownFleet) = (rivalFleet, ownFleet);
             screen.pickTitle = Loc.Tr("draft.pick_n", m.Picks - m.PicksLeft + 1, m.Picks);
             screen.pickNote = Loc.Tr(m.Picks > session.Config.PicksPerRound ? "draft.comeback" : "draft.one_order");
             screen.rivalName = session.RivalName;
@@ -121,9 +119,7 @@ namespace SpaceBattle.Game.UI
             // A new hand fades in, or two similar ones would look like nothing has happened.
             cards.alpha = Mathf.Clamp01(arrival.PlayerTurn / CardFadeSeconds);
             cards.blocksRaycasts = myTurn;
-            title.text = myTurn ? pickTitle : Loc.Tr("draft.rival_turn");
-            title.color = myTurn ? Color.white : Theme.Enemy;
-            note.text = myTurn ? pickNote : "";
+            order.Show(arrival, pickTitle, pickNote);
 
             int count = 0;
             for (int i = 0; i < arrival.Battle.Ships.Count; i++)

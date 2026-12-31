@@ -11,11 +11,12 @@ namespace SpaceBattle.Game.View
     /// </summary>
     public sealed class FleetArrival
     {
-        const float FlightSeconds = 0.85f, MoveSeconds = 0.45f, GlowSeconds = 0.5f;
+        const float FlightSeconds = 0.85f, MoveSeconds = 0.45f;
         const float Interval = 0.08f, MaxDelay = 0.5f; // between ships that take off together
         const float RivalThinks = 0.35f; // before its ships take off
         const float PlayerShown = 0.45f; // and this much more if the player's ships are on their way
         const float RivalShown = 0.8f;   // from the rival's takeoff to the player's turn
+        const float GlowSeconds = RivalShown; // one full turn for each upgrade
 
         struct Ship
         {
@@ -127,5 +128,16 @@ namespace SpaceBattle.Game.View
 
         /// <summary>The light of a fresh upgrade, 1..0.</summary>
         public float Glow(int i) => ships[i].Glow > GlowSeconds ? 0f : ships[i].Glow / GlowSeconds;
+
+        /// <summary>One ship representing the upgrade currently visible on the field.</summary>
+        public ShipInstance Upgrading
+        {
+            get
+            {
+                for (int i = 0; i < ships.Length; i++)
+                    if (Glow(i) > 0f) return Battle.Ships[i];
+                return null;
+            }
+        }
     }
 }

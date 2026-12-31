@@ -11,6 +11,7 @@ namespace SpaceBattle.Meta
             { "common.ok", "ПОНЯТНО" },
             { "common.to_hangar", "В АНГАР" },
 
+            { "loading.fleet", "Сбор флота" },
             { "hangar.title", "Ангар" },
             { "hangar.league", "Лига «{0}»" },
             { "hangar.commander", "КОМАНДОР" },
@@ -71,6 +72,8 @@ namespace SpaceBattle.Meta
             { "draft.your_fleet", "Ваш флот:  {0}" },
             { "draft.pick_n", "Выбор {0} из {1}" },
             { "draft.rival_turn", "Ход противника" },
+            { "draft.your_upgrade", "Ваше усиление · корпус и урон" },
+            { "draft.rival_upgrade", "Усиление врага · корпус и урон" },
             { "draft.comeback", "Вы проиграли раунд: ходите первым, +1 выбор" },
             { "draft.one_order", "Один приказ вступит в силу сразу" },
             { "offer.upgrade", "Улучшение · корпус и урон +{0}%" },
@@ -380,6 +383,7 @@ namespace SpaceBattle.Meta
             { "common.ok", "GOT IT" },
             { "common.to_hangar", "TO HANGAR" },
 
+            { "loading.fleet", "Assembling fleet" },
             { "hangar.title", "Hangar" },
             { "hangar.league", "{0} League" },
             { "hangar.commander", "COMMANDER" },
@@ -440,6 +444,8 @@ namespace SpaceBattle.Meta
             { "draft.your_fleet", "Your fleet:  {0}" },
             { "draft.pick_n", "Pick {0} of {1}" },
             { "draft.rival_turn", "Enemy's turn" },
+            { "draft.your_upgrade", "Your upgrade · hull and damage" },
+            { "draft.rival_upgrade", "Enemy upgrade · hull and damage" },
             { "draft.comeback", "You lost the round: you go first, +1 pick" },
             { "draft.one_order", "One order takes effect at once" },
             { "offer.upgrade", "Upgrade · hull and damage +{0}%" },

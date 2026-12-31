@@ -1,4 +1,6 @@
+using System.Collections;
 using UnityEngine;
+using SpaceBattle.Data;
 using SpaceBattle.Game.Services;
 using SpaceBattle.Game.UI;
 using SpaceBattle.Meta;
@@ -23,25 +25,55 @@ namespace SpaceBattle.Game
 
         Reminders reminders; // null where the device cannot remind
 
-        void Start()
+        IEnumerator Start()
         {
             var ui = UiRoot.Create(transform);
             Sfx.Init(gameObject);
 
-            var content = GameContent.Load();
+            FleetLoading loading = null;
+            GameContent content;
+            if (Application.platform == RuntimePlatform.WebGLPlayer)
+            {
+                // The browser is still showing its own loader over the canvas.
+                content = GameContent.Load();
+            }
+            else
+            {
+                Loc.SetLanguage(Application.systemLanguage == SystemLanguage.Russian ? "ru" : "en");
+                loading = FleetLoading.Create(ui);
+                var ships = Resources.LoadAsync<ShipDatabase>("ShipDatabase");
+                while (!ships.isDone)
+                {
+                    loading.Target = .6f * ships.progress;
+                    yield return null;
+                }
+                loading.Target = .6f;
+                yield return null;
+                content = GameContent.Load(ships.asset as ShipDatabase);
+            }
             if (content == null)
             {
+                if (loading != null) Destroy(loading.gameObject);
                 ErrorScreen.Build(ui.Host);
                 ui.BackPressed += AppExit.Minimize;
-                return;
+                yield break;
             }
 
             var profiles = new ProfileService(new PlayerPrefsSaveStore(), content.Db, content.Balance);
             Options.Apply(profiles);
+            if (loading != null)
+            {
+                loading.Target = .8f;
+                yield return null;
+            }
             var device = Notifications();
             if (device != null) reminders = new Reminders(profiles, device);
             new ScreenRouter(ui, content, profiles, new LogAnalyticsService(), reminders, AppExit.Minimize).ShowHangar();
             reminders?.Update();
+            if (loading == null) yield break;
+            loading.Target = 1;
+            while (!loading.Finished) yield return null;
+            Destroy(loading.gameObject);
         }
 
         /// <summary>Phones may never say that the app is closing, so the plan is made each time it hides and again when it returns.</summary>

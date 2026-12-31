@@ -39,6 +39,39 @@ namespace SpaceBattle.Game.View
             return c;
         }
 
+        public static void UpgradePulse(MeshPainter p, Vector2 center, float size, Color tint, float glow)
+        {
+            float radius = size * (.58f + .56f * (1f - glow * glow));
+            p.Light(center, Vector2.right, radius, radius, Fade(tint, glow * 1.6f), ring: true);
+            p.Glow(center, size * .95f, Fade(tint, .65f * glow * glow));
+        }
+
+        // Screen-up for both fleets. Draw on the alpha layer so the dark edge stays
+        // legible even over a white hull or a bright engine trail.
+        public static void UpgradeArrows(MeshPainter p, Vector2 center, float size, Color tint, float glow)
+        {
+            float width = Mathf.Clamp(size * .25f, 14f, 23f);
+            float rise = 1f - glow * glow;
+            var peak = center + Vector2.up * (width * .65f + size * .48f * rise);
+            var left = new Vector2(-width, -width * .55f);
+            var right = new Vector2(width, left.y);
+            var depth = Vector2.down * (width * .38f);
+            float opacity = Mathf.Clamp01(glow * 4f);
+            var edge = Fade(new Color32(5, 14, 30, 255), opacity);
+            var color = Fade(tint, opacity);
+            var core = Fade(Color.white, opacity);
+            for (int i = 0; i < 2; i++)
+            {
+                var top = peak + Vector2.up * 2f;
+                var bottom = peak + depth + Vector2.down * 2f;
+                p.Quad(top + left, top, bottom, bottom + left, edge, edge, edge, edge);
+                p.Quad(top, top + right, bottom + right, bottom, edge, edge, edge, edge);
+                p.Quad(peak + left, peak, peak + depth, peak + depth + left, color, core, color, color);
+                p.Quad(peak, peak + right, peak + depth + right, peak + depth, core, color, color, color);
+                peak += Vector2.down * (width * .75f);
+            }
+        }
+
         public static void Tracer(MeshPainter p, in Shot shot)
         {
             Vector2 delta = shot.Hit - shot.Nose;

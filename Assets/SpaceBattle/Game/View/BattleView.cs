@@ -26,7 +26,7 @@ namespace SpaceBattle.Game.View
         struct Track
         {
             public Vector2 From, To;
-            public float Heading, Bank, NextLeak;
+            public float Heading, Bank, NextLeak, UpgradeGlow;
             public int Flash;
             public bool ShieldUp;
             public ShieldEffects Shield;
@@ -247,7 +247,8 @@ namespace SpaceBattle.Game.View
                     track.NextLeak = clock + .065f + .06f * ship.Health / ship.MaxHealth;
                 }
                 // Effect channels, not a tint: see ShipSprite.shader.
-                float flash = Mathf.Max((float)tracks[i].Flash / FlashTicks, arrival != null ? arrival.Glow(i) : 0f);
+                track.UpgradeGlow = arrival?.Glow(i) ?? 0f;
+                float flash = Mathf.Max((float)track.Flash / FlashTicks, track.UpgradeGlow * track.UpgradeGlow);
                 sprites[i].color = new Color(ship.Ally ? 0f : 1f, flash * FlashStrength, 0f, 1f);
             }
             SetVerticesDirty();
@@ -364,7 +365,11 @@ namespace SpaceBattle.Game.View
             for (int i = 0; i < tracks.Length; i++)
             {
                 var ship = battle.Ships[i];
-                tracks[i].Shield.Shatter(paint, ShipAt(i), ShipSize(ship) * ShieldEffects.Radius, ship.Ally, i);
+                var center = ShipAt(i);
+                float size = ShipSize(ship);
+                tracks[i].Shield.Shatter(paint, center, size * ShieldEffects.Radius, ship.Ally, i);
+                float glow = tracks[i].UpgradeGlow;
+                if (glow > 0f) UpgradePulse(paint, center, size, ship.Ally ? Theme.Mint : Theme.Enemy, glow);
             }
             foreach (var shot in shots) Flashes(paint, shot);
             foreach (var blast in blasts) Explosion(paint, blast);
@@ -380,9 +385,16 @@ namespace SpaceBattle.Game.View
                 var s = battle.Ships[i];
                 if (!s.Alive) continue;
                 float size = ShipSize(s), half = size * 0.3f;
-                var left = ShipAt(i) + new Vector2(-half, size * ShieldEffects.Radius + 6f);
-                paint.Line(left, left + new Vector2(2f * half, 0f), 5f, new Color32(8, 14, 26, 200));
-                paint.Line(left, left + new Vector2(2f * half * s.Health / s.MaxHealth, 0f), 5f, s.Ally ? Theme.Mint : Theme.Enemy);
+                var center = ShipAt(i);
+                var tint = s.Ally ? Theme.Mint : Theme.Enemy;
+                if (s.Health < s.MaxHealth) // untouched ships need no bar
+                {
+                    var left = center + new Vector2(-half, size * ShieldEffects.Radius + 6f);
+                    paint.Line(left, left + new Vector2(2f * half, 0f), 5f, new Color32(8, 14, 26, 200));
+                    paint.Line(left, left + new Vector2(2f * half * s.Health / s.MaxHealth, 0f), 5f, tint);
+                }
+                float glow = tracks[i].UpgradeGlow;
+                if (glow > 0f) UpgradeArrows(paint, center, size, tint, glow);
             }
         }
     }

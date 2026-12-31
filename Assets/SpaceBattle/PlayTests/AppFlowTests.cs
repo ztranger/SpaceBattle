@@ -236,7 +236,9 @@ namespace SpaceBattle.PlayTests
                     var battle = root.GetComponentInChildren<BattleView>().Battle;
                     Assert.AreEqual(0, battle.Ticks, "The battle must wait for the tip");
                     yield return DismissTip("tut.battle.title");
-                    yield return null;
+                    // The last pick must still be visible after closing the tip.
+                    Assert.AreEqual(0, battle.Ticks);
+                    for (int frame = 0; frame < 25 && battle.Ticks == 0; frame++) yield return null;
                     Assert.Greater(battle.Ticks, 0);
                 }
 

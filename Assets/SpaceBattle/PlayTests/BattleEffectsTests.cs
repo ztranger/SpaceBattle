@@ -11,6 +11,8 @@ namespace SpaceBattle.PlayTests
 {
     public class BattleEffectsTests
     {
+        const int BarVertices = 12; // two lines of two triangles
+
         GameObject root;
         BattleSimulator battle;
         BattleView view;
@@ -42,6 +44,47 @@ namespace SpaceBattle.PlayTests
         {
             view.Advance(seconds, 1f);
             Canvas.ForceUpdateCanvases();
+        }
+
+        [Test]
+        public void BothUpgradesPlayInOrderAndClearBeforeCombat([Values] bool wide)
+        {
+            var content = GameContent.Load();
+            var fleet = new Fleet(new Loadout(new[] { 1 }, new int[0]), content.Catalog, 12);
+            fleet.AddUnits(1, 1);
+            BattleSimulator Lineup() => new BattleSimulator(fleet, fleet, content.Catalog, 20, 22, 15, 0, 0, 0);
+            var arrival = new FleetArrival(Lineup()) { Drafting = false };
+            fleet.Upgrade(1);
+            battle = Lineup();
+            arrival.Deploy(battle);
+            view = UiFactory.Graphic<BattleView>("Upgrade", root.transform, 0, 0, wide ? 1848 : 1008, wide ? 960 : 1480);
+            view.Show(battle, content.Looks, wide, fleetArrival: arrival);
+            var bursts = view.transform.Find("Bursts").GetComponent<CanvasRenderer>();
+            var bars = view.transform.Find("Health").GetComponent<CanvasRenderer>();
+            var sprites = view.GetComponentsInChildren<UnityEngine.UI.Image>();
+
+            void CheckPulse(int index)
+            {
+                Assert.AreSame(battle.Ships[index], arrival.Upgrading);
+                Assert.Greater(Vertices(bursts), 0);
+                Assert.Less(Vector3.Distance(bursts.GetMesh().bounds.center, sprites[index].transform.localPosition), .1f);
+            }
+
+            arrival.Advance(.3f);
+            Frame(.3f);
+            CheckPulse(0);
+            int withArrows = Vertices(bars);
+            arrival.Advance(.8f);
+            Frame(.8f);
+            CheckPulse(1);
+            Assert.AreEqual(withArrows, Vertices(bars));
+            arrival.Advance(.6f);
+            Frame(.6f);
+            Assert.IsTrue(arrival.Done);
+            Assert.IsNull(arrival.Upgrading);
+            Assert.Zero(Vertices(bursts));
+            Assert.Less(Vertices(bars), withArrows);
+            Assert.Zero(battle.Ticks);
         }
 
         [Test]
@@ -100,7 +143,7 @@ namespace SpaceBattle.PlayTests
             var bars = view.transform.Find("Health").GetComponent<CanvasRenderer>();
             Frame(.01f);
             Assert.IsTrue(layer.GetMaterial().shader.isSupported);
-            int idle = Vertices(bars);
+            Assert.Zero(Vertices(bars));
             Assert.Zero(Vertices(layer));
             int hp = battle.Ships[0].Health;
             battle.Step();
@@ -109,7 +152,7 @@ namespace SpaceBattle.PlayTests
             Assert.Zero(Vertices(layer));
             Frame(.11f);
             Assert.AreEqual(8, Vertices(layer));
-            Assert.AreEqual(idle, Vertices(bars));
+            Assert.AreEqual(2 * BarVertices, Vertices(bars)); // both were hit; a shield throws no chips
             Assert.AreEqual(hp - battle.Ships[1].Damage, battle.Ships[0].Health);
             var mesh = layer.GetMesh();
             var points = mesh.vertices;
@@ -124,6 +167,20 @@ namespace SpaceBattle.PlayTests
             Assert.Less(layer.GetMesh().colors32[0].a, energy);
             Frame(.5f);
             Assert.Zero(Vertices(layer));
+        }
+
+        [Test]
+        public void OnlyDamagedLivingShipsHaveAHealthBar()
+        {
+            var bars = view.transform.Find("Health").GetComponent<CanvasRenderer>();
+            Frame(.01f);
+            Assert.Zero(Vertices(bars));
+            battle.Ships[0].Health--;
+            Frame(.01f);
+            Assert.AreEqual(BarVertices, Vertices(bars));
+            battle.Ships[0].Health = 0;
+            Frame(.01f);
+            Assert.Zero(Vertices(bars));
         }
 
         [Test]

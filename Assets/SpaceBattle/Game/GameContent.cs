@@ -56,9 +56,10 @@ namespace SpaceBattle.Game
         }
 
         /// <summary>Loads the generated assets; null if they are missing.</summary>
-        public static GameContent Load()
+        public static GameContent Load() => Load(Resources.Load<ShipDatabase>("ShipDatabase"));
+
+        internal static GameContent Load(ShipDatabase db)
         {
-            var db = Resources.Load<ShipDatabase>("ShipDatabase");
             var balance = Resources.Load<BalanceConfig>("BalanceConfig");
             return db == null || balance == null || db.Count == 0 ? null : new GameContent(db, balance);
         }
