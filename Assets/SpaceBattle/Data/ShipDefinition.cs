@@ -22,7 +22,7 @@ namespace SpaceBattle.Data
         [SerializeField, Min(1f)] float speed = 9f;
         [SerializeField, Min(0)] int unlockTrophies;
         [SerializeField, TextArea(2, 4)] string description;
-        [SerializeField] ShipLook look = new ShipLook(null, 70f, new Color32(166, 190, 207, 255));
+        [SerializeField] ShipLook look = new ShipLook(null, 70f, 240f, new Color32(166, 190, 207, 255));
 
         public int Id => id;
         public string DisplayName => displayName;

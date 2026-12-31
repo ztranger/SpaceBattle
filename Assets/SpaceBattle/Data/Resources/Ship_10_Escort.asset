@@ -27,6 +27,7 @@ MonoBehaviour:
   look:
     sprite: {fileID: 21300000, guid: 31c383e7dbf93cd40a62b4cc1ececd90, type: 3}
     battleSize: 78
+    turnSpeed: 240
     color:
       serializedVersion: 2
       rgba: 4286767302

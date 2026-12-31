@@ -1048,6 +1048,52 @@ namespace SpaceBattle.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator ReplaceSlotShowsTheIncomingShipAndPreservesTheDeckOnBack()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var profile = profiles.Profile;
+            int[] original = profile.deck.ToArray();
+            var incoming = content.Db.GetById(4);
+            profile.levels[incoming.Id] = 3;
+            string name = Loc.Tr($"ship.{incoming.Id}.name");
+            yield return Click(name);
+            yield return Click(Loc.Tr("detail.add_to_deck"));
+            TurnAround(Loc.Tr("replace.incoming"));
+            Assert.IsTrue(Shows(name));
+            Assert.IsTrue(Shows(Loc.Tr("replace.summary", Loc.Tr("role.escort"), 3, incoming.SquadSize)));
+            Assert.IsTrue(Shows(Loc.Tr("replace.reserve")));
+            var preview = ui.Host.Find("ShipSummary/Preview/Ship").GetComponent<Image>();
+            Assert.AreSame(content.Looks[incoming.Id].sprite, preview.sprite);
+            var cards = ui.Host.Find("Deck").GetComponentsInChildren<Button>();
+            Assert.AreEqual(original.Length, cards.Length);
+            for (int i = 0; i < original.Length; i++)
+            {
+                string member = Loc.Tr($"ship.{original[i]}.name");
+                Assert.IsTrue(cards[i].GetComponentsInChildren<Text>().Any(t => t.text == member), member);
+            }
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("detail.add_to_deck")));
+            CollectionAssert.AreEqual(original, profile.deck);
+        }
+
+        [UnityTest]
+        public IEnumerator ReplaceSlotOnlyChangesTheChosenPosition()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var profile = profiles.Profile;
+            profile.deck = new[] { 2, 0, 3, 1 };
+            profile.levels[3] = 5;
+            yield return Click(Loc.Tr("ship.4.name"));
+            yield return Click(Loc.Tr("detail.add_to_deck"));
+            TurnAround(Loc.Tr("cmd.tile_level", 5));
+            Turn(ScreenLayout.Landscape);
+            yield return Click(Loc.Tr("ship.3.name"));
+            CollectionAssert.AreEqual(new[] { 2, 0, 4, 1 }, profile.deck);
+            Assert.AreEqual(5, profile.levels[3]);
+            Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
+        }
+
+        [UnityTest]
         public IEnumerator CollectionScreensLeadWhereTheySay()
         {
             yield return DismissTip("tut.hangar.title");

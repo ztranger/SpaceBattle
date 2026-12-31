@@ -19,7 +19,7 @@ namespace SpaceBattle.Game.View
     {
         const int FlashTicks = 3;
         const float FlashStrength = 0.55f;
-        const float TurnDegreesPerSecond = 480f;
+        const float FullBankTurn = 480f; // degrees per second; slower turns bank less
         const float FullLength = 1480f, FullBreadth = 1008f; // the field on the portrait battle screen
         const float MinShipScale = 0.7f; // ships shrink less than the field in a smaller view
 
@@ -100,7 +100,7 @@ namespace SpaceBattle.Game.View
             bursts.Paint = PaintBursts;
             bars = Overlay("Health");
             bars.Paint = PaintHealth;
-            Refresh(180f); // Reopening a battle or showing results: face the current target immediately.
+            Refresh(0f, true); // Reopening a battle or showing results: face the current target immediately.
         }
 
         MeshLayer Overlay(string layerName)
@@ -199,10 +199,10 @@ namespace SpaceBattle.Game.View
                 if (blast.Age >= BlastLife) blasts.RemoveAt(i);
                 else blasts[i] = blast;
             }
-            Refresh(TurnDegreesPerSecond * dt, dt);
+            Refresh(dt);
         }
 
-        void Refresh(float maxTurn, float dt = 0f)
+        void Refresh(float dt, bool faceAtOnce = false)
         {
             for (int i = 0; i < sprites.Length; i++)
             {
@@ -228,13 +228,15 @@ namespace SpaceBattle.Game.View
                 {
                     // The artwork points along local +Y.
                     float desired = Mathf.Atan2(-direction.x, direction.y) * Mathf.Rad2Deg;
-                    track.Heading = Mathf.MoveTowardsAngle(track.Heading, desired, maxTurn);
+                    float left = Mathf.Abs(Mathf.DeltaAngle(track.Heading, desired));
+                    float turn = faceAtOnce ? left : Mathf.Max(looks[ship.ArchetypeId].turnSpeed * dt, left * TurnShare(ship, dt));
+                    track.Heading = Mathf.MoveTowardsAngle(track.Heading, desired, turn);
                 }
                 // Roll about the ship's own longitudinal axis. Its aim stays fixed.
                 if (dt > 0f)
                 {
                     float rate = Mathf.DeltaAngle(previous, track.Heading) / dt;
-                    float bank = Mathf.Clamp(rate / TurnDegreesPerSecond, -1f, 1f);
+                    float bank = Mathf.Clamp(rate / FullBankTurn, -1f, 1f);
                     track.Bank = Mathf.Lerp(track.Bank, bank, 1f - Mathf.Exp(-12f * dt));
                 }
                 float roll = track.Bank * 33f;
@@ -258,6 +260,20 @@ namespace SpaceBattle.Game.View
             shields.SetVerticesDirty();
             bursts.SetVerticesDirty();
             bars.SetVerticesDirty();
+        }
+
+        // The simulation does not wait for the nose to come round. A slow ship hurries just
+        // enough to face its target by the next shot: this is the share of the turn left
+        // that it has to make in this frame.
+        float TurnShare(ShipInstance ship, float dt)
+        {
+            if (dt <= 0f || ship.TargetIndex < 0) return 0f;
+            var target = battle.Ships[ship.TargetIndex];
+            if (!target.Alive) return 0f;
+            float gap = Vector2.Distance(FieldPosition(ship), FieldPosition(target)) - Fixed.ToFloat(ship.Range);
+            float approach = Mathf.Max(0f, gap) / Fixed.ToFloat(ship.Speed + target.Speed) * battle.TicksPerSecond;
+            float ticks = Mathf.Max(ship.Cooldown, 1f + approach) - alpha;
+            return dt / Mathf.Max(dt, ticks / battle.TicksPerSecond);
         }
 
         Image CreateSprite(ShipInstance ship)

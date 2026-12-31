@@ -115,5 +115,48 @@ namespace SpaceBattle.Tests
             Show(!wide);
             Assert.Less(Vector2.Angle(Forward(0), Position(2) - Position(0)), 0.1f);
         }
+
+        [Test]
+        public void HeavyShipTurnsSlowerThanADrone()
+        {
+            Assert.Less(TurnToAStrayTarget(11, 0.1f), TurnToAStrayTarget(0, 0.1f) / 3f);
+        }
+
+        [Test]
+        public void SlowShipFacesItsNextTargetByTheTimeItFires()
+        {
+            TurnToAStrayTarget(8, 0f); // needs 2 s for half a turn and reloads in 1.3 s
+            int frames = 0;
+            do
+            {
+                for (int i = 1; i <= 3; i++) view.Advance(1f / 60f, i / 3f);
+                battle.Step();
+                Assert.Less(frames++, 100);
+                if (battle.Events.Count == 0) view.OnTick();
+            }
+            while (battle.Events.Count == 0);
+            Assert.Less(Vector2.Angle(Forward(0), Position(2) - Position(0)), 0.5f);
+        }
+
+        /// <summary>The first target dies and the next one is right behind the ship. Returns the turn made in the given time.</summary>
+        float TurnToAStrayTarget(int shipId, float seconds)
+        {
+            var stats = ShipStats.FromArchetype(content.Db.GetById(shipId), 1, 0, 0, 0);
+            battle.Ships.Clear();
+            var ship = new ShipInstance(stats, true, 0, 50 * Fixed.One, 50 * Fixed.One);
+            battle.Ships.Add(ship);
+            battle.Ships.Add(new ShipInstance(stats, false, 1000, ship.X, ship.Y + 11 * Fixed.One));
+            battle.Ships.Add(new ShipInstance(stats, false, 1000, ship.X + Fixed.One, ship.Y - 12 * Fixed.One));
+            Show(false);
+            battle.Step(); // fires and starts to reload
+            view.OnTick();
+            battle.Ships[1].Health = 0;
+            battle.Step();
+            view.OnTick();
+            Assert.AreEqual(2, ship.TargetIndex);
+            var before = Forward(0);
+            view.Advance(seconds, 0f);
+            return Vector2.Angle(before, Forward(0));
+        }
     }
 }

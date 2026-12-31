@@ -375,8 +375,9 @@ namespace SpaceBattle.Meta
             { "result.achievements", "Новые достижения: {0}, ядра +{1}" },
 
             { "replace.title", "Кого заменить?" },
-            { "replace.subtitle", "в колоду войдёт: {0}" },
-            { "replace.slot", "слот {0}  ·  ур. {1}" },
+            { "replace.incoming", "В колоду войдёт" },
+            { "replace.reserve", "Выбранный корабль вернётся в резерв" },
+            { "replace.summary", "{0}   ·   Ур. {1}   ·   Звено ×{2}" },
 
             { "tut.tag", "ОБУЧЕНИЕ" },
             { "tut.hangar.title", "Добро пожаловать, Командор!" },
@@ -780,8 +781,9 @@ namespace SpaceBattle.Meta
             { "result.achievements", "New achievements: {0}, cores +{1}" },
 
             { "replace.title", "Replace which ship?" },
-            { "replace.subtitle", "joining the deck: {0}" },
-            { "replace.slot", "slot {0}  ·  lvl {1}" },
+            { "replace.incoming", "Joining your deck" },
+            { "replace.reserve", "The ship you select will return to your reserve" },
+            { "replace.summary", "{0}   ·   Lvl {1}   ·   Squad ×{2}" },
 
             { "tut.tag", "TUTORIAL" },
             { "tut.hangar.title", "Welcome, Commander!" },

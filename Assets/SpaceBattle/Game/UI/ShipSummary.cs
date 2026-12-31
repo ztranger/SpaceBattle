@@ -5,25 +5,31 @@ using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game.UI
 {
-    /// <summary>Shared header and animated ship for its card and statistics.</summary>
+    /// <summary>Shared header and animated preview for the ship screens.</summary>
     internal static class ShipSummary
     {
         const TextAnchor Center = TextAnchor.MiddleCenter;
 
         public static RectTransform Build(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles,
-            int ship, UnityAction back, string title, MenuSprite currency, int balance, float extraRoom = 0,
+            int ship, UnityAction back, string title, MenuSprite? currency = null, int balance = 0, float extraRoom = 0,
             ShipSkin? previewSkin = null, string subtitle = null)
         {
             bool wide = layout == ScreenLayout.Landscape;
             float width = host.rect.width;
             UiFactory.FullScreen("Shade", host, new Color(.01f, .03f, .08f, .32f));
             UiFactory.TextButton(host, 40, 40, 230, 82, MenuSprite.Panel, Loc.Tr("common.back"), 30, Color.white, back);
-            UiFactory.FitText(UiFactory.Label(host, 288, 34, width - 576, 94, title, 54, Color.white, true, Center), 32);
-            UiFactory.Art(host, width - 116, 46, 70, 70, currency);
-            UiFactory.FitText(UiFactory.Label(host, width - 274, 40, 150, 82, AchievementText.Number(balance),
-                38, Theme.Sand, true, TextAnchor.MiddleRight), 21);
-
             float extra = layout.ExtraHeight(host);
+            // On the replacement screen each column has its own heading.
+            bool columnTitle = wide && !currency.HasValue;
+            UiFactory.FitText(UiFactory.Label(host, 288, 34 + (columnTitle ? extra * .5f : 0), columnTitle ? 400 : width - 576,
+                94, title, 54, Color.white, true, Center), 32);
+            if (currency.HasValue)
+            {
+                UiFactory.Art(host, width - 116, 46, 70, 70, currency.Value);
+                UiFactory.FitText(UiFactory.Label(host, width - 274, 40, 150, 82, AchievementText.Number(balance),
+                    38, Theme.Sand, true, TextAnchor.MiddleRight), 21);
+            }
+
             float top = (wide ? 136 : 150) + extra * (wide ? .5f : .28f);
             var hero = UiFactory.Node("ShipSummary", host, wide ? 8 : 60, top, 960, 592 + extraRoom);
             float centerY = 210 + extraRoom / 2;

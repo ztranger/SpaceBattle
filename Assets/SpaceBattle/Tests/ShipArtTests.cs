@@ -18,6 +18,7 @@ namespace SpaceBattle.Tests
             {
                 Assert.IsTrue(ship.Look.sprite != null, $"{ship.name} has no sprite");
                 Assert.Greater(ship.Look.battleSize, 0f, ship.name);
+                Assert.Greater(ship.Look.turnSpeed, 0f, ship.name);
             }
             Assert.AreEqual(ships.Count, ships.Select(s => s.Look.sprite).Distinct().Count());
         }
@@ -37,6 +38,7 @@ namespace SpaceBattle.Tests
                     Assert.IsTrue(look.sprite != null && sprites.Add(look.sprite), $"{style}: missing or duplicate {ship.name}");
                     Assert.AreEqual(original[ship.Id].sprite.name, look.sprite.name);
                     Assert.AreEqual(original[ship.Id].battleSize, look.battleSize);
+                    Assert.AreEqual(original[ship.Id].turnSpeed, look.turnSpeed);
                     Assert.AreEqual(original[ship.Id].color, look.color);
                     Assert.AreSame(original[ship.Id].sprite, ship.Look.sprite);
                 }
