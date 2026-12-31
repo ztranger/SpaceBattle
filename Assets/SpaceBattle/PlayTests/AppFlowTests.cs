@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using SpaceBattle.Core.Ships;
 using SpaceBattle.Data;
 using SpaceBattle.Game;
 using SpaceBattle.Game.Services;
@@ -918,6 +919,58 @@ namespace SpaceBattle.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator ShipCardShowsUpgradeAndDeckState()
+        {
+            yield return DismissTip("tut.hangar.title");
+            int id = profiles.Profile.deck[0];
+            var def = content.Db.GetById(id);
+            int cost = profiles.UpgradeCost(id);
+            profiles.Profile.credits = cost;
+            yield return Click(Loc.Tr($"ship.{id}.name"));
+            TurnAround(Loc.Tr("detail.in_deck"));
+            Assert.IsFalse(Shows(Loc.Tr("detail.add_to_deck")));
+            Assert.IsTrue(Shows(Loc.Tr("detail.squad", def.SquadSize)));
+            Assert.IsTrue(Shows(Loc.Tr("detail.strong")));
+            Assert.IsTrue(Shows(Loc.Tr("detail.weak")));
+            Assert.IsNotNull(ui.Host.Find("ShipSummary/Preview/Ship"));
+            var current = ShipStats.FromArchetype(def, 1, 0, content.Balance.perLevelPercent, 0);
+            var next = ShipStats.FromArchetype(def, 2, 0, content.Balance.perLevelPercent, 0);
+            Assert.IsTrue(Shows("+" + (next.Health - current.Health)));
+            Assert.IsTrue(Shows("+" + (next.Damage - current.Damage)));
+
+            yield return Click(Loc.Tr("detail.upgrade", 2));
+            Assert.AreEqual(0, profiles.Profile.credits);
+            Assert.IsTrue(Shows(Loc.Tr("cmd.level", 2, content.Balance.maxShipLevel)));
+            Assert.IsTrue(Shows(next.Health.ToString()));
+            TurnAround(Loc.Tr("detail.short", profiles.UpgradeCost(id)));
+            var upgrade = ui.Host.GetComponentsInChildren<Text>().Single(t => t.text == Loc.Tr("detail.upgrade", 3));
+            Assert.IsFalse(upgrade.GetComponentInParent<Button>().interactable);
+        }
+
+        [UnityTest]
+        public IEnumerator ShipCardShowsUnlockProgressAndMaxLevel()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var ship = content.Db.Ships.First(s => !profiles.IsUnlocked(s.Id));
+            string name = Loc.Tr($"ship.{ship.Id}.name");
+            profiles.Profile.peakTrophies = ship.UnlockTrophies - 1;
+            yield return Click(name);
+            TurnAround(Loc.Tr("detail.locked", ship.UnlockTrophies));
+            Assert.IsTrue(Shows(Loc.Tr("daily.progress", profiles.Profile.peakTrophies, ship.UnlockTrophies)));
+            Assert.AreEqual(1, ui.Host.GetComponentsInChildren<Button>().Length, "Only Back is available before unlock");
+            yield return PressBack();
+
+            profiles.Profile.peakTrophies = ship.UnlockTrophies;
+            profiles.Profile.levels[ship.Id] = content.Balance.maxShipLevel;
+            yield return Click(name);
+            TurnAround(Loc.Tr("cmd.max"));
+            Assert.IsTrue(Shows(Loc.Tr("detail.add_to_deck")));
+            Assert.IsTrue(Shows(Loc.Tr("style.open")));
+            Assert.IsTrue(Shows(Loc.Tr("stats.open")));
+            Assert.IsFalse(ui.Host.GetComponentsInChildren<Text>().Any(t => t.text.StartsWith("+")));
+        }
+
+        [UnityTest]
         public IEnumerator CollectionScreensLeadWhereTheySay()
         {
             yield return DismissTip("tut.hangar.title");
@@ -926,7 +979,7 @@ namespace SpaceBattle.PlayTests
             string ship = Loc.Tr("ship.4.name");
             yield return Click(ship);
             TurnAround(ship);
-            yield return Click(Loc.Tr("detail.upgrade", content.Balance.upgradeCostPerLevel, content.Balance.upgradeCostPerLevel));
+            yield return Click(Loc.Tr("detail.upgrade", 2));
             Assert.AreEqual(2, profiles.Profile.levels[4]);
             Assert.AreEqual(0, profiles.Profile.credits);
 

@@ -1,7 +1,6 @@
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Events;
-using SpaceBattle.Game.View;
 using SpaceBattle.Meta;
 
 namespace SpaceBattle.Game.UI
@@ -17,43 +16,15 @@ namespace SpaceBattle.Game.UI
             bool wide = layout == ScreenLayout.Landscape;
             var service = profiles.Achievements;
             var stats = service.Stats(ship);
-            float width = host.rect.width;
-            UiFactory.FullScreen("Shade", host, new Color(.01f, .03f, .08f, .32f));
-            UiFactory.TextButton(host, 40, 40, 230, 82, MenuSprite.Panel, Loc.Tr("common.back"), 30, Color.white, back);
-            UiFactory.FitText(UiFactory.Label(host, 288, 34, width - 576, 94, Loc.Tr("stats.title"), 54, Color.white, true, Center), 32);
-            UiFactory.Art(host, width - 116, 46, 70, 70, MenuSprite.Cores);
-            UiFactory.FitText(UiFactory.Label(host, width - 274, 40, 150, 82, AchievementText.Number(profiles.Profile.cores),
-                38, Theme.Sand, true, TextAnchor.MiddleRight), 21);
-
-            float extra = layout.ExtraHeight(host);
-            float top = (wide ? 136 : 150) + extra * (wide ? .5f : .28f);
-            var hero = UiFactory.Node("ShipSummary", host, wide ? 8 : 60, top, 960, 830);
-            Preview(hero, content, profiles, ship);
+            var hero = ShipSummary.Build(host, layout, content, profiles, ship, back, Loc.Tr("stats.title"), MenuSprite.Cores, profiles.Profile.cores);
             Results(hero, stats);
 
+            float extra = layout.ExtraHeight(host);
             float w = wide ? 912 : 984;
             float y = (wide ? 144 : 990) + extra * (wide ? .5f : .72f);
             var details = UiFactory.Node("ShipRecord", host, wide ? 960 : 48, y, w, 892);
             Combat(UiFactory.Art(details, 0, 0, w, 238, MenuSprite.Panel).rectTransform, stats);
             Achievements(details, service, ship);
-        }
-
-        static void Preview(RectTransform hero, GameContent content, ProfileService profiles, int ship)
-        {
-            var def = content.Db.GetById(ship);
-            var skin = ShipSkin.Of(profiles, ship);
-            Color tint = skin.Trail != null ? (Color)skin.Trail.color : Theme.Ice;
-            MenuSkin.Glow(hero, 480, 208, 950, 510, new Color(tint.r * .4f, tint.g * .7f, tint.b, .58f));
-            var lights = UiFactory.Graphic<ResultLights>("Sparks", hero, 0, 32, 960, 350);
-            lights.material = ShipMaterials.Glow;
-            lights.color = tint;
-            // Angle the engine trails away from the name and the win totals.
-            var preview = ShipPreview.Create(hero, new Vector2(504, 210), 396, ship, content.Looks[ship], skin);
-            preview.transform.localRotation = Quaternion.Euler(0, 0, -56);
-            MenuSkin.Glow(hero, 480, 548, 916, 326, new Color(.01f, .03f, .08f, .86f));
-
-            UiFactory.FitText(UiFactory.Label(hero, 40, 425, 880, 110, ShipText.ShipName(def), 88, Theme.Sand, true, Center), 48);
-            UiFactory.Label(hero, 40, 538, 880, 54, ShipText.RoleName(def.Role), 36, Theme.Ice, true, Center);
         }
 
         static void Results(RectTransform hero, ShipProgress stats)
