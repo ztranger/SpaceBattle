@@ -129,27 +129,28 @@ namespace SpaceBattle.Game.UI
             => Show(() => ShipStatsScreen.Build(host, ui.Layout, content, profiles, shipId, () => back()), back);
 
         /// <param name="tried">A cosmetic the player only looks at, 0 = none.</param>
-        void ShowShipStyle(int shipId, int tried = 0)
-            => Show(() => ShipStyleScreen.Build(host, ui.Layout, content, profiles, shipId, tried,
-                choose: (slot, id) => ChooseCosmetic(shipId, slot, id),
-                buy: () => BuyCosmetic(shipId, tried),
-                back: () => ShowShipDetail(shipId)), () => ShowShipDetail(shipId));
+        void ShowShipStyle(int shipId, CosmeticSlot slot = CosmeticSlot.Paint, int tried = 0, bool fade = true)
+            => Show(() => ShipStyleScreen.Build(host, ui.Layout, content, profiles, shipId, slot, tried,
+                showSlot: next => ShowShipStyle(shipId, next, fade: false),
+                choose: id => ChooseCosmetic(shipId, slot, id),
+                buy: () => BuyCosmetic(shipId, slot, tried),
+                back: () => ShowShipDetail(shipId)), () => ShowShipDetail(shipId), fade);
 
         void ChooseCosmetic(int shipId, CosmeticSlot slot, int id)
         {
             bool owned = profiles.Mastery.Owns(shipId, id);
             if (owned) profiles.Mastery.TryEquip(shipId, slot, id);
-            ShowShipStyle(shipId, owned ? 0 : id);
+            ShowShipStyle(shipId, slot, owned ? 0 : id, fade: false);
         }
 
-        void BuyCosmetic(int shipId, int id)
+        void BuyCosmetic(int shipId, CosmeticSlot slot, int id)
         {
             if (profiles.Mastery.TryBuy(shipId, id))
             {
                 var item = profiles.Mastery.Get(id);
                 analytics?.Track("cosmetic_bought", ("ship", shipId), ("cosmetic", item.key), ("cores", item.cores));
             }
-            ShowShipStyle(shipId);
+            ShowShipStyle(shipId, slot, fade: false);
         }
 
         void ShowReplaceSlot(int shipId)

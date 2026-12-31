@@ -594,7 +594,7 @@ namespace SpaceBattle.PlayTests
             yield return DismissTip("tut.hangar.title");
             profiles.Profile.tutorialSeen = 15;
             var paint = content.Balance.cosmetics.First(c => c.slot == CosmeticSlot.Paint && c.cores > 0);
-            string name = Loc.Tr("cosmetic." + paint.key), buy = Loc.Tr("style.buy", paint.cores, paint.cores);
+            string name = Loc.Tr("cosmetic." + paint.key), buy = Loc.Tr("style.buy");
 
             yield return Click(Loc.Tr("ship.0.name"));
             yield return Click(Loc.Tr("style.open"));
@@ -621,6 +621,83 @@ namespace SpaceBattle.PlayTests
             var hulls = view.GetComponentsInChildren<Image>(true);
             for (int i = 0; i < hulls.Length; i++)
                 Assert.AreEqual(view.Battle.Ships[i].Ally ? 1f : 0f, hulls[i].material.GetVector("_Paint").w, "Only the player's ships are painted");
+        }
+
+        [UnityTest]
+        public IEnumerator ShipStylePreviewsTrailsAndCancelsWithoutSpending()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var trail = content.Balance.cosmetics.First(c => c.slot == CosmeticSlot.Trail && c.cores > 0);
+            string name = Loc.Tr("cosmetic." + trail.key);
+            profiles.Profile.cores = trail.cores;
+            yield return Click(Loc.Tr("ship.0.name"));
+            yield return Click(Loc.Tr("style.open"));
+            yield return Click(Loc.Tr("style.trail"));
+            yield return Click(name);
+            TurnAround(Loc.Tr("style.preview", Loc.Tr("cosmetic.trail", name)));
+            Assert.IsTrue(Shows(Loc.Tr("style.equipped")));
+            Assert.IsTrue(Shows(Loc.Tr("style.or_free", trail.masteryLevel)));
+            yield return Click(Loc.Tr("style.cancel"));
+            Assert.IsNull(profiles.Mastery.Equipped(0, CosmeticSlot.Trail));
+            Assert.AreEqual(trail.cores, profiles.Profile.cores);
+            Assert.IsFalse(Shows(Loc.Tr("style.buy")));
+            yield return Click(name);
+            yield return Click(Loc.Tr("style.buy"));
+            TurnAround(name);
+            Assert.AreSame(trail, profiles.Mastery.Equipped(0, CosmeticSlot.Trail));
+            Assert.AreEqual(0, profiles.Profile.cores);
+            yield return Click(Loc.Tr("cosmetic.stock"));
+            Assert.IsNull(profiles.Mastery.Equipped(0, CosmeticSlot.Trail));
+            yield return Click(name);
+            Assert.AreSame(trail, profiles.Mastery.Equipped(0, CosmeticSlot.Trail));
+        }
+
+        [UnityTest]
+        public IEnumerator ShipStyleShowsUnlockConditionsAndKeepsTheChosenTab()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var paint = content.Balance.cosmetics.First(c => c.slot == CosmeticSlot.Paint && c.masteryLevel > 0 && c.cores == 0);
+            var trail = content.Balance.cosmetics.First(c => c.slot == CosmeticSlot.Trail && c.commanderLevel > 0);
+            yield return Click(Loc.Tr("ship.0.name"));
+            yield return Click(Loc.Tr("style.open"));
+            yield return Click(Loc.Tr("cosmetic." + paint.key));
+            TurnAround(Loc.Tr("style.mastery_only", paint.masteryLevel));
+            Assert.IsFalse(Shows(Loc.Tr("style.buy")));
+            yield return Click(Loc.Tr("style.trail"));
+            Assert.IsFalse(Shows(Loc.Tr("style.cancel")));
+            yield return Click(Loc.Tr("cosmetic." + trail.key));
+            TurnAround(Loc.Tr("style.commander_only", trail.commanderLevel));
+            Assert.IsFalse(Shows(Loc.Tr("style.buy")));
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("stats.open")));
+            Assert.IsNull(profiles.Mastery.Equipped(0, CosmeticSlot.Trail));
+        }
+
+        [UnityTest]
+        public IEnumerator ShipStyleHandlesSeasonRewardsAndMaxMastery()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var all = content.Balance.cosmetics;
+            var current = profiles.Season.Look;
+            var previous = all.Last(c => c.season > 0 && c != current);
+            string name = Loc.Tr("cosmetic." + previous.key);
+            profiles.Profile.ships[0].xp = 10000;
+            yield return Click(Loc.Tr("ship.0.name"));
+            yield return Click(Loc.Tr("style.open"));
+            Assert.IsFalse(Shows(name));
+            Assert.IsTrue(Shows(Loc.Tr("cmd.max")));
+            yield return Click(Loc.Tr("cosmetic." + current.key));
+            TurnAround(Loc.Tr("style.season_only"));
+            yield return Click(Loc.Tr("common.back"));
+            profiles.Season.State.looks |= 1 << Array.IndexOf(all, previous);
+            yield return Click(Loc.Tr("style.open"));
+            var gallery = ui.Host.GetComponentInChildren<ScrollRect>();
+            Assert.Greater(gallery.content.rect.height, gallery.viewport.rect.height);
+            gallery.verticalNormalizedPosition = 0;
+            yield return Click(name);
+            TurnAround(name);
+            Assert.AreSame(previous, profiles.Mastery.Equipped(0, CosmeticSlot.Paint));
+            Assert.AreEqual(0, ui.Host.GetComponentInChildren<ScrollRect>().verticalNormalizedPosition, .01f);
         }
 
         [UnityTest]

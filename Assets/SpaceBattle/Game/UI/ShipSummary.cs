@@ -11,7 +11,8 @@ namespace SpaceBattle.Game.UI
         const TextAnchor Center = TextAnchor.MiddleCenter;
 
         public static RectTransform Build(RectTransform host, ScreenLayout layout, GameContent content, ProfileService profiles,
-            int ship, UnityAction back, string title, MenuSprite currency, int balance, float extraRoom = 0)
+            int ship, UnityAction back, string title, MenuSprite currency, int balance, float extraRoom = 0,
+            ShipSkin? previewSkin = null, string subtitle = null)
         {
             bool wide = layout == ScreenLayout.Landscape;
             float width = host.rect.width;
@@ -27,7 +28,7 @@ namespace SpaceBattle.Game.UI
             var hero = UiFactory.Node("ShipSummary", host, wide ? 8 : 60, top, 960, 592 + extraRoom);
             float centerY = 210 + extraRoom / 2;
             var def = content.Db.GetById(ship);
-            var skin = ShipSkin.Of(profiles, ship);
+            var skin = previewSkin ?? ShipSkin.Of(profiles, ship);
             Color tint = skin.Trail != null ? (Color)skin.Trail.color : Theme.Ice;
             MenuSkin.Glow(hero, 480, centerY - 2, 950, 510 + extraRoom, new Color(tint.r * .4f, tint.g * .7f, tint.b, .58f));
             var lights = UiFactory.Graphic<ResultLights>("Sparks", hero, 0, 32, 960, 350 + extraRoom);
@@ -40,7 +41,8 @@ namespace SpaceBattle.Game.UI
             MenuSkin.Glow(hero, 480, 548 + extraRoom, 916, 326, new Color(.01f, .03f, .08f, .86f));
 
             UiFactory.FitText(UiFactory.Label(hero, 40, 425 + extraRoom, 880, 110, ShipText.ShipName(def), 88, Theme.Sand, true, Center), 48);
-            UiFactory.Label(hero, 40, 538 + extraRoom, 880, 54, ShipText.RoleName(def.Role), 36, Theme.Ice, true, Center);
+            UiFactory.FitText(UiFactory.Label(hero, 40, 538 + extraRoom, 880, 54, subtitle ?? ShipText.RoleName(def.Role),
+                36, Theme.Ice, true, Center), 26);
             return hero;
         }
     }

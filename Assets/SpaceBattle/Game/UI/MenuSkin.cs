@@ -8,14 +8,14 @@ namespace SpaceBattle.Game.UI
     // One small nine-slice per surface and style, shared by every screen and canvas.
     internal static class MenuSkin
     {
-        static readonly Dictionary<(ShipArtStyle, MenuSprite), Sprite> cache = new Dictionary<(ShipArtStyle, MenuSprite), Sprite>();
+        static readonly Dictionary<(ShipArtStyle, MenuSprite, Color?), Sprite> cache = new Dictionary<(ShipArtStyle, MenuSprite, Color?), Sprite>();
         static Sprite halo, pad;
 
-        public static Sprite Surface(ShipArtStyle style, MenuSprite art)
+        public static Sprite Surface(ShipArtStyle style, MenuSprite art, Color? accent = null)
         {
             bool primary = art == MenuSprite.Launch || art == MenuSprite.Confirm;
             if (primary && style == ShipArtStyle.Classic) return UiFactory.SpriteFor(art);
-            if (cache.TryGetValue((style, art), out var sprite) && sprite != null) return sprite;
+            if (cache.TryGetValue((style, art, accent), out var sprite) && sprite != null) return sprite;
 
             bool toy = style == ShipArtStyle.Cartoon;
             bool steel = style == ShipArtStyle.Realistic;
@@ -42,11 +42,12 @@ namespace SpaceBattle.Game.UI
                 if (!toy) top.a = bottom.a = 0.88f;
             }
 
+            if (accent.HasValue) rim = accent.Value;
             const int size = 96;
             var pixels = new Color32[size * size];
             float radius = toy ? 23 : steel ? 13 : 17;
             float depth = toy ? (primary ? 9 : 5) : 2;
-            float line = toy ? 3 : active ? 2.5f : 1.5f;
+            float line = accent.HasValue ? 4 : toy ? 3 : active ? 2.5f : 1.5f;
             for (int y = 0; y < size; y++)
             for (int x = 0; x < size; x++)
             {
@@ -67,7 +68,7 @@ namespace SpaceBattle.Game.UI
                 pixels[y * size + x] = c;
             }
             sprite = MakeSprite(style + "." + art, size, pixels, new Vector4(26, 34, 26, 26));
-            cache[(style, art)] = sprite;
+            cache[(style, art, accent)] = sprite;
             return sprite;
         }
 
