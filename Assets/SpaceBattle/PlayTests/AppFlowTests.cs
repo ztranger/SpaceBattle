@@ -766,6 +766,60 @@ namespace SpaceBattle.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator ShipStatisticsExplainTheFirstDuelAndShowItsResults()
+        {
+            yield return DismissTip("tut.hangar.title");
+            int id = profiles.Profile.deck[0];
+            var stats = profiles.Achievements.Stats(id);
+            yield return Click(Loc.Tr($"ship.{id}.name"));
+            yield return Click(Loc.Tr("stats.open"));
+            TurnAround(Loc.Tr("stats.first_duel"));
+            Assert.IsFalse(Shows("0%"), "A ship with no duels has no win rate yet");
+            yield return Click(Loc.Tr("common.back"));
+
+            stats.duels = 38;
+            stats.wins = 24;
+            stats.damage = 129480;
+            stats.bestDamage = 10820;
+            stats.kills = 426;
+            stats.losses = 97;
+            stats.drafted = 89;
+            for (int i = 0; i < stats.paid.Length; i++) stats.paid[i] = 1;
+            yield return Click(Loc.Tr("stats.open"));
+            TurnAround("63%");
+            Assert.IsFalse(Shows(Loc.Tr("stats.empty")));
+            foreach (string value in new[] { "38", "24", "129 480", "10 820", "426", "97" })
+                Assert.IsTrue(Shows(value), value);
+            var nearest = ui.Host.GetComponentsInChildren<Image>().Single(image => image.name == nameof(MenuSprite.Active));
+            Assert.IsTrue(nearest.GetComponentsInChildren<Text>().Any(t => t.text == Loc.Tr("achievement.ship_wins")));
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("stats.open")));
+        }
+
+        [UnityTest]
+        public IEnumerator ShipStatisticsKeepLargeTotalsAndCompletedGoals()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var service = profiles.Achievements;
+            int id = profiles.Profile.deck[0];
+            var stats = service.Stats(id);
+            stats.damage = 9876543210L;
+            stats.duels = stats.wins = stats.kills = stats.drafted = 100000;
+            for (int i = 0; i < stats.paid.Length; i++) stats.paid[i] = service.OfShip[i].Tiers;
+            yield return Click(Loc.Tr("hangar.achievements"));
+            yield return Click(Loc.Tr("ach.fleet"));
+            yield return Click(Loc.Tr($"ship.{id}.name"));
+            TurnAround("9 876 543 210");
+            Assert.IsTrue(Shows("100%"));
+            int total = service.OfShip.Sum(a => a.Tiers);
+            Assert.IsTrue(Shows(Loc.Tr("daily.progress", total, total)));
+            Assert.AreEqual(service.OfShip.Count, ui.Host.GetComponentsInChildren<Text>().Count(t => t.text == Loc.Tr("ach.done")));
+            Assert.IsFalse(ui.Host.GetComponentsInChildren<Image>().Any(image => image.name == nameof(MenuSprite.Active)));
+            yield return Click(Loc.Tr("common.back"));
+            Assert.IsTrue(Shows(Loc.Tr("ach.fleet")));
+        }
+
+        [UnityTest]
         public IEnumerator AchievementsShowProgressAndLeadToShipStats()
         {
             yield return DismissTip("tut.hangar.title");
