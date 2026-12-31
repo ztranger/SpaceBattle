@@ -78,8 +78,15 @@ namespace SpaceBattle.Game.UI
         void ShowSeason()
         {
             RefreshDay();
-            Show(() => SeasonScreen.Build(host, ui.Layout, content, profiles, StartWeekendDuel, ShowHangar), ShowHangar);
+            Show(() => SeasonScreen.Build(host, ui.Layout, content, profiles, ShowLeagues, ShowSeasonRewards,
+                ShowWeekend, StartWeekendDuel, ShowHangar), ShowHangar);
         }
+
+        void ShowLeagues() => Show(() => SeasonScreen.Leagues(host, ui.Layout, content, profiles, ShowSeason), ShowSeason);
+
+        void ShowSeasonRewards() => Show(() => SeasonScreen.Rewards(host, ui.Layout, content, profiles, ShowSeason), ShowSeason);
+
+        void ShowWeekend() => Show(() => SeasonScreen.Weekend(host, ui.Layout, profiles, () => StartWeekendDuel(ShowWeekend), ShowSeason), ShowSeason);
 
         /// <summary>Tells once how the last season ended.</summary>
         void ShowSeasonReport()
@@ -94,7 +101,10 @@ namespace SpaceBattle.Game.UI
         }
 
         void ShowCommanderPath()
-            => Show(() => CommanderPathScreen.Build(host, ui.Layout, content, profiles, ShowHangar), ShowHangar);
+            => Show(() => CommanderPathScreen.Build(host, ui.Layout, content, profiles, ShowCommanderRewards, ShowHangar), ShowHangar);
+
+        void ShowCommanderRewards()
+            => Show(() => CommanderPathScreen.Rewards(host, ui.Layout, content, profiles, ShowCommanderPath), ShowCommanderPath);
 
         void ShowAchievements()
             => Show(() => AchievementsScreen.Build(host, ui.Layout, profiles, ShowHangar), ShowHangar);
@@ -272,12 +282,14 @@ namespace SpaceBattle.Game.UI
             else StartMatch(session);
         }
 
-        void StartWeekendDuel()
+        void StartWeekendDuel() => StartWeekendDuel(ShowSeason);
+
+        void StartWeekendDuel(Action cancel)
         {
             RefreshDay();
             if (!profiles.Weekend.Active) ShowSeason(); // the weekend ended on the open screen
             else FindRival(() => MatchSession.Weekend(content, profiles, Guid.NewGuid().GetHashCode()),
-                () => WeekendText.Name(profiles.Weekend.Rule), ShowSeason);
+                () => WeekendText.Name(profiles.Weekend.Rule), cancel);
         }
 
         /// <summary>Until the rival is found there is no duel yet, so "back" simply cancels the search.</summary>

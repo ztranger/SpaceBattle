@@ -375,6 +375,10 @@ namespace SpaceBattle.PlayTests
             yield return Click(Loc.Tr("weekend.start"));
             yield return Click(Loc.Tr("search.cancel"));
             Assert.IsTrue(Shows(Loc.Tr("weekend.title")), "Cancel returns to where the search was started");
+            yield return Click(Loc.Tr("weekend.title"));
+            yield return Click(Loc.Tr("weekend.start"));
+            yield return Click(Loc.Tr("search.cancel"));
+            TurnAround(Loc.Tr("weekend.goal", profiles.Weekend.Goals[0]));
         }
 
         IEnumerator PlayToTheEnd()
@@ -428,6 +432,33 @@ namespace SpaceBattle.PlayTests
             yield return Click(Loc.Tr("common.to_hangar"));
             yield return Click(Loc.Tr("hangar.daily"));
             TurnAround(Loc.Tr("daily.duel_over"));
+        }
+
+        [UnityTest]
+        public IEnumerator LeagueOverviewKeepsDetailsOneTapAway()
+        {
+            yield return DismissTip("tut.hangar.title");
+            now = new DateTime(2026, 12, 29);
+            yield return Click(Loc.Tr("hangar.league", profiles.LeagueName));
+            int silver = content.Balance.leagueTrophies[1];
+            TurnAround(Loc.Tr("league.next", silver, League.Name(silver, content.Balance)));
+            Assert.IsFalse(Shows(Loc.Tr("cmd.tile_level", 1)));
+
+            yield return Click(Loc.Tr("league.all"));
+            TurnAround(Loc.Tr("season.end"));
+            yield return PressBack();
+            yield return Click(Loc.Tr("season.rewards"));
+            TurnAround(Loc.Tr("cmd.tile_level", profiles.Season.MaxLevel));
+            yield return Click(Loc.Tr("common.back"));
+            yield return Click(Loc.Tr("weekend.title"));
+            TurnAround(Loc.Tr("weekend.goal", profiles.Weekend.Goals[0]));
+            Assert.IsFalse(Shows(Loc.Tr("weekend.start")));
+
+            profiles.Profile.trophies = content.Balance.leagueTrophies[League.Count - 1];
+            yield return PressBack();
+            TurnAround(Loc.Tr("league.highest"));
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
         }
 
         [UnityTest]
@@ -677,6 +708,42 @@ namespace SpaceBattle.PlayTests
             Turn(ScreenLayout.Portrait);
             yield return null;
             Assert.AreEqual(0.4f, root.GetComponentInChildren<ScrollRect>().verticalNormalizedPosition, 0.01f);
+        }
+
+        [UnityTest]
+        public IEnumerator CommanderPathShowsTheNextRewardAndTheLastLevel()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var b = content.Balance;
+            yield return Click(Loc.Tr("hangar.commander"));
+            TurnAround(Loc.Tr("cmd.first_bonus", b.commanderBonusPerLevel));
+            Assert.IsFalse(Shows(Loc.Tr("cmd.tile_level", 2)));
+            yield return Click(Loc.Tr("common.back"));
+
+            profiles.Profile.commanderXp = 4 * b.commanderXpPerLevel - 10;
+            profiles.Profile.commanderPaid = profiles.CommanderLevel;
+            yield return Click(Loc.Tr("hangar.commander"));
+            TurnAround(Loc.Tr("cmd.xp_to_next", 10, 5));
+            Assert.IsTrue(Shows(Loc.Tr("cmd.reward", 5)));
+            Assert.IsTrue(Shows(Loc.Tr("cmd.bonus", profiles.CommanderBonusPercent)));
+            yield return Click(Loc.Tr("cmd.rewards"));
+            TurnAround(Loc.Tr("cmd.tile_level", b.maxCommanderLevel));
+            Assert.IsTrue(Shows(Loc.Tr("cmd.paid")));
+            Assert.IsTrue(Shows(Loc.Tr("cmd.next")));
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("cmd.title")));
+            yield return PressBack();
+
+            profiles.Profile.commanderXp = b.maxCommanderLevel * b.commanderXpPerLevel;
+            profiles.Profile.commanderPaid = b.maxCommanderLevel;
+            yield return Click(Loc.Tr("hangar.commander"));
+            TurnAround(Loc.Tr("cmd.max"));
+            Assert.IsTrue(Shows(Loc.Tr("cmd.reward", b.maxCommanderLevel)));
+            Assert.IsFalse(Shows(Loc.Tr("cmd.earn")));
+            yield return Click(Loc.Tr("cmd.rewards"));
+            Assert.IsFalse(Shows(Loc.Tr("cmd.next")));
+            yield return Click(Loc.Tr("common.back"));
+            TurnAround(Loc.Tr("cmd.complete"));
         }
 
         [UnityTest]
