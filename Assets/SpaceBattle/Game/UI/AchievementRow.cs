@@ -25,13 +25,21 @@ namespace SpaceBattle.Game.UI
 
             int target = achievement.targets[Mathf.Min(paid, achievement.Tiers - 1)];
             float inner = w - Text - Side - 26;
-            UiFactory.FitText(UiFactory.Label(row, Text, 66, inner, 40, AchievementText.Goal(achievement, target), 26, Theme.Muted), 15);
-            string reward = complete ? Loc.Tr("daily.done") : Loc.Tr("mastery.cores", achievement.cores[paid]);
-            UiFactory.FitText(UiFactory.Label(row, w - 26 - Side, 66, Side, 40, reward, 28, complete ? Theme.Mint : Theme.Sand, true, TextAnchor.MiddleRight), 18);
+            UiFactory.FitText(UiFactory.Label(row, Text, 66, inner, 40, AchievementText.Goal(achievement), 29, Theme.Muted), 19);
+            if (complete)
+                UiFactory.Label(row, w - 26 - Side, 66, Side, 40, Loc.Tr("ach.done"), 26, Theme.Mint, true, TextAnchor.MiddleRight);
+            else Prize(row, w - 26, 86, achievement.cores[paid], 46);
 
-            UiFactory.Bar(row, Text, 122, inner, 24, complete ? 1f : (float)value / target);
+            UiFactory.Bar(row, Text, 128, inner, 16, complete ? 1f : (float)value / target);
             string progress = complete ? AchievementText.Number(value) : Loc.Tr("daily.progress", AchievementText.Number(value), AchievementText.Number(target));
-            UiFactory.FitText(UiFactory.Label(row, w - 26 - Side, 112, Side, 44, progress, 26, Color.white, false, TextAnchor.MiddleRight), 15);
+            UiFactory.FitText(UiFactory.Label(row, w - 26 - Side, 112, Side, 44, progress, 28, Color.white, true, TextAnchor.MiddleRight), 18);
+        }
+
+        public static void Prize(Transform parent, float right, float cy, int cores, int size)
+        {
+            UiFactory.Art(parent, right - size, cy - size / 2f, size, size, MenuSprite.Cores);
+            UiFactory.Label(parent, right - size - 110, cy - size / 2f, 104, size, $"+{cores}",
+                Mathf.RoundToInt(size * .64f), Theme.Sand, true, TextAnchor.MiddleRight);
         }
 
         static MenuSprite Icon(AchievementMetric metric)
@@ -50,7 +58,7 @@ namespace SpaceBattle.Game.UI
             }
         }
 
-        static void DrawStar(Transform parent, float x, float y, float size, bool lit)
+        public static void DrawStar(Transform parent, float x, float y, float size, bool lit)
         {
             var star = UiFactory.Graphic<MeshLayer>("Star", parent, x, y, size, size);
             Color color = lit ? Theme.Sand : Theme.Raised;

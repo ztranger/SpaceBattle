@@ -61,7 +61,7 @@ namespace SpaceBattle.Game.UI
                 Loc.Tr("hangar.commander_note", profiles.CommanderLevel, profiles.CommanderBonusPercent), Theme.Mint, openCommanderPath);
             Tile(host, 60 + tileW, nav, tileW, daily.GiftReady ? MenuSprite.Active : MenuSprite.Panel, MenuSprite.Trophy, Loc.Tr("hangar.daily"),
                 daily.GiftReady ? Loc.Tr("hangar.daily_gift") : Loc.Tr("hangar.daily_quests", daily.QuestsDone, daily.State.quests.Length), Theme.Sand, openDaily);
-            Tile(host, 72 + 2 * tileW, nav, tileW, MenuSprite.Panel, MenuSprite.Duel, Loc.Tr("hangar.achievements"),
+            Tile(host, 72 + 2 * tileW, nav, tileW, MenuSprite.Panel, MenuSprite.Achievements, Loc.Tr("hangar.achievements"),
                 Loc.Tr("daily.progress", achievements.TiersPaid, achievements.TiersTotal), Theme.Mint, openAchievements);
 
             Collection(host, wide, wide ? height - 48 : launchY - 37, content, profiles, openShip);

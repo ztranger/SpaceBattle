@@ -107,7 +107,15 @@ namespace SpaceBattle.Game.UI
             => Show(() => CommanderPathScreen.Rewards(host, ui.Layout, content, profiles, ShowCommanderPath), ShowCommanderPath);
 
         void ShowAchievements()
-            => Show(() => AchievementsScreen.Build(host, ui.Layout, profiles, ShowHangar), ShowHangar);
+            => Show(() => AchievementsScreen.Build(host, ui.Layout, content, profiles,
+                ShowPersonalAchievements, ShowFleetAchievements, ShowHangar), ShowHangar);
+
+        void ShowPersonalAchievements()
+            => Show(() => AchievementsScreen.Personal(host, ui.Layout, profiles, ShowAchievements), ShowAchievements);
+
+        void ShowFleetAchievements()
+            => Show(() => AchievementsScreen.Fleet(host, ui.Layout, content, profiles,
+                id => ShowShipStats(id, ShowFleetAchievements), ShowAchievements), ShowAchievements);
 
         void ShowShipDetail(int shipId)
             => Show(() => ShipDetailScreen.Build(host, ui.Layout, content, profiles, shipId,
@@ -115,10 +123,10 @@ namespace SpaceBattle.Game.UI
                 upgrade: () => { profiles.TryUpgrade(shipId); ShowShipDetail(shipId); },
                 addToDeck: () => ShowReplaceSlot(shipId),
                 openStyle: () => ShowShipStyle(shipId),
-                openStats: () => ShowShipStats(shipId)), ShowHangar);
+                openStats: () => ShowShipStats(shipId, () => ShowShipDetail(shipId))), ShowHangar);
 
-        void ShowShipStats(int shipId)
-            => Show(() => ShipStatsScreen.Build(host, ui.Layout, content, profiles, shipId, () => ShowShipDetail(shipId)), () => ShowShipDetail(shipId));
+        void ShowShipStats(int shipId, Action back)
+            => Show(() => ShipStatsScreen.Build(host, ui.Layout, content, profiles, shipId, () => back()), back);
 
         /// <param name="tried">A cosmetic the player only looks at, 0 = none.</param>
         void ShowShipStyle(int shipId, int tried = 0)

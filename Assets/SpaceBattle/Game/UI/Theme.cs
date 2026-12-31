@@ -5,7 +5,7 @@ namespace SpaceBattle.Game.UI
     public enum MenuSprite
     {
         Orbit, Horizon, Spaceport, Bridge, Wordmark, Launch, Confirm, Active, Panel,
-        Trophy, Credits, Lock, Commander, Hull, Damage, Range, Upgrade, Duel, Settings, Defeat, Victory, Draw, Cores
+        Trophy, Credits, Lock, Commander, Hull, Damage, Range, Upgrade, Duel, Settings, Defeat, Victory, Draw, Cores, Achievements
     }
 
     public static class Theme

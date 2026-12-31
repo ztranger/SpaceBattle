@@ -8,7 +8,7 @@ namespace SpaceBattle.Game.UI
     {
         public static string Name(Achievement achievement) => Loc.Tr("achievement." + achievement.key);
 
-        public static string Goal(Achievement achievement, int target) => Loc.Tr("achievement." + achievement.key + ".goal", Number(target));
+        public static string Goal(Achievement achievement) => Loc.Tr("achievement." + achievement.key + ".goal");
 
         /// <summary>With the name of the ship if it is a ship's own.</summary>
         public static string Full(AchievementUnlock unlock, GameContent content)

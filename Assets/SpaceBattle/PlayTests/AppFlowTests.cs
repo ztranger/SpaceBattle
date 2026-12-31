@@ -711,6 +711,68 @@ namespace SpaceBattle.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator AchievementsShowProgressAndLeadToShipStats()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var service = profiles.Achievements;
+            var p = profiles.Profile;
+            int ownTotal = service.All.Sum(a => a.Tiers);
+            int ship = p.deck[0];
+            var stats = service.Stats(ship);
+            int wins = Array.FindIndex(content.Balance.achievements, a => a.metric == AchievementMetric.Wins);
+            int kills = Array.FindIndex(content.Balance.shipAchievements, a => a.metric == AchievementMetric.Kills);
+            p.career.wins = service.All[wins].targets[1] - 1;
+            p.career.paid[wins] = 1;
+            stats.kills = service.OfShip[kills].targets[0];
+            stats.paid[kills] = 1;
+            yield return Click(Loc.Tr("hangar.achievements"));
+            TurnAround(Loc.Tr("achievement.wins"));
+            Assert.IsTrue(Shows(Loc.Tr("daily.progress", 2, service.TiersTotal)));
+            Assert.IsTrue(Shows(Loc.Tr("ach.tiers", 1, ownTotal)));
+            Assert.IsTrue(Shows(Loc.Tr("ach.tiers", 1, service.TiersTotal - ownTotal)));
+
+            yield return Click(Loc.Tr("ach.personal"));
+            TurnAround(Loc.Tr("achievement.days"));
+            stats.kills = service.OfShip[kills].targets[1] - 1;
+            yield return PressBack();
+            string name = Loc.Tr($"ship.{ship}.name");
+            TurnAround(name + " · " + Loc.Tr("achievement.ship_kills"));
+            yield return Click(Loc.Tr("ach.fleet"));
+            TurnAround(name);
+            yield return Click(name);
+            TurnAround(Loc.Tr("stats.achievements"));
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("ach.fleet")));
+            yield return Click(Loc.Tr("common.back"));
+            Assert.IsTrue(Shows(Loc.Tr("ach.title")));
+            yield return PressBack();
+            Assert.IsTrue(Shows(Loc.Tr("hangar.title")));
+        }
+
+        [UnityTest]
+        public IEnumerator AchievementsDistinguishPendingAndCompleteGoals()
+        {
+            yield return DismissTip("tut.hangar.title");
+            var p = profiles.Profile;
+            var service = profiles.Achievements;
+            p.daily.activeDays = 100;
+            int cores = p.cores;
+            yield return Click(Loc.Tr("hangar.achievements"));
+            TurnAround(Loc.Tr("ach.pending"));
+            Assert.AreEqual(0, service.TiersPaid);
+            Assert.AreEqual(cores, p.cores);
+            yield return Click(Loc.Tr("common.back"));
+
+            for (int i = 0; i < service.All.Count; i++) p.career.paid[i] = service.All[i].Tiers;
+            foreach (var ship in p.ships)
+                for (int i = 0; i < service.OfShip.Count; i++) ship.paid[i] = service.OfShip[i].Tiers;
+            yield return Click(Loc.Tr("hangar.achievements"));
+            TurnAround(Loc.Tr("ach.complete"));
+            Assert.IsFalse(Shows(Loc.Tr("ach.closest")));
+            Assert.IsTrue(Shows(Loc.Tr("daily.progress", service.TiersTotal, service.TiersTotal)));
+        }
+
+        [UnityTest]
         public IEnumerator CommanderPathShowsTheNextRewardAndTheLastLevel()
         {
             yield return DismissTip("tut.hangar.title");
